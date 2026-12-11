@@ -73,7 +73,9 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
    artifacts tool `publish_files` (same paths as in the repo: index.html, css/, js/, frame/,
    lessons/, vendor/), with the artifact's slug and current version, mode "replace".
    The artifact declares the capability `sample` (needed for `window.claude.sample`).
-   The artifact's link is in the notes below.
+   Artifact (Dec 11, private to Omer): https://claude.ai/artifact/HxXr2tv6vQ38n7ZjUx9RQe
+   (slug 89532293-1ef3-47f9-a307-cfdde326d2cb). Not yet tried inside Claude: check that the
+   picture frame, formulas and the voice work there.
 
 ## Facts learned
 - Dec 11: the reader is reused as a unit. Later Dec 11 Omer approved: all new reader features,
