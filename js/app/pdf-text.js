@@ -4,14 +4,19 @@
 // items and new pages start their own. Pictures and scanned pages have no text and are
 // skipped (a scanned PDF gives back nothing).
 
-const LIB = new URL('../../vendor/pdfjs/pdf.min.mjs', import.meta.url).href;
-const WORKER = new URL('../../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
+// The Claude copy (claude.ai) doesn't carry vendor/pdfjs; it loads the very same version
+// from the public npm mirror instead, the one outside place a claude.ai page may load from.
+const HERE = '../../vendor/pdfjs/';
+const MIRROR = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
 const MAX_PAGES = 300;
+
+const load = (base) => import(base + 'pdf.min.mjs')
+  .then((m) => { m.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs'; return m; });
 
 let lib = null;
 async function pdfjs() {
   if (!lib) {
-    lib = import(LIB).then((m) => { m.GlobalWorkerOptions.workerSrc = WORKER; return m; });
+    lib = load(new URL(HERE, import.meta.url).href).catch(() => load(MIRROR));
     lib.catch(() => { lib = null; });
   }
   return lib;
