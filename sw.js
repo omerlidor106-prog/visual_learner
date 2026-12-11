@@ -2,6 +2,8 @@
 // Network first: every visit with a connection gets the newest files (so nothing here
 // needs a list of files or a version number), and each file fetched is kept as a copy
 // for the next visit without a connection. Only this site's own files are kept.
+// Files are always checked with the site (no-cache), so right after an update the browser
+// never mixes new files with older ones it kept for a few minutes (seen Dec 11).
 
 const CACHE = 'visual-learner';
 
@@ -16,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(req)
+    (req.mode === 'navigate' ? fetch(req) : fetch(req, { cache: 'no-cache' }))
       .then((res) => {
         if (res.ok && res.type === 'basic') {
           const copy = res.clone();
