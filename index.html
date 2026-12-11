@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>לומד ויזואלי</title>
+<meta name="description" content="עזר לימודי למבינים ויזואליים: הטקסט מוקרא ומסומן בצד אחד, והמחשה שמתחלפת לפי הקטע בצד השני.">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/reader.css">
+<script src="vendor/katex/katex.min.js" defer></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header class="top">
+  <button class="brand" id="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="6" width="12" height="20" rx="3"/><rect x="18" y="6" width="12" height="20" rx="3"/><path d="M5 12h6M5 16h6M5 20h4"/><circle cx="24" cy="16" r="3.5"/></svg>
+    <span data-t-text="appName">לומד ויזואלי</span>
+  </button>
+  <button class="btn" id="btnNew" data-t-text="newText">טקסט חדש</button>
+</header>
+
+<main class="split" id="split">
+  <section class="pane text-pane" id="textPane">
+    <div class="start" id="start">
+      <h1 data-t-text="startTitle"></h1>
+      <p class="lead" data-t-text="startLead"></p>
+      <button class="btn primary big" id="btnSample" data-t-text="trySample"></button>
+      <div class="paste-zone" id="pasteZone" contenteditable="true" role="textbox" data-t-ph="pasteHere" data-t-label="pasteHere"></div>
+      <button class="btn" id="btnUse" data-t-text="useText"></button>
+      <p class="warn" id="noSpeech" data-t-text="noSpeech" hidden></p>
+    </div>
+    <article class="doc" id="doc" hidden></article>
+  </section>
+
+  <div class="divider" id="divider" role="separator" tabindex="0" aria-valuemin="20" aria-valuemax="80" data-t-label="divider"><span></span></div>
+
+  <section class="pane visual-pane" id="visualPane">
+    <div class="v-head">
+      <h2 id="vTitle"></h2>
+      <span class="v-source" id="vSource"></span>
+    </div>
+    <iframe id="frame" sandbox="allow-scripts" data-t-label="visualFrame"></iframe>
+    <p class="v-caption" id="vCaption"></p>
+    <p class="v-note" id="vNote" hidden></p>
+  </section>
+</main>
+
+<footer class="bar" id="bar" hidden>
+  <div class="bar-in" dir="ltr">
+    <button class="ctl" id="btnPrev" data-t-label="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6V5Zm3.5 7L19 5v14l-9.5-7Z"/></svg></button>
+    <button class="ctl play" id="btnPlay" data-t-label="play">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7V5Zm6 0h4v14h-4V5Z"/></svg>
+    </button>
+    <button class="ctl" id="btnNext" data-t-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2V5ZM5 5l9.5 7L5 19V5Z"/></svg></button>
+    <div class="speed" role="group" data-t-label="speed">
+      <button class="ctl small" id="slower" data-t-label="slower">−</button>
+      <output id="rateOut" aria-live="polite">1.0×</output>
+      <button class="ctl small" id="faster" data-t-label="faster">+</button>
+    </div>
+  </div>
+</footer>
+
+<div class="notice" id="notice" role="status" hidden></div>
+</body>
+</html>

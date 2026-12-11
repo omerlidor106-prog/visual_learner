@@ -1,0 +1,45 @@
+/* The text's look: copied from ai-message-reader-app (css/app.css, "the message" part):
+   paragraphs, lists, formulas, and the highlighter marks on the sentence and the tapped word. */
+.doc { font-size: var(--fs); line-height: 1.8; }
+.doc p, .doc blockquote { margin: 0 0 .9em; }
+.doc blockquote { padding-inline-start: 14px; border-inline-start: 4px solid var(--line); color: var(--mute); }
+.doc .hd { line-height: 1.3; margin: 1.3em 0 .5em; text-wrap: balance; }
+.doc h2.hd { font-size: 1.45em; } .doc h3.hd { font-size: 1.25em; } .doc h4.hd { font-size: 1.12em; } .doc h5.hd, .doc h6.hd { font-size: 1em; }
+.doc > :first-child { margin-top: 0; }
+.doc .li { display: flex; gap: .55em; margin: 0 0 .5em; padding-inline-start: calc(var(--depth, 0) * 1.4em); }
+.doc .li .mark { flex: none; min-width: 1.1em; color: var(--mute); font-weight: 700; text-align: center; }
+.doc .li-body { flex: 1; }
+.doc .mb { margin: .6em 0 1.1em; overflow-x: auto; overflow-y: hidden; text-align: center; padding: 4px 2px; }
+.doc .mb .katex-display { margin: 0; }
+.doc pre.code { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-size: .8em; line-height: 1.5; }
+.doc code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; background: var(--card); border-radius: 5px; padding: 0 .2em; }
+.doc hr { border: 0; border-top: 1px solid var(--line); margin: 1.4em 0; }
+.doc .tbl { overflow-x: auto; margin: 0 0 1em; }
+.doc table { border-collapse: collapse; font-size: .9em; min-width: 50%; }
+.doc th, .doc td { border: 1px solid var(--line); padding: 6px 10px; text-align: start; vertical-align: top; }
+.doc th { background: var(--card); }
+.doc .m { unicode-bidi: isolate; display: inline-block; }
+.doc .m.raw { font-family: ui-monospace, monospace; font-size: .85em; direction: ltr; }
+.doc .m.d { display: inline-block; }
+.doc .nb { white-space: nowrap; }
+
+/* tap targets and the highlighter */
+.doc [data-t] { cursor: pointer; border-radius: 4px; transition: background-color .12s; }
+/* One continuous marker over the whole sentence (colours written out: the highlight
+   feature does not read the colour variables in every browser version). */
+::highlight(reading) { background-color: #fff4b3; }
+::highlight(picked) { background-color: #ffd23f; color: #16181d; } /* the word you tapped */
+:root[data-theme=dark] ::highlight(reading) { background-color: rgba(255, 214, 0, .2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) ::highlight(reading) { background-color: rgba(255, 214, 0, .2); } }
+/* A formula is many small pieces at different heights, so the stroke would come out in
+   patches over it. Instead the formula's whole box gets the marker colour. */
+:root .doc .m::highlight(reading), :root .doc .m *::highlight(reading),
+:root .doc .m::highlight(picked), :root .doc .m *::highlight(picked) { background-color: transparent; color: inherit; }
+:root.hl-api .doc .m.cs { background: var(--hl-s); }
+:root.hl-api .doc .m.cw { background: var(--hl-w); color: var(--hl-w-ink); }
+/* Fallback for browsers without that feature: mark word by word. */
+:root:not(.hl-api) .doc :is(.w, .m).cs { background: var(--hl-s); box-shadow: .18em 0 0 var(--hl-s), -.18em 0 0 var(--hl-s); }
+:root:not(.hl-api) .doc .w.cw { background: var(--hl-w); color: var(--hl-w-ink); box-shadow: .18em 0 0 var(--hl-w), -.18em 0 0 var(--hl-w); }
+:root:not(.hl-api) .doc .m.cw { outline: 3px solid var(--hl-w); outline-offset: 2px; }
+@media (hover: hover) { .doc [data-t]:hover { background: color-mix(in srgb, var(--acc) 12%, transparent); } }
+

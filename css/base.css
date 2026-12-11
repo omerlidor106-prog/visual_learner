@@ -1,0 +1,46 @@
+/*
+Colours, type and buttons shared by the whole app.
+VOICE: a calm study desk: the text on paper on one side, a lit-up picture on the other.
+COLOUR: white paper and dark ink (dark mode follows the device); highlighter yellow for
+the sentence being read; one ink-blue for actions.
+*/
+:root {
+  color-scheme: light dark;
+  --fs: 19px;
+  --bg: light-dark(#ffffff, #14171c);
+  --ink: light-dark(#16181d, #e8ebf0);
+  --mute: light-dark(#5d6673, #9aa3b0);
+  --line: light-dark(#e3e6eb, #2b313a);
+  --card: light-dark(#f4f6f8, #1c2027);
+  --stage: light-dark(#f7f8fb, #101318);
+  --acc: light-dark(#1d3fb8, #7ea2ff);
+  --acc-ink: light-dark(#ffffff, #0d1220);
+  --hl-s: light-dark(#fff4b3, rgba(255, 214, 0, .2));
+  --hl-w: #ffd23f;
+  --hl-w-ink: #16181d;
+  --danger: light-dark(#b3261e, #ff7b72);
+  --top-h: 52px;
+  --bar-h: 64px;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); overflow: hidden;
+  font: 16px/1.55 system-ui, "Segoe UI", "Noto Sans Hebrew", "Arial Hebrew", Arial, sans-serif;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 16px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card); font-weight: 650;
+}
+.btn.primary { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+.btn.big { min-height: 48px; font-size: 17px; }
+.btn:hover { filter: brightness(.97); }
+:is(button, [contenteditable], [role=separator]):focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+.warn { color: var(--danger); font-weight: 600; }
+.notice {
+  position: fixed; inset-inline: 0; bottom: calc(var(--bar-h) + 12px); margin: auto; width: max-content; max-width: 90vw;
+  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; z-index: 30;
+}
