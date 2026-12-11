@@ -33,7 +33,17 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
 - `js/app/` — `reading.js` (the reader's `main.js`, adapted: hooks onWord / onShown / onHome),
   `pictures.js` (which picture shows, the level bar, asking the AI, saving usage),
   `ai-settings.js` (the AI rows in Settings), `split.js` (divider), `strings.js` (all
-  interface text this app adds, Hebrew and English; never hard-code text elsewhere).
+  interface text this app adds, Hebrew and English; never hard-code text elsewhere),
+  `view.js` (top-bar switch: text only / both / picture only, `body[data-view]`),
+  `start-levels.js` (start screen: how much to put into the pictures = `maxLevel`, 0 means
+  simple only, no automatic AI), `making.js` (time left + bar while the AI makes a picture;
+  learns real times in setting `aiTimes`), `file-pick.js` (choose a .txt/.md/.html file),
+  `install.js` (registers `sw.js` and the install button, only on the real site, never in a frame).
+- `manifest.webmanifest`, `icons/`, `sw.js` — the installable app. `sw.js` is network-first
+  (no file list or version to keep up to date) and keeps copies for offline visits.
+- Before a text is open the start screen has the whole width (`body:not(.has-doc)` in css).
+  Paste: inside a frame (the Claude copy) the paste area opens at once, since the browser
+  never lets a frame read the clipboard; elsewhere it opens after 1.5 s without an answer.
 - `js/visual/plan.js` — the "visual plan" shape (scenes with steps; `section`, `level`),
   `cleanPlan` drops anything malformed. `sync.js` — where each scene starts in the text
   and which picture goes with a word. `stage.js` — the only file that talks to the frame.
@@ -78,6 +88,9 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
    picture frame, formulas and the voice work there.
 
 ## Facts learned
+- Dec 11 evening: Omer tried the Claude copy (also via "open in Chrome", which still opens the
+  claude.ai page) and Paste failed there; the Claude copy can't be installed. Install = the
+  GitHub Pages site in Chrome, menu → Install app.
 - Dec 11: the reader is reused as a unit. Later Dec 11 Omer approved: all new reader features,
   bring-your-own AI (Claude, ChatGPT, Gemini), picture levels, and a claude.ai artifact copy.
 - The site is https://omerlidor106-prog.github.io/visual_learner/ , served from the `gh-pages`
