@@ -56,7 +56,7 @@ function keyRows(p) {
     onchange: (e) => settings.set('aiModels', { ...settings.get('aiModels'), [p.id]: e.target.value.trim() }) });
   return [
     el('div', { class: 'field' }, el('span', { class: 'label', text: t('aiKey') }), key,
-      el('a', { href: p.keyPage, target: '_blank', rel: 'noopener noreferrer', text: t('aiGetKey') })),
+      el('a', { class: 'key-link', href: p.keyPage, target: '_blank', rel: 'noopener noreferrer', text: t('aiGetKey') })),
     el('div', { class: 'field' }, el('span', { class: 'label', text: t('aiModel') }), model, el('p', { class: 'ai-note', text: t('aiModelHint') })),
     el('p', { class: 'ai-note', text: t('aiKeyNote') }),
     testRow(p),
