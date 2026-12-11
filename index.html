@@ -16,6 +16,9 @@
     if (s.uiLang === 'en') { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
   } catch (e) {}
 </script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/layout.css">
@@ -28,6 +31,11 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="6" width="12" height="20" rx="3"/><rect x="18" y="6" width="12" height="20" rx="3"/><path d="M5 12h6M5 16h6M5 20h4"/><circle cx="24" cy="16" r="3.5"/></svg>
     <span data-i18n="appName">לומד ויזואלי</span>
   </button>
+  <div class="view-switch" id="viewSwitch" role="group" data-i18n-label="viewGroup">
+    <button data-view="text" data-i18n="viewText">טקסט</button>
+    <button data-view="both" data-i18n="viewBoth">שניהם</button>
+    <button data-view="pics" data-i18n="viewPics">המחשה</button>
+  </div>
   <div class="top-actions">
     <button class="btn primary" id="btnPaste">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6a1 1 0 0 1 1 1v1h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V3a1 1 0 0 1 1-1Zm1 2v2h4V4h-4Z"/></svg>
@@ -50,6 +58,11 @@
         <p class="lead" data-i18n="emptyLead"></p>
         <button class="btn primary big" id="btnSample" data-i18n="trySample">נסה את הדוגמה: הרצאה על קבלים</button>
         <div class="paste-zone big" id="pasteZone" contenteditable="true" role="textbox" aria-label="אזור הדבקה" data-ph="לחיצה ארוכה כאן ← הדבק" data-i18n-ph="pasteHere"></div>
+        <div class="start-row">
+          <button class="btn" id="btnFile" data-i18n="pickFile">בחר קובץ</button>
+          <button class="btn" id="btnInstall" data-i18n="installApp" hidden>התקן כאפליקציה</button>
+        </div>
+        <section class="start-levels settings" id="startLevels"></section>
         <ol class="steps">
           <li data-i18n="step1">בצ'אט, לחץ על <b>כפתור ההעתקה</b> שמתחת לתשובה.</li>
           <li data-i18n="step2">כאן, לחץ על <b>הדבק</b> למעלה, או לחיצה ארוכה במסגרת ואז <b>"הדבק"</b>.</li>
@@ -76,6 +89,10 @@
     <div class="v-foot">
       <div class="v-levels" id="vLevels" hidden></div>
       <p class="v-note" id="vNote" hidden></p>
+      <div class="v-progress" id="vProgress" role="status" hidden>
+        <p class="v-prog-text"></p>
+        <div class="v-prog-bar"><span class="v-prog-fill"></span></div>
+      </div>
     </div>
     <iframe id="frame" sandbox="allow-scripts" data-i18n-label="visualFrame"></iframe>
   </section>

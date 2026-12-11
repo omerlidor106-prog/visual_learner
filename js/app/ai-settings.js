@@ -1,7 +1,7 @@
 // The settings rows for the AI that makes pictures: which way to connect (the person's
 // own Claude account inside a Claude page, or their own key for Claude, ChatGPT or
 // Gemini elsewhere), the key and model, a connection test, the highest level to make
-// without asking, how much was used so far, and deleting the saved pictures.
+// without asking (0 = simple pictures only), how much was used so far, and deleting the saved pictures.
 // Keys stay in this device's storage and go only to the company chosen.
 
 import { el } from '../reader/ui/sheet.js';
@@ -32,9 +32,9 @@ export function aiSettingsRows(redraw) {
 
   const lv = settings.get('maxLevel');
   rows.push(el('fieldset', { class: 'field' }, el('legend', { class: 'label', text: t('setMaxLevel') }),
-    el('div', { class: 'choices' }, ...LEVEL_NAMES.map((name, i) => el('label', { class: 'choice' },
-      el('input', { type: 'radio', name: 'maxLevel', value: String(i + 1), checked: lv === i + 1, onchange: () => settings.set('maxLevel', i + 1) }),
-      el('span', { text: `${i + 1} · ${t(name)}` })))),
+    el('div', { class: 'choices' }, ...['level0', ...LEVEL_NAMES].map((name, i) => el('label', { class: 'choice' },
+      el('input', { type: 'radio', name: 'maxLevel', value: String(i), checked: lv === i, onchange: () => settings.set('maxLevel', i) }),
+      el('span', { text: i ? `${i} · ${t(name)}` : t(name) })))),
     el('p', { class: 'ai-note', text: t('maxLevelNote') })));
 
   const used = settings.get('aiUsed') || { input: 0, output: 0 };

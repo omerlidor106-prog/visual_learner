@@ -66,6 +66,31 @@ const HE = {
   maxLevelNote: 'כל קטע מקבל את הרמה שהבינה המלאכותית בוחרת, עד הרמה הזו. רמה גבוהה יותר עולה יותר. אפשר תמיד לשדרג קטע ביד.',
   aiForget: 'מחק את ההמחשות השמורות',
   aiForgot: 'ההמחשות השמורות נמחקו.',
+  // the start screen: how much to put into the pictures
+  startLevelsTitle: 'כמה להשקיע בהמחשות?',
+  level0: 'פשוטה, בלי בינה מלאכותית',
+  startLevelsNote: 'הבינה המלאכותית בוחרת לכל קטע רמה עד הרמה שבחרת. אפשר לשדרג כל קטע ביד, וגם לשנות כאן או בהגדרות.',
+  startTime: (secs) => `בערך ${secs} שניות לכל קטע. ההקראה מתחילה מיד, וההמחשה מתחלפת כשהיא מוכנה.`,
+  startTime0: 'מיידי, בלי עלות. ההמחשה פשוטה יותר.',
+  startAiAccount: 'ההמחשות ייווצרו דרך החשבון שלך ב־Claude. ההמחשה הראשונה מתחילה כשלוחצים "שדרג את ההמחשה", כי Claude מבקש אז אישור.',
+  startAiKey: (name) => `ההמחשות ייווצרו דרך ${name}.`,
+  startAiNone: 'לרמות 1 עד 4 צריך לחבר בינה מלאכותית בהגדרות. בלי חיבור יופיעו המחשות פשוטות.',
+  // making a picture: time left and progress
+  makingOf: (n, total) => `מכין המחשה לקטע ${n} מתוך ${total}`,
+  makingLeft: (secs) => `נשארו בערך ${secs} שניות`,
+  makingSoon: 'עוד רגע…',
+  makingOther: (n) => `(הקטע שנקרא עכשיו: ${n})`,
+  // which halves to show
+  viewText: 'טקסט',
+  viewBoth: 'שניהם',
+  viewPics: 'המחשה',
+  viewGroup: 'מה להציג',
+  // getting text in
+  pickFile: 'בחר קובץ',
+  pickFileNote: 'אפשר גם לבחור קובץ טקסט, Markdown או HTML.',
+  fileUnreadable: 'לא הצלחתי לקרוא את הקובץ הזה. אפשר קובץ טקסט, Markdown או HTML.',
+  // installing the site as an app
+  installApp: 'התקן כאפליקציה',
   aiSpent: (inp, out) => `שימוש עד עכשיו: בערך ${inp} יחידות קלט ו־${out} יחידות פלט (טוקנים)`,
 };
 
@@ -126,6 +151,26 @@ const EN = {
   maxLevelNote: 'Each part gets the level the AI picks, up to this one. Higher levels cost more. You can always upgrade a part by hand.',
   aiForget: 'Delete the saved pictures',
   aiForgot: 'The saved pictures were deleted.',
+  startLevelsTitle: 'How much to put into the pictures?',
+  level0: 'Simple, no AI',
+  startLevelsNote: 'The AI picks a level for each part, up to the one you chose. You can upgrade any part by hand, and change this here or in the settings.',
+  startTime: (secs) => `About ${secs} seconds per part. The reading starts at once, and the picture changes when it is ready.`,
+  startTime0: 'Instant and free. The pictures are simpler.',
+  startAiAccount: 'Pictures will be made through your Claude account. The first one starts when you press "Upgrade the picture", because Claude asks for your permission then.',
+  startAiKey: (name) => `Pictures will be made through ${name}.`,
+  startAiNone: 'Levels 1 to 4 need an AI, connected in the settings. Without one, simple pictures are shown.',
+  makingOf: (n, total) => `Making a picture for part ${n} of ${total}`,
+  makingLeft: (secs) => `about ${secs} seconds left`,
+  makingSoon: 'almost done…',
+  makingOther: (n) => `(the part being read now: ${n})`,
+  viewText: 'Text',
+  viewBoth: 'Both',
+  viewPics: 'Picture',
+  viewGroup: 'What to show',
+  pickFile: 'Choose a file',
+  pickFileNote: 'You can also choose a text, Markdown or HTML file.',
+  fileUnreadable: 'I could not read this file. A text, Markdown or HTML file works.',
+  installApp: 'Install as an app',
   aiSpent: (inp, out) => `Used so far: about ${inp} input and ${out} output tokens`,
 };
 
