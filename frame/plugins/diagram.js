@@ -7,7 +7,7 @@
 //   { id, shape: 'circle',  x, y, r }
 //   { id, shape: 'line' | 'arrow', x1, y1, x2, y2, head? }
 //   { id, shape: 'polygon', points: [[x, y], ...] }      { id, shape: 'path', d }
-//   { id, shape: 'text',    x, y, text, size?, weight?, anchor?: 'middle' | 'start' | 'end', color? }
+//   { id, shape: 'text',    x, y, text, size?, weight?, anchor?: 'middle' | 'start' (left edge at x) | 'end' (right edge at x), color? }
 //   { id, shape: 'tex',     x, y, w, h, tex, size? }     (a formula, centred in its box)
 //   common extras: dash: true, flow: true (moving dashes: something travels along it),
 //                  glow: true (lit up), blink: true ] }
@@ -34,8 +34,13 @@
       case 'path': set(node, { d: it.d, fill, stroke, 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }); dashes(node, it); break;
       case 'arrow': arrow(node, it, stroke, sw); break;
       case 'text': {
-        set(node, { x: it.x, y: it.y, fill, 'font-size': it.size || 16, 'font-weight': it.weight || 500, 'text-anchor': it.anchor || 'middle', 'dominant-baseline': 'middle' });
-        node.setAttribute('direction', VL.isHeb(it.text) ? 'rtl' : 'ltr');
+        // 'start' always means "the text's left edge is at x" (and 'end' its right edge),
+        // also for Hebrew, where SVG would otherwise flip them.
+        const rtl = VL.isHeb(it.text);
+        const flip = { start: 'end', end: 'start' };
+        const anchor = it.anchor || 'middle';
+        set(node, { x: it.x, y: it.y, fill, 'font-size': it.size || 16, 'font-weight': it.weight || 500, 'text-anchor': rtl ? (flip[anchor] || anchor) : anchor, 'dominant-baseline': 'middle' });
+        node.setAttribute('direction', rtl ? 'rtl' : 'ltr');
         if (node.textContent !== String(it.text)) node.textContent = it.text;
         break;
       }
