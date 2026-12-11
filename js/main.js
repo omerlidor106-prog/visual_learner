@@ -24,7 +24,7 @@ import { initPicsMenu } from './app/pics-menu.js';
 import { lessonText } from './ai/providers/prepared.js';
 import { inClaudePage } from './ai/live/claude-account.js';
 import { settings } from './reader/store/settings.js';
-import { speechSupported, loadVoices, onVoicesChanged } from './reader/speech/voices.js';
+import { speechSupported, loadVoices, onVoicesChanged, voicesFor } from './reader/speech/voices.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -35,7 +35,12 @@ const report = (p) => { if (p.clear) problems.clear(p.clear); else problems.set(
 const checkAi = () => { if (settings.get('maxLevel') > 0 && !aiReady()) problems.set('noai', 'probNoAi'); else problems.clear('noai'); };
 if (!speechSupported()) problems.set('speech', 'probSpeech');
 else {
-  const voices = (v) => { if (v && v.length) problems.clear('voices'); else problems.set('voices', 'probVoices'); };
+  // No voice at all, or no Hebrew voice (most texts here are Hebrew): both go under the red sign,
+  // not only in Settings, so they are seen without opening Settings.
+  const voices = (v) => {
+    if (v && v.length) problems.clear('voices'); else problems.set('voices', 'probVoices');
+    if (v && v.length && !voicesFor(v, 'he').length) problems.set('voiceHe', 'probVoiceHe'); else problems.clear('voiceHe');
+  };
   loadVoices().then(voices);
   onVoicesChanged(voices);
 }
