@@ -58,6 +58,7 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
 .v-levels[hidden] { display: none; }
 .v-levels .lvl-now { color: var(--mute); }
 .v-levels .btn { min-height: 34px; padding: 0 12px; border-radius: 17px; font-size: 14px; }
+.v-levels .btn:disabled { opacity: .6; cursor: progress; filter: none; }
 
 @media (max-aspect-ratio: 1/1) {
   .split {
