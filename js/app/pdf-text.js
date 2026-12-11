@@ -75,7 +75,8 @@ export function pageText(items) {
 /** @param {ArrayBuffer} data  @returns {Promise<string>} the PDF's text ('' if it has none) */
 export async function pdfToText(data) {
   const m = await pdfjs();
-  const doc = await m.getDocument({ data: new Uint8Array(data), isEvalSupported: false }).promise;
+  const task = m.getDocument({ data: new Uint8Array(data), isEvalSupported: false });
+  const doc = await task.promise;
   try {
     const pages = [];
     const n = Math.min(doc.numPages, MAX_PAGES);
@@ -83,10 +84,11 @@ export async function pdfToText(data) {
       const page = await doc.getPage(i);
       const tc = await page.getTextContent();
       pages.push(pageText(tc.items));
-      page.cleanup();
+      if (page.cleanup) page.cleanup();
     }
     return pages.filter((p) => p.trim()).join('\n\n').trim();
   } finally {
-    doc.destroy();
+    // close the reader (newer pdf.js closes through the loading task, older through the document)
+    try { (task.destroy ? task : doc).destroy(); } catch (e) { /* already closed */ }
   }
 }
