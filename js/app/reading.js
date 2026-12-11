@@ -1,8 +1,9 @@
 // The reading half, wired up: getting a text in, showing it, reading it aloud (with the
 // device's media controls), the dock with speed and progress, history, settings.
 // This is the reader app's js/main.js (see js/reader/UPSTREAM.md), adapted for a split
-// screen: the text scrolls inside its own pane (#textPane), there is no Android shell or
-// offline worker here, and the visual app hears about every moment through hooks:
+// screen: the text scrolls inside its own pane (#textPane), there is no Android shell
+// here (js/app/install.js registers the offline worker), Paste falls back to a paste
+// area and a file chooser, and the visual app hears about every moment through hooks:
 //   onWord(ti)              the word being read (or jumped to) changed
 //   onShown(result, tokens) a new text is on screen (result.doc, result.text)
 //   onHome()                back to the start screen
@@ -30,6 +31,7 @@ import { initWhere } from '../reader/ui/where.js';
 import { applyTheme } from '../reader/ui/theme.js';
 import { initTextSize, applyFontSize } from '../reader/ui/text-size.js';
 import { t, applyLanguage } from '../reader/i18n/i18n.js';
+import { pickTextFile } from './file-pick.js';
 
 const $ = (id) => document.getElementById(id);
 // Chrome on Android stops a page's speech whenever the page is off screen.
@@ -183,13 +185,40 @@ export function initReading(hooks = {}) {
 
   // ---- getting text in ----
 
+  // Paste: read the clipboard straight away where the browser allows it. Inside another
+  // page's frame (a Claude page) the browser never allows it and may not even answer,
+  // so the paste area opens at once. Elsewhere, if the clipboard hasn't answered within
+  // a moment (a permission question is up, or it was refused), the paste area opens too;
+  // a late answer is still used.
+  let framed = true;
+  try { framed = window.top !== window; } catch (e) { /* a frame from another site */ }
+
   async function pasteButton() {
-    const c = await readClipboard();
-    if (c) { handleContent(c); return; }
+    if (framed) { pasteSheet(); return; }
+    let done = false;
+    const later = setTimeout(() => { if (!done) pasteSheet(); }, 1500);
+    const c = await readClipboard().catch(() => null);
+    done = true;
+    clearTimeout(later);
+    if (c) handleContent(c);
+    else if (!pasteOpen) pasteSheet();
+  }
+
+  let pasteOpen = false;
+  function pasteSheet() {
     const zone = el('div', { class: 'paste-zone', contenteditable: 'true', role: 'textbox', 'aria-label': t('pasteArea'), 'data-ph': t('pasteHere') });
     attachPasteZone(zone, handleContent);
-    openSheet(t('pasteSheetTitle'), el('div', { class: 'paste-sheet' }, el('p', { class: 'note', text: t('pasteSheetNote') }), zone));
+    openSheet(t('pasteSheetTitle'), el('div', { class: 'paste-sheet' }, el('p', { class: 'note', text: t('pasteSheetNote') }), zone,
+      el('p', { class: 'note', text: t('pickFileNote') }), el('button', { class: 'btn', text: t('pickFile'), onclick: chooseFile })),
+    () => { pasteOpen = false; });
+    pasteOpen = true;
     setTimeout(() => zone.focus(), 250);
+  }
+
+  async function chooseFile() {
+    const c = await pickTextFile();
+    if (c === 'bad') toast(t('fileUnreadable'), 6000);
+    else if (c) handleContent(c);
   }
 
   function testVoice(lang) {
@@ -255,6 +284,7 @@ export function initReading(hooks = {}) {
   attachPasteZone($('pasteZone'), handleContent);
   attachGlobalPaste(handleContent);
   $('btnPaste').addEventListener('click', pasteButton);
+  $('btnFile').addEventListener('click', chooseFile);
   $('btnHistory').addEventListener('click', () => openHistory({
     onOpen: openRecord,
     onDeleted: (id) => { if (id === null || id === state.docId) state.docId = null; if ($('doc').hidden) drawRecent(); },
@@ -297,5 +327,5 @@ export function initReading(hooks = {}) {
   if (shared) handleContent(shared);
   else drawRecent();
 
-  return { player, follower, state, handleContent, startFrom, openSettings: openSettingsPanel };
+  return { player, follower, state, handleContent, chooseFile, startFrom, openSettings: openSettingsPanel };
 }

@@ -20,7 +20,9 @@ export const DEFAULTS = {
   aiProvider: 'auto', // 'auto' (own Claude account inside a Claude page, else none) | 'none' | 'claude-account' | 'anthropic' | 'openai' | 'gemini'
   aiKeys: {}, // { provider: the person's own key }, kept on this device only
   aiModels: {}, // { provider: model name } (empty = the provider's suggested model)
-  maxLevel: 3, // the highest picture level made without asking (1 still … 4 interactive)
+  maxLevel: 3, // the highest picture level made without asking (0 simple only, no AI … 4 interactive)
+  aiTimes: {}, // { level: seconds a picture took, on average }, for the time-left estimate
+  view: 'both', // which halves show: 'text' | 'both' | 'pics'
   aiUsed: { input: 0, output: 0 }, // tokens used so far, roughly, so the person can see it
 };
 

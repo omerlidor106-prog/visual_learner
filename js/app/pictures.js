@@ -14,6 +14,7 @@ import { makePlan, sections as splitSections, makeScene, providerById, resolvePr
 import { settings } from '../reader/store/settings.js';
 import { t } from '../reader/i18n/i18n.js';
 import { LEVEL_NAMES } from './strings.js';
+import { initMaking } from './making.js';
 
 const levelName = (n) => t(LEVEL_NAMES[n - 1]);
 
@@ -32,11 +33,12 @@ export function errorText(e, providerId) {
 /**
  * @param {object} o
  * @param {import('../visual/stage.js').Stage} o.stage
- * @param {{ source: HTMLElement, levels: HTMLElement, note: HTMLElement }} o.els
+ * @param {{ source: HTMLElement, levels: HTMLElement, note: HTMLElement, progress: HTMLElement }} o.els
  * @param {() => void} o.openSettings
  */
 export function initPictures({ stage, els, openSettings }) {
   let s = fresh();
+  const making = initMaking({ box: els.progress });
 
   function fresh() {
     return { id: 0, tokens: [], doc: null, sections: [], plan: null, blockOf: new Map(), ai: new Map(), busy: new Map(),
@@ -87,6 +89,7 @@ export function initPictures({ stage, els, openSettings }) {
     els.source.textContent = '';
     els.levels.hidden = true;
     els.note.hidden = true;
+    making.clear();
     barKey = '';
   }
 
@@ -106,18 +109,22 @@ export function initPictures({ stage, els, openSettings }) {
       stage.show(scene, a.step);
       drawBar(scene);
     }
+    const sec = sectionOf(ti);
+    making.focus(sec ? sec.k : -1);
     autoMake(ti);
   }
 
   function autoMake(ti) {
     const sec = sectionOf(ti);
     const ai = aiConfig();
+    const max = settings.get('maxLevel');
+    if (!max) return; // "simple, no AI": pictures only when a part is upgraded by hand
     if (!sec || !ai || s.stopped || s.plan.source === 'prepared') return;
     // Inside a Claude page the first request shows a permission prompt, which belongs on a
     // press of "Upgrade"; after one answer has come back, pictures are made by themselves.
     if (ai.provider === 'claude-account' && !accountAnswered) return;
     const want = (k) => s.sections[k] && !s.ai.has(k) && !s.failed.has(k) && !s.busy.has(k);
-    const request = { mode: 'upTo', level: settings.get('maxLevel') || 3 };
+    const request = { mode: 'upTo', level: max };
     if (want(sec.k)) make(sec.k, request, true).then(() => { if (want(sec.k + 1)) make(sec.k + 1, request, true); });
     else if (!s.busy.has(sec.k) && want(sec.k + 1)) make(sec.k + 1, request, true);
   }
@@ -127,22 +134,24 @@ export function initPictures({ stage, els, openSettings }) {
     if (!ai) return Promise.resolve();
     const id = s.id;
     const isHere = () => (sectionOf(s.ti) || {}).k === k;
-    if (isHere()) note(t('aiMaking'), true);
+    if (isHere()) els.note.hidden = true;
+    making.start(k, request.level, s.sections.length);
     const job = makeScene({ section: s.sections[k], request, ai, signal: s.abort.signal })
-      .then(({ scene, usage }) => {
+      .then(({ scene, usage, cached }) => {
         if (id !== s.id) return;
         if (usage) {
           const u = settings.get('aiUsed') || { input: 0, output: 0 };
           settings.set('aiUsed', { input: u.input + (usage.input || 0), output: u.output + (usage.output || 0) });
         }
+        making.end(k, !cached); // a saved picture says nothing about how long making one takes
         if (ai.provider === 'claude-account') accountAnswered = true;
         s.ai.set(k, scene);
         rebuild();
-        if (isHere()) els.note.hidden = true;
         at(s.ti);
       })
       .catch((e) => {
         if (id !== s.id) return;
+        making.end(k, false);
         if (auto) s.failed.add(k);
         if (e && (e.kind === 'key' || e.kind === 'quota')) s.stopped = true; // don't keep knocking on a closed door
         const msg = errorText(e, ai.provider);

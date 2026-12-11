@@ -74,6 +74,47 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
   #frame { margin-bottom: 0; }
 }
 
+/* Before a text is open, and in "text only": the text side gets the whole screen.
+   In "picture only": the picture does. The hidden side keeps running (js/app/view.js). */
+body:not(.has-doc) .split, body.has-doc[data-view="text"] .split {
+  grid-template-columns: 1fr; grid-template-rows: 1fr; grid-template-areas: "text";
+}
+body.has-doc[data-view="pics"] .split {
+  grid-template-columns: 1fr; grid-template-rows: 1fr; grid-template-areas: "visual";
+}
+body:not(.has-doc) .divider, body:not(.has-doc) .visual-pane,
+body.has-doc[data-view="text"] .divider, body.has-doc[data-view="text"] .visual-pane,
+body.has-doc[data-view="pics"] .divider, body.has-doc[data-view="pics"] .text-wrap { display: none; }
+body.has-doc[data-view="pics"] #frame { margin-bottom: calc(36px + var(--safe-b)); }
+
+/* the switch in the top bar: text / both / picture (only once a text is open) */
+.view-switch { display: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
+body.has-doc .view-switch { display: inline-flex; }
+.view-switch button { border: 0; background: var(--card); padding: 0 10px; min-height: 34px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+.view-switch button + button { border-inline-start: 1px solid var(--line); }
+.view-switch button[aria-pressed="true"] { background: color-mix(in srgb, var(--acc) 14%, var(--card)); color: var(--acc); font-weight: 700; }
+@media (max-width: 560px) {
+  body.has-doc .brand span { display: none; }
+  .view-switch button { padding: 0 7px; font-size: 13px; }
+  .top { gap: 6px; }
+  .top .btn { padding: 0 10px; }
+}
+
+/* the start screen: a file, installing, and how much to put into the pictures */
+.start-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.start-levels { margin: 18px 0 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.start-levels h2 { margin: 0 0 10px; font-size: 18px; }
+.start-levels .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.start-levels .ai-note { color: var(--mute); font-size: 14px; margin: 10px 0 0; }
+.start-levels .small-btn { min-height: 34px; padding: 0 12px; font-size: 14px; margin-inline-start: 4px; }
+
+/* while the AI makes a picture: which part, about how long is left, and a filling bar */
+.v-progress { flex-basis: 100%; }
+.v-progress[hidden] { display: none; }
+.v-prog-text { margin: 0 0 4px; color: var(--mute); font-size: 14px; }
+.v-prog-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.v-prog-fill { display: block; height: 100%; width: 0; background: var(--acc); border-radius: 3px; transition: width 1s linear; }
+
 /* settings: the person's own AI */
 .settings input.text {
   flex: 1; min-height: 44px; font: inherit; font-size: 16px; padding: 0 10px; border-radius: 10px;

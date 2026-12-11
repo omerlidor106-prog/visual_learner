@@ -1,6 +1,7 @@
 // Wires the app together: the reading half (js/app/reading.js, the reader app's
 // features), the picture half (stage + pictures), the divider between them, and the
-// AI settings. Each part lives in its own file; this one only connects them.
+// AI settings, the text/both/picture switch, the start screen's level choice, and
+// installing the site as an app. Each part lives in its own file; this one only connects them.
 //
 //   word being read → pictures.js finds its picture (and asks the AI for better ones)
 //   → stage.js shows it in the sealed-off picture frame
@@ -11,6 +12,9 @@ import { Stage } from './visual/stage.js';
 import { initPictures } from './app/pictures.js';
 import { aiSettingsRows } from './app/ai-settings.js';
 import { initSplit } from './app/split.js';
+import { initView } from './app/view.js';
+import { initStartLevels } from './app/start-levels.js';
+import { initInstall } from './app/install.js';
 import { lessonText } from './ai/providers/prepared.js';
 import { settings } from './reader/store/settings.js';
 
@@ -21,11 +25,12 @@ let reading = null;
 
 const pictures = initPictures({
   stage,
-  els: { source: $('vSource'), levels: $('vLevels'), note: $('vNote') },
+  els: { source: $('vSource'), levels: $('vLevels'), note: $('vNote'), progress: $('vProgress') },
   openSettings: () => reading && reading.openSettings(),
 });
 
 const AI_KEYS = ['aiProvider', 'aiKeys', 'aiModels', 'maxLevel'];
+let startLevels = null;
 
 reading = initReading({
   onWord: (ti) => pictures.at(ti),
@@ -36,10 +41,14 @@ reading = initReading({
     if (k === 'theme' || k === 'uiLang') stage.restyle();
     if (k === 'uiLang') pictures.redrawBar();
     if (AI_KEYS.includes(k)) pictures.settingsChanged();
+    if (startLevels && (k === 'uiLang' || AI_KEYS.includes(k))) startLevels.draw();
   },
 });
 
 initSplit({ split: $('split'), divider: $('divider') });
+initView({ group: $('viewSwitch') });
+startLevels = initStartLevels({ box: $('startLevels'), openSettings: () => reading.openSettings() });
+initInstall({ button: $('btnInstall') });
 
 $('btnSample').addEventListener('click', async () => {
   const text = await lessonText('capacitors-1');
