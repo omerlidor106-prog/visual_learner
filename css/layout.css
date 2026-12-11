@@ -1,0 +1,83 @@
+/*
+The visual app's own layout, on top of css/app.css (the reader's look, copied as is).
+The page never scrolls: under the top bar the screen is split in two, the text pane
+(which scrolls by itself) and the picture pane, with a draggable divider between them.
+Wide screens: side by side (text on the reading side). Tall screens: picture on top,
+text below. --text is the text's share. The reader's controls stay at the bottom edge,
+over both halves, tucked away under their handle.
+*/
+:root { --stage: light-dark(#f7f8fb, #101318); }
+html, body { height: 100%; }
+body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
+
+.split {
+  --text: .5;
+  height: calc(100dvh - var(--top-h));
+  display: grid;
+  grid-template-columns: calc(var(--text) * (100% - 12px)) 12px 1fr;
+  grid-template-areas: "text div visual";
+}
+
+/* the text half: the reader's page, scrolling inside its pane */
+.text-wrap { grid-area: text; position: relative; overflow: hidden; }
+.text-pane.page {
+  position: absolute; inset: 0; max-width: none; margin: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 22px clamp(14px, 3vw, 36px) 45vh;
+}
+.text-pane .empty, .text-pane .doc { max-width: 760px; margin-inline: auto; }
+.text-pane .empty h1 { font-size: clamp(26px, 4.4vw, 40px); }
+#btnSample { margin: 4px 0 6px; }
+.btn.big { min-height: 48px; font-size: 17px; }
+/* the way back to the reading sits in the text half, not over the picture */
+.text-wrap .back-to-reading { position: absolute; }
+
+.divider {
+  grid-area: div; position: relative; cursor: col-resize; touch-action: none;
+  background: var(--line); display: grid; place-items: center;
+}
+.divider span { width: 4px; height: 44px; border-radius: 4px; background: var(--mute); opacity: .6; }
+.divider:hover span, .split.dragging .divider span { opacity: 1; background: var(--acc); }
+.split.dragging { cursor: col-resize; user-select: none; }
+.split.dragging iframe { pointer-events: none; }
+
+/* the picture half */
+.visual-pane { grid-area: visual; display: flex; flex-direction: column; overflow: hidden; background: var(--stage); }
+.v-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 16px 0; }
+.v-head h2 { margin: 0; font-size: 17px; line-height: 1.3; }
+.v-source { color: var(--mute); font-size: 12px; white-space: nowrap; }
+.v-caption { margin: 0; padding: 4px 16px 0; color: var(--mute); font-size: 15px; min-height: 1.5em; }
+#frame { flex: 1; width: 100%; border: 0; display: block; background: transparent; }
+/* the level bar and notes sit under the caption, above the picture, so the reading
+   controls at the bottom edge never cover them */
+.v-foot { padding: 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.v-foot:has(> :not([hidden])) { padding-top: 6px; }
+#frame { margin-bottom: calc(36px + var(--safe-b)); }
+.v-note { margin: 0; color: var(--danger); font-size: 14px; flex-basis: 100%; }
+.v-note.info { color: var(--mute); }
+.v-levels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.v-levels[hidden] { display: none; }
+.v-levels .lvl-now { color: var(--mute); }
+.v-levels .btn { min-height: 34px; padding: 0 12px; border-radius: 17px; font-size: 14px; }
+
+@media (max-aspect-ratio: 1/1) {
+  .split {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 14px calc(var(--text) * (100% - 14px));
+    grid-template-areas: "visual" "div" "text";
+  }
+  .divider { cursor: row-resize; }
+  .divider span { width: 44px; height: 4px; }
+  .split.dragging { cursor: row-resize; }
+  .text-pane.page { padding-bottom: 35vh; }
+  /* the controls cover the bottom of the text here, not the picture */
+  #frame { margin-bottom: 0; }
+}
+
+/* settings: the person's own AI */
+.settings input.text {
+  flex: 1; min-height: 44px; font: inherit; font-size: 16px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); direction: ltr;
+}
+.settings .ai-note { color: var(--mute); font-size: 14px; margin: 8px 0 0; }
+.settings .key-link { white-space: nowrap; }
+.settings .help { margin-bottom: 18px; }

@@ -1,0 +1,86 @@
+# Visual Learner — notes for Claude
+
+A study aid for visual learners (web app, no build step). The screen is split in two:
+one half reads the text aloud and marks the sentence being read (the same reader as
+omerlidor106-prog/ai-message-reader-app), the other half shows a picture (2D or 3D) that
+matches the part being read and changes as the reading moves on. Tapping a word jumps
+the reading and the picture together. The divider between the halves can be dragged.
+
+The owner (Omer) is not a programmer: explain changes in plain Hebrew, without jargon.
+
+## How to work in this project
+- Modular, one job per file, a short comment at the top of each file. If a file grows
+  past ~300–400 lines or mixes jobs, propose splitting it before adding more.
+- No build step, no runtime libraries beyond `vendor/` (KaTeX, marked). Plain ES modules
+  in the app; plain scripts (not modules) inside `frame/` on purpose (see below).
+- Paid AI services or keys: never add one without Omer's yes. Explain the options first.
+- Tests: `npm test` (plans, text sync, every picture type and level run step by step, the AI
+  adapters with a fake network, the built-in
+  maker) and `npm run test:browser` (the whole flow in a headless browser with a fake
+  voice; needs Playwright with a browser — in Claude's cloud there was none on Dec 11).
+- Try it locally: `npm run serve`, then open the address it prints. The server adds the
+  `Access-Control-Allow-Origin` header GitHub Pages also sends; without it, formulas
+  inside the picture frame lose their fonts.
+
+## Map
+- `index.html` — the page: top bar, `#textPane` | `#divider` | `#visualPane` (title, caption,
+  the level bar `#vLevels` and note `#vNote`, then the `#frame` picture frame), the reader's dock.
+- `js/main.js` — only wires the parts together.
+- `js/reader/` — a copy of the reader app's `js/` folder (all but `main.js`). Files changed
+  here say "ADAPTED" at the top; `js/reader/UPSTREAM.md` lists them, the commit it came from
+  and how to bring over a newer reader. Fix reader bugs in both repos. `css/app.css` is the
+  reader's CSS copied as is; `css/layout.css` is this app's own.
+- `js/app/` — `reading.js` (the reader's `main.js`, adapted: hooks onWord / onShown / onHome),
+  `pictures.js` (which picture shows, the level bar, asking the AI, saving usage),
+  `ai-settings.js` (the AI rows in Settings), `split.js` (divider), `strings.js` (all
+  interface text this app adds, Hebrew and English; never hard-code text elsewhere).
+- `js/visual/plan.js` — the "visual plan" shape (scenes with steps; `section`, `level`),
+  `cleanPlan` drops anything malformed. `sync.js` — where each scene starts in the text
+  and which picture goes with a word. `stage.js` — the only file that talks to the frame.
+- `frame/` — the sealed-off picture frame (`sandbox="allow-scripts"`, no same-origin): it
+  can't touch the text, the reading, saved data or keys; a broken picture only breaks
+  itself. `kit.js` shared tools (colours, smooth movement, formulas, `VL.still`, the safe
+  calculator `VL.calc` / `VL.resolve` for sliders); `frame.js` message loop, sliders, zoom;
+  `plugins/` one file per picture type: `scene3d`, `diagram`, `graph`, `cards`, `formula`.
+  New type = new file + a `<script>` line in `frame/frame.html` + its name in `KINDS`.
+- `js/ai/generator.js` — the one door for pictures. `makePlan`: hand-made lesson
+  (`providers/prepared.js`, `lessons/`) or the simple no-AI picture per section
+  (`providers/basic.js`). Also re-exports the AI parts:
+  - `sections.js` cuts the text into sections (a heading starts one; else every 6 blocks).
+    Section k is the same part for the simple picture and the AI picture.
+  - `scene-maker.js` asks the AI for one section's picture; `prompt.js` the instructions
+    and the checks on the answer; `cache.js` saves every answer on the device (IndexedDB),
+    so nothing is paid for twice.
+  - `live/` one adapter per AI company, all with `fetch` only: `anthropic.js`, `openai.js`,
+    `gemini.js` (the person's own key) and `claude-account.js` (inside a claude.ai page,
+    `window.claude.sample`, billed to the person's own Claude plan). `providers.js` lists them.
+
+## Picture levels and the AI
+- Levels: 1 still 2D, 2 moving 2D, 3 3D, 4 a model to play with (sliders, zoom).
+  The AI picks a level per section up to the Settings maximum; "upgrade" asks for one more.
+  Levels 1–2 use the company's cheaper model, 3–4 its main one (`cheapModel`/`defaultModel`).
+- The app is standalone: each person connects their own AI; keys stay in their browser
+  and go only to the company they chose. Nothing goes through Omer or us. A public version
+  for many people would want a small server to hold keys; not built (Omer decides).
+- Never add, buy or ship an API key. Prices change: check the companies' pages before quoting.
+
+## Two places it runs
+1. GitHub Pages (key-based AI): https://omerlidor106-prog.github.io/visual_learner/ ,
+   served from the `gh-pages` branch. To update: push `main`, then copy the tree to
+   `gh-pages` (`git archive main | tar -x` into a gh-pages worktree, commit, push).
+2. claude.ai artifact (AI = the person's own Claude account, no key). GitHub stays the
+   source; the artifact is a copy. To update: publish every file the page loads with the
+   artifacts tool `publish_files` (same paths as in the repo: index.html, css/, js/, frame/,
+   lessons/, vendor/), with the artifact's slug and current version, mode "replace".
+   The artifact declares the capability `sample` (needed for `window.claude.sample`).
+   Artifact (Dec 11, private to Omer): https://claude.ai/artifact/HxXr2tv6vQ38n7ZjUx9RQe
+   (slug 89532293-1ef3-47f9-a307-cfdde326d2cb). Not yet tried inside Claude: check that the
+   picture frame, formulas and the voice work there.
+
+## Facts learned
+- Dec 11: the reader is reused as a unit. Later Dec 11 Omer approved: all new reader features,
+  bring-your-own AI (Claude, ChatGPT, Gemini), picture levels, and a claude.ai artifact copy.
+- The site is https://omerlidor106-prog.github.io/visual_learner/ , served from the `gh-pages`
+  branch (Omer approved making it public on Dec 11). To update it, push to `main` and to `gh-pages`.
+- SVG text: in the frame, `anchor: 'start'` always means the left edge, also for Hebrew
+  (`diagram.js` flips it for right-to-left text).
