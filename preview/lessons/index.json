@@ -1,0 +1,9 @@
+[
+  {
+    "id": "capacitors-1",
+    "title": "קבלים: התמונה הגדולה, הגדרה ומילון סמלים",
+    "match": "פרק שלישי: הגדרת הקיבול החשמלי והקשר היסודי בין מטען למתח",
+    "text": "lessons/capacitors-1/text.md",
+    "plan": "lessons/capacitors-1/plan.json"
+  }
+]
