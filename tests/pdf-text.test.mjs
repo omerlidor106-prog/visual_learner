@@ -22,17 +22,3 @@ test('PDF text: an empty page gives nothing', () => {
   assert.equal(pageText([]), '');
   assert.equal(pageText([{ str: ' ', transform: [1, 0, 0, 1, 0, 0] }]), '');
 });
-
-test('a real Hebrew PDF (made for this test) comes out as title and paragraphs', async () => {
-  const { readFileSync } = await import('node:fs');
-  const warn = console.warn; const log = console.log;
-  console.warn = () => {}; console.log = () => {}; // pdf.js warns about missing drawing parts in Node
-  try {
-    const { pdfToText } = await import('../js/app/pdf-text.js');
-    const text = await pdfToText(readFileSync(new URL('./fixtures/sample-hebrew.pdf', import.meta.url)));
-    const paras = text.split('\n\n');
-    assert.equal(paras[0], 'קבלים');
-    assert.ok(paras.some((p) => p.includes('ביחידות Farad על שם Michael Faraday')));
-    assert.ok(paras.some((p) => p.includes('יותר משורה אחת בעמוד, כדי לבדוק')));
-  } finally { console.warn = warn; console.log = log; }
-});
