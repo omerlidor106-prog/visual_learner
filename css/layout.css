@@ -45,8 +45,12 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
 .v-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 16px 0; }
 .v-head h2 { margin: 0; font-size: 17px; line-height: 1.3; }
 .v-source { color: var(--mute); font-size: 12px; white-space: nowrap; }
-.v-caption { margin: 0; padding: 4px 16px 0; color: var(--mute); font-size: 15px; min-height: 1.5em; }
-#frame { flex: 1; width: 100%; border: 0; display: block; background: transparent; }
+.v-caption { margin: 0; padding: 4px 16px 0; color: var(--mute); font-size: 15px; min-height: 1.5em;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* the lines above the picture keep their height (they never squeeze into each other);
+   the picture takes what is left */
+.v-head, .v-caption, .v-foot { flex-shrink: 0; }
+#frame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: transparent; }
 /* the level bar and notes sit under the caption, above the picture, so the reading
    controls at the bottom edge never cover them */
 .v-foot { padding: 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -72,6 +76,16 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
   .text-pane.page { padding-bottom: 35vh; }
   /* the controls cover the bottom of the text here, not the picture */
   #frame { margin-bottom: 0; }
+  /* the picture half is short here: fewer, smaller lines above the picture */
+  .v-head { padding-top: 8px; }
+  .v-head h2 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .v-source { display: none; }
+  .v-caption { font-size: 14px; -webkit-line-clamp: 1; line-clamp: 1; padding-top: 2px; }
+  .v-foot:has(> :not([hidden])) { padding-top: 4px; }
+  .v-levels { font-size: 13px; gap: 4px 6px; }
+  .v-levels .btn, .v-prog-stop { min-height: 30px; padding: 0 10px; font-size: 13px; }
+  .v-note { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .v-prog-text { font-size: 13px; margin-bottom: 2px; }
 }
 
 /* Before a text is open, and in "text only": the text side gets the whole screen.
@@ -129,6 +143,9 @@ body.has-doc .view-switch { display: inline-flex; }
 
 /* "prepare all pictures": the window that offers it, and Stop under the batch's bar */
 .prep-sheet p { margin: 0 0 10px; line-height: 1.5; }
+.prep-sheet .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.prep-sheet .ai-note { color: var(--mute); font-size: 14px; }
+.prep-sheet h3 { margin: 16px 0 8px; font-size: 17px; }
 .prep-sheet .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .v-prog-stop { margin-top: 6px; min-height: 34px; padding: 0 12px; font-size: 14px; }
 .v-prog-stop[hidden] { display: none; }

@@ -4,14 +4,19 @@
 // items and new pages start their own. Pictures and scanned pages have no text and are
 // skipped (a scanned PDF gives back nothing).
 
-const LIB = new URL('../../vendor/pdfjs/pdf.min.mjs', import.meta.url).href;
-const WORKER = new URL('../../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
+// The Claude copy (claude.ai) doesn't carry vendor/pdfjs; it loads the very same version
+// from the public npm mirror instead, the one outside place a claude.ai page may load from.
+const HERE = '../../vendor/pdfjs/';
+const MIRROR = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/';
 const MAX_PAGES = 300;
+
+const load = (base) => import(base + 'pdf.min.mjs')
+  .then((m) => { m.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs'; return m; });
 
 let lib = null;
 async function pdfjs() {
   if (!lib) {
-    lib = import(LIB).then((m) => { m.GlobalWorkerOptions.workerSrc = WORKER; return m; });
+    lib = load(new URL(HERE, import.meta.url).href).catch(() => load(MIRROR));
     lib.catch(() => { lib = null; });
   }
   return lib;
@@ -70,7 +75,8 @@ export function pageText(items) {
 /** @param {ArrayBuffer} data  @returns {Promise<string>} the PDF's text ('' if it has none) */
 export async function pdfToText(data) {
   const m = await pdfjs();
-  const doc = await m.getDocument({ data: new Uint8Array(data), isEvalSupported: false }).promise;
+  const task = m.getDocument({ data: new Uint8Array(data), isEvalSupported: false });
+  const doc = await task.promise;
   try {
     const pages = [];
     const n = Math.min(doc.numPages, MAX_PAGES);
@@ -78,10 +84,11 @@ export async function pdfToText(data) {
       const page = await doc.getPage(i);
       const tc = await page.getTextContent();
       pages.push(pageText(tc.items));
-      page.cleanup();
+      if (page.cleanup) page.cleanup();
     }
     return pages.filter((p) => p.trim()).join('\n\n').trim();
   } finally {
-    doc.destroy();
+    // close the reader (newer pdf.js closes through the loading task, older through the document)
+    try { (task.destroy ? task : doc).destroy(); } catch (e) { /* already closed */ }
   }
 }

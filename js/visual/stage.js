@@ -1,11 +1,12 @@
 // The picture half of the screen. Pictures are drawn inside a sealed-off frame
-// (frame/frame.html, a "sandbox"): it cannot touch the text, the reading or anything
+// (frame/frame.html, a "sandbox", built into one page by frame-doc.js): it cannot touch the text, the reading or anything
 // saved on the device, and if a picture breaks, only the frame notices. This file is
 // the only one that talks to the frame: it sends "show this picture" (with its level),
 // the light/dark look and the frame's few button texts, and listens for "drawn" or "failed".
 
 import { visualAt, captionAt } from './plan.js';
 import { t } from '../reader/i18n/i18n.js';
+import { frameDoc } from './frame-doc.js';
 
 export class Stage {
   /**
@@ -31,7 +32,11 @@ export class Stage {
       if (e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object') return;
       this._fromFrame(e.data);
     });
-    frame.src = 'frame/frame.html';
+    // The frame's page comes with everything written inside it (frame-doc.js): inside the
+    // Claude copy a sealed-off frame can't load files by itself. If that fails, or the
+    // frame doesn't answer, load the page the plain way (enough on the website).
+    const plain = () => { if (this.ready || this.plain) return; this.plain = true; frame.removeAttribute('srcdoc'); frame.src = 'frame/frame.html'; };
+    frameDoc().then((doc) => { if (!this.plain) frame.srcdoc = doc; setTimeout(plain, 8000); }, plain);
   }
 
   /** Show scene `scene` at step `step` (a scene from plan.js). */

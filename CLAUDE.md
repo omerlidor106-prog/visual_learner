@@ -92,6 +92,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
    source; the artifact is a copy. To update: publish every file the page loads with the
    artifacts tool `publish_files` (same paths as in the repo: index.html, css/, js/, frame/,
    lessons/, vendor/), with the artifact's slug and current version, mode "replace".
+   Leave `vendor/pdfjs/` out of the artifact (too big to check by eye); there `pdf-text.js`
+   loads the same pdf.js version from cdn.jsdelivr.net/npm, which claude.ai pages may load.
    The artifact declares the capability `sample` (needed for `window.claude.sample`).
    Artifact (Dec 11, private to Omer): https://claude.ai/artifact/HxXr2tv6vQ38n7ZjUx9RQe
    (slug 89532293-1ef3-47f9-a307-cfdde326d2cb). Not yet tried inside Claude: check that the

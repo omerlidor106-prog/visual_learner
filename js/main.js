@@ -65,7 +65,7 @@ initSplit({ split: $('split'), divider: $('divider') });
 initView({ group: $('viewSwitch') });
 startLevels = initStartLevels({ box: $('startLevels'), openSettings: () => reading.openSettings() });
 initInstall({ button: $('btnInstall') });
-prepare = initPrepare({ pictures });
+prepare = initPrepare({ pictures, openSettings: () => reading.openSettings() });
 marks = initSectionMarks({ host: document.querySelector('.prog'), fracOf: (ti) => reading.fracOf(ti) });
 $('vProgress').querySelector('.v-prog-stop').addEventListener('click', () => prepare.stop());
 
