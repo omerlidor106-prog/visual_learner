@@ -54,3 +54,7 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
 
 ## Facts learned
 - Dec 11: the reader is reused as is; the live AI is not connected yet (Omer's decision).
+- The site is https://omerlidor106-prog.github.io/visual_learner/ , served from the `gh-pages`
+  branch (Omer approved making it public on Dec 11). To update it, push to `main` and to `gh-pages`.
+- SVG text: in the frame, `anchor: 'start'` always means the left edge, also for Hebrew
+  (`diagram.js` flips it for right-to-left text).
