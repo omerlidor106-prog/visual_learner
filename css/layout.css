@@ -123,3 +123,6 @@ body.has-doc .view-switch { display: inline-flex; }
 .settings .ai-note { color: var(--mute); font-size: 14px; margin: 8px 0 0; }
 .settings .key-link { white-space: nowrap; }
 .settings .help { margin-bottom: 18px; }
+
+/* the paste panel: a file chooser under the paste area */
+.paste-sheet .paste-zone + .note { margin-top: 14px; }
