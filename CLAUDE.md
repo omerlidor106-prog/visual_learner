@@ -40,7 +40,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   learns real times in setting `aiTimes`; also the whole-batch bar with Stop),
   `file-pick.js` (choose a .txt/.md/.html/.pdf file), `pdf-text.js` (PDF → text with
   `vendor/pdfjs`, loaded only when a PDF is chosen; joins wrapped lines into paragraphs),
-  `prepare.js` ("prepare all pictures ahead": offers it when a text opens, with time and
+  `prepare.js` (when a new text opens: a sheet to choose the picture level, then "prepare all
+pictures ahead" when an AI is connected, with time and
   cost; makes the missing parts nearest-first, 1 at a time with the Claude account, 2 with
   a key), `section-marks.js` (the strip under the progress bar: which parts have an AI
   picture, which are being made),
@@ -52,7 +53,10 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   never lets a frame read the clipboard; elsewhere it opens after 1.5 s without an answer.
 - `js/visual/plan.js` — the "visual plan" shape (scenes with steps; `section`, `level`),
   `cleanPlan` drops anything malformed. `sync.js` — where each scene starts in the text
-  and which picture goes with a word. `stage.js` — the only file that talks to the frame.
+  and which picture goes with a word. `stage.js` — the only file that talks to the frame;
+  `frame-doc.js` builds the frame page as one `srcdoc` (scripts, CSS, KaTeX fonts inlined),
+  because inside claude.ai the sealed frame can't load its own files (white picture, Dec 11);
+  if that fails it falls back to `frame/frame.html`.
 - `frame/` — the sealed-off picture frame (`sandbox="allow-scripts"`, no same-origin): it
   can't touch the text, the reading, saved data or keys; a broken picture only breaks
   itself. `kit.js` shared tools (colours, smooth movement, formulas, `VL.still`, the safe
