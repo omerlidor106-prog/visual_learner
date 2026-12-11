@@ -14,8 +14,9 @@ const MAX_TOKENS = { 1: 4000, 2: 5000, 3: 7000, 4: 9000 };
  * @returns {Promise<{ scene, usage, cached }>}
  */
 export async function makeScene({ section, request, ai, signal }) {
+  const keep = ai.provider !== 'tryout'; // the try-out's stand-in pictures are never kept
   const key = await cacheKey(request, section.text);
-  const saved = await getCached(key);
+  const saved = keep && await getCached(key);
   if (saved) return { scene: saved, usage: null, cached: true };
 
   const p = providerById(ai.provider);
@@ -32,7 +33,7 @@ export async function makeScene({ section, request, ai, signal }) {
   try { o = parseScene(r.text); } catch (e) { throw new AiError('bad', e.message); }
   const scene = cleanPlan({ scenes: [toScene(o, section, request.level)] }).scenes[0];
   if (!scene) throw new AiError('bad', 'picture not usable');
-  await putCached(key, scene);
+  if (keep) await putCached(key, scene);
   return { scene, usage: r.usage, cached: false };
 }
 

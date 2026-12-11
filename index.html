@@ -37,6 +37,13 @@
     <button data-view="pics" data-i18n="viewPics">המחשה</button>
   </div>
   <div class="top-actions">
+    <button class="icon-btn problems-btn" id="btnProblems" data-i18n-label="problemsTitle" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm-1.3 5 .3 7h2l.3-7h-2.6Zm1.3 8.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z"/></svg>
+    </button>
+    <button class="icon-btn pics-btn" id="btnPics" data-i18n-label="picsMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v9.6l4.3-4.3a1 1 0 0 1 1.4 0l3.3 3.3 2.3-2.3a1 1 0 0 1 1.4 0L20 15.6V6H4Zm11.5 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg>
+      <span class="pics-badge" id="picsBadge" hidden></span>
+    </button>
     <button class="btn primary" id="btnPaste">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6a1 1 0 0 1 1 1v1h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V3a1 1 0 0 1 1-1Zm1 2v2h4V4h-4Z"/></svg>
       <span data-i18n="paste">הדבק</span>
@@ -83,12 +90,13 @@
   <section class="visual-pane" id="visualPane">
     <div class="v-head">
       <h2 id="vTitle"></h2>
-      <span class="v-source" id="vSource"></span>
     </div>
-    <p class="v-caption" id="vCaption"></p>
-    <div class="v-foot">
+    <p class="v-note" id="vNote" hidden></p>
+    <!-- what the picture menu (top bar) shows: where the picture came from, its level and
+         upgrade, and the progress while pictures are made. Kept here while the menu is closed. -->
+    <div class="pics-hold" id="picsHold" hidden>
+      <p class="v-source" id="vSource"></p>
       <div class="v-levels" id="vLevels" hidden></div>
-      <p class="v-note" id="vNote" hidden></p>
       <div class="v-progress" id="vProgress" role="status" hidden>
         <p class="v-prog-text"></p>
         <div class="v-prog-bar"><span class="v-prog-fill"></span></div>

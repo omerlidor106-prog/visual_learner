@@ -41,8 +41,10 @@ export function errorText(e, providerId) {
  * @param {() => void} [o.onChange]  pictures were added, started or cleared
  * @param {() => void} [o.onLoaded]  a text's pictures are ready (saved ones included)
  * @param {() => void} [o.onPrepare]  the person asked to prepare all pictures
+ * @param {(p: object) => void} [o.onProblem]  an AI picture failed ({ code, detail }) or worked ({ clear })
  */
-export function initPictures({ stage, els, openSettings, onChange, onLoaded, onPrepare }) {
+export function initPictures({ stage, els, openSettings, onChange, onLoaded, onPrepare, onProblem }) {
+  const problem = onProblem || (() => {});
   let s = fresh();
   const making = initMaking({ box: els.progress });
   const changed = () => { if (onChange) onChange(); };
@@ -168,6 +170,7 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
         making.end(k, !cached); // a saved picture says nothing about how long making one takes
         if (ai.provider === 'claude-account') accountAnswered = true;
         s.ai.set(k, scene);
+        problem({ clear: 'ai' });
         rebuild();
         at(s.ti);
       })
@@ -177,6 +180,7 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
         if (auto) s.failed.add(k);
         if (e && (e.kind === 'key' || e.kind === 'quota')) s.stopped = true; // don't keep knocking on a closed door
         const msg = errorText(e, ai.provider);
+        if (msg) problem({ code: 'ai', detail: msg + (e && e.message && e.message !== msg ? ' (' + e.message + ')' : '') });
         if (msg && (!auto || isHere())) note(msg, false);
         else if (isHere()) els.note.hidden = true;
       })

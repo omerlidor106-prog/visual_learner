@@ -1,9 +1,15 @@
 // Runs every picture of the capacitors lesson through the frame's picture types (plugins)
 // with a stand-in page, forwards and backwards, to catch script errors. It checks that the
 // pictures run, not how they look (that needs a real browser: tests/browser-flow.cjs).
+// The last tests follow an AI picture the whole way: the AI's answer (through the
+// Claude-account adapter with a stand-in Claude) → reading and checking it → the picture
+// drawer (frame/host.js, the same code the frame and the Claude copy use) → "shown".
 import { test } from 'node:test';
 import fs from 'fs'; import vm from 'vm';
 import { cleanPlan, visualAt } from '../js/visual/plan.js';
+import { makeScene } from '../js/ai/scene-maker.js';
+import { tryoutAnswer } from '../js/ai/live/tryout.js';
+import { AiError } from '../js/ai/live/providers.js';
 const anyCtx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {})), set: (t, k, v) => { t[k] = v; return true; } });
 let nodes = 0;
 function mk(tag) {
@@ -27,7 +33,8 @@ function mk(tag) {
 let rafQ = [];
 let now = 0;
 const sandbox = {
-  document: { createElement: mk, createElementNS: (ns, t) => mk(t), getElementById: () => mk('div') },
+  document: { createElement: mk, createElementNS: (ns, t) => mk(t), getElementById: () => mk('div'), documentElement: mk('html') },
+  Event: class { constructor(type) { this.type = type; } },
   matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
   requestAnimationFrame: (f) => { rafQ.push(f); return rafQ.length; }, cancelAnimationFrame() {},
   performance: { now: () => now }, devicePixelRatio: 1, setTimeout: (f) => f(), Math, JSON, String, Number, Array, Object, Set, Map, console,
@@ -36,7 +43,7 @@ const sandbox = {
 };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
-for (const f of ['kit', 'plugins/diagram', 'plugins/graph', 'plugins/scene3d', 'plugins/cards', 'plugins/formula'])
+for (const f of ['kit', 'plugins/diagram', 'plugins/graph', 'plugins/scene3d', 'plugins/cards', 'plugins/formula', 'host'])
   vm.runInContext(fs.readFileSync(new URL(`../frame/${f}.js`, import.meta.url), 'utf8'), sandbox, { filename: f });
 const VL = sandbox.VL;
 const run = (ms) => { for (let t = 0; t < ms; t += 50) { now += 50; const q = rafQ; rafQ = []; q.forEach((f) => f(now)); } };
@@ -96,4 +103,46 @@ test('the safe calculator works out sums and refuses anything else', () => {
     if (!threw) throw new Error('should refuse: ' + bad);
   }
   if (VL.resolve('=nonsense(', {}) !== 0) throw new Error('a broken expression becomes 0');
+});
+
+// ---- from the AI's answer to a drawn picture ----
+function drawer() {
+  const posts = [];
+  const root = mk('div');
+  const host = VL.host(root, (m) => posts.push(m));
+  return { posts, root, host };
+}
+// The adapter keeps the page's Claude once it has it, so the stand-in reads `answer` each time.
+let answer = '';
+globalThis.window = { claude: { use: async () => async () => ({ text: answer, truncated: false }) } };
+const fakeClaude = (text) => { answer = text; };
+
+test('an AI picture at every level goes from the answer to the drawn picture', async () => {
+  for (const level of [1, 2, 3, 4]) {
+    fakeClaude('Sure, here it is:\n```json\n' + tryoutAnswer(level, 'Plates') + '\n```');
+    const section = { k: level, at: 0, title: 'Plates', text: 'Two metal plates hold charge. ' + Math.random() };
+    const { scene } = await makeScene({ section, request: { mode: 'upTo', level }, ai: { provider: 'claude-account' } });
+    const { posts, host } = drawer();
+    host.receive({ type: 'theme', theme: 'dark' });
+    host.receive({ type: 'show', scene: scene.id, key: 'k' + level, level: scene.level, visual: visualAt(scene, -1) });
+    run(800);
+    for (let k = 0; k < scene.steps.length; k++) { host.receive({ type: 'show', scene: scene.id, key: 'k' + level + k, level: scene.level, visual: visualAt(scene, k) }); run(300); }
+    const failed = posts.filter((m) => m.type === 'failed');
+    if (failed.length) throw new Error('level ' + level + ' failed: ' + failed[0].message);
+    if (!posts.some((m) => m.type === 'shown')) throw new Error('level ' + level + ' never reported "shown"');
+    if (level === 4 && !posts.find((m) => m.type === 'shown').controls) throw new Error('level 4 should have sliders');
+  }
+});
+
+test('a broken AI answer or picture is reported, never a silent blank', async () => {
+  fakeClaude('I cannot draw that.');
+  const section = { k: 9, at: 0, title: 'x', text: 'Nothing. ' + Math.random() };
+  let err = null;
+  try { await makeScene({ section, request: { mode: 'upTo', level: 2 }, ai: { provider: 'claude-account' } }); } catch (e) { err = e; }
+  if (!(err instanceof AiError) || err.kind !== 'bad') throw new Error('expected a "bad answer" error, got ' + err);
+  const { posts, host } = drawer();
+  host.receive({ type: 'show', scene: 's', key: 'a', level: 2, visual: { kind: 'video' } });
+  if (!posts.some((m) => m.type === 'failed' && m.key === 'a')) throw new Error('an unknown picture type must report "failed"');
+  host.receive({ type: 'show', scene: 's', key: 'b', level: 2, visual: { kind: 'diagram', items: 'not a list' } });
+  if (!posts.some((m) => m.key === 'b')) throw new Error('every picture must report back');
 });

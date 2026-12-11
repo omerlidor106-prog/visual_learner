@@ -293,11 +293,16 @@ export function initReading(hooks = {}) {
   $('brand').addEventListener('click', goHome);
 
   // Tap any word or formula to read from there (this also tucks the buttons away).
-  $('doc').addEventListener('click', (e) => {
+  // A tap anywhere else in the text half pauses the reading, and the next tap plays it
+  // again (Omer asked for this, Dec 11). Buttons, links and selected text are left alone.
+  $('textPane').addEventListener('click', (e) => {
+    if ($('doc').hidden) return;
+    if (getSelection() && String(getSelection()).length > 1) return;
+    if (e.target.closest('button, a, input, select, textarea, label, .where-btn')) return;
     dock.close();
     const w = e.target.closest('[data-t]');
-    if (!w || (getSelection() && String(getSelection()).length > 1)) return;
-    startFrom(+w.dataset.t, true);
+    if (w) startFrom(+w.dataset.t, true);
+    else player.toggle();
   });
 
   if (!speechSupported()) $('noSpeech').hidden = false;
