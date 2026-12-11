@@ -1,4 +1,3 @@
-// Copied from ai-message-reader-app (same file name there). Keep the two in step when fixing.
 // The playback engine: speaks sentence after sentence, reports which word is being read,
 // and supports pause, jumping, and changing the speed while reading.
 //

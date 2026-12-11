@@ -1,4 +1,3 @@
-// Copied from ai-message-reader-app (same file name there). Keep the two in step when fixing.
 // Finds math formulas inside a run of ordinary text.
 //
 // Two kinds of input reach this module:

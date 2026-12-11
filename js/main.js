@@ -1,89 +1,50 @@
-// Wires the app together: the text half (reader), the picture half (stage), the
-// divider between them, the playback bar, and the start screen. Each part lives in its
-// own file; this one only connects them.
+// Wires the app together: the reading half (js/app/reading.js, the reader app's
+// features), the picture half (stage + pictures), the divider between them, and the
+// AI settings. Each part lives in its own file; this one only connects them.
 //
-//   text read aloud → word being read → sync.js finds its picture → stage.js shows it
+//   word being read → pictures.js finds its picture (and asks the AI for better ones)
+//   → stage.js shows it in the sealed-off picture frame
 
-import { Reader } from './reader/reader.js';
+import './app/strings.js'; // adds the visual app's texts to the reader's
+import { initReading } from './app/reading.js';
 import { Stage } from './visual/stage.js';
-import { anchorPlan, activeAt } from './visual/sync.js';
-import { makePlan } from './ai/generator.js';
+import { initPictures } from './app/pictures.js';
+import { aiSettingsRows } from './app/ai-settings.js';
 import { initSplit } from './app/split.js';
-import { initControls } from './app/controls.js';
-import { initInput } from './app/input.js';
-import { t, applyStrings } from './app/strings.js';
+import { lessonText } from './ai/providers/prepared.js';
+import { settings } from './reader/store/settings.js';
 
 const $ = (id) => document.getElementById(id);
-const state = { anchored: null, plan: null, loadId: 0 };
 
-const stage = new Stage({ frame: $('frame'), title: $('vTitle'), caption: $('vCaption'), note: $('vNote') });
-let controls = null;
+const stage = new Stage({ frame: $('frame'), title: $('vTitle'), caption: $('vCaption'), note: $('vNote'), theme: () => settings.get('theme') });
+let reading = null;
 
-const reader = new Reader({
-  docEl: $('doc'),
-  scroller: $('textPane'),
-  onPosition: (ti) => showPictureFor(ti),
-  onState: (on) => controls.setPlaying(on),
-  onNoHebrew: () => notice(t('noHebrew')),
+const pictures = initPictures({
+  stage,
+  els: { source: $('vSource'), levels: $('vLevels'), note: $('vNote') },
+  openSettings: () => reading && reading.openSettings(),
 });
 
-function showPictureFor(ti) {
-  if (!state.anchored) return;
-  const a = activeAt(state.anchored, ti);
-  if (!a) return;
-  stage.show(state.anchored.scenes[a.si].scene, a.step);
-}
+const AI_KEYS = ['aiProvider', 'aiKeys', 'aiModels', 'maxLevel'];
 
-async function openText(content) {
-  const result = reader.load(content);
-  if (!result) { notice(t('emptyText')); return; }
-  const id = ++state.loadId;
-  $('start').hidden = true;
-  $('doc').hidden = false;
-  $('bar').hidden = false;
-  document.body.classList.add('has-doc');
-  state.anchored = null;
-  stage.clear();
-  $('vTitle').textContent = t('loading');
-  const plan = await makePlan({ doc: result.doc, text: result.text });
-  if (id !== state.loadId) return; // another text was opened meanwhile
-  state.plan = plan;
-  state.anchored = anchorPlan(plan, reader.tokens);
-  if (state.anchored.missing.length) console.warn('Pictures whose place in the text was not found:', state.anchored.missing);
-  $('vSource').textContent = t(plan.source === 'prepared' ? 'sourcePrepared' : 'sourceBasic');
-  showPictureFor(reader.pos);
-}
+reading = initReading({
+  onWord: (ti) => pictures.at(ti),
+  onShown: (result, tokens, pos) => pictures.load(result, tokens, pos),
+  onHome: () => pictures.clear(),
+  settingsExtra: () => aiSettingsRows(() => reading.openSettings()),
+  onSetting: (k) => {
+    if (k === 'theme' || k === 'uiLang') stage.restyle();
+    if (k === 'uiLang') pictures.redrawBar();
+    if (AI_KEYS.includes(k)) pictures.settingsChanged();
+  },
+});
 
-function goHome() {
-  reader.clear();
-  stage.clear();
-  state.anchored = null;
-  state.loadId++;
-  $('doc').hidden = true;
-  $('bar').hidden = true;
-  $('start').hidden = false;
-  $('vSource').textContent = '';
-  document.body.classList.remove('has-doc');
-}
+initSplit({ split: $('split'), divider: $('divider') });
 
-function notice(text) {
-  const n = $('notice');
-  n.textContent = text;
-  n.hidden = false;
-  clearTimeout(notice.timer);
-  notice.timer = setTimeout(() => { n.hidden = true; }, 6000);
-}
+$('btnSample').addEventListener('click', async () => {
+  const text = await lessonText('capacitors-1');
+  if (text) reading.handleContent({ html: '', text });
+});
 
-function init() {
-  applyStrings();
-  controls = initControls(reader);
-  initSplit({ split: $('split'), divider: $('divider') });
-  initInput({ zone: $('pasteZone'), useBtn: $('btnUse'), sampleBtn: $('btnSample'), onContent: openText });
-  $('btnNew').addEventListener('click', goHome);
-  $('brand').addEventListener('click', goHome);
-  if (!reader.supported) $('noSpeech').hidden = false;
-  // For tests and troubleshooting: a look at the moving parts.
-  window.__app = { reader, stage, state };
-}
-
-init();
+// For tests and troubleshooting: a look at the moving parts.
+window.__app = { reading, stage, pictures };

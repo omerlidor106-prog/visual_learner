@@ -1,4 +1,4 @@
-// Copied from ai-message-reader-app (same file name there). Keep the two in step when fixing.
+// ADAPTED copy (see js/reader/UPSTREAM.md): only the path to vendor/ is one folder deeper here.
 // Converts plain text (usually Markdown, as Claude copies it) into the document model.
 // Math is taken out first so the Markdown reader cannot damage it, then put back as
 // placeholders that html-to-doc.js recognises.

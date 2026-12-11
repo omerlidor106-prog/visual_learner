@@ -1,4 +1,3 @@
-// Copied from ai-message-reader-app (same file name there). Keep the two in step when fixing.
 // One entry point for every way text gets into the app (paste, paste button, share, history).
 // Picks the richest version available: formatted HTML when it is complete, otherwise plain text.
 

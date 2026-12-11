@@ -1,4 +1,3 @@
-// Copied from ai-message-reader-app (same file name there). Keep the two in step when fixing.
 // Converts the formatted (HTML) version of a copied chat message into the app's own
 // simple document model. Only text, basic formatting and math are kept, so nothing from
 // the pasted HTML (scripts, styles, links) ever runs or shows up in the page.

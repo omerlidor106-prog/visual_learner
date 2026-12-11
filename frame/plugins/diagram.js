@@ -10,7 +10,12 @@
 //   { id, shape: 'text',    x, y, text, size?, weight?, anchor?: 'middle' | 'start' (left edge at x) | 'end' (right edge at x), color? }
 //   { id, shape: 'tex',     x, y, w, h, tex, size? }     (a formula, centred in its box)
 //   common extras: dash: true, flow: true (moving dashes: something travels along it),
-//                  glow: true (lit up), blink: true ] }
+//                  glow: true (lit up), blink: true,
+//                  along: [[x, y], ...] + dur? (seconds, default 3): the shape keeps
+//                  travelling through these points (its x, y is where the trip is measured
+//                  from), back to the start and again ] }
+// Level 1 ("still") pictures show no movement at all. Level 4 pictures can be zoomed and
+// dragged (zoom), and change instantly while a slider moves (update(v, { instant })).
 (function () {
   const NS = 'http://www.w3.org/2000/svg';
   const NUM = ['x', 'y', 'w', 'h', 'r', 'x1', 'y1', 'x2', 'y2', 'opacity', 'size', 'sw', 'points', 'head'];
@@ -81,6 +86,22 @@
     return node;
   }
 
+  // Where a travelling shape is `sec` seconds into its trip (an offset from its own x, y).
+  function travel(it, sec) {
+    const pts = it.along;
+    const origin = it.x != null && it.y != null ? [it.x, it.y] : pts[0];
+    const segs = [];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) { const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push(L); total += L; }
+    if (!total) return [pts[0][0] - origin[0], pts[0][1] - origin[1]];
+    let d = ((sec / (it.dur > 0 ? it.dur : 3)) % 1) * total;
+    let k = 0;
+    while (k < segs.length - 1 && d > segs[k]) { d -= segs[k]; k++; }
+    const u = segs[k] ? d / segs[k] : 0;
+    return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u - origin[0], pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u - origin[1]];
+  }
+  const moving = (it) => Array.isArray(it.along) && it.along.length >= 2 && it.along.every((p) => Array.isArray(p) && p.length >= 2);
+
   function mount(el, visual) {
     const svg = svgEl('svg');
     svg.classList.add('vl-svg');
@@ -95,9 +116,56 @@
       rec.stop = VL.tween(ms, step, done);
     };
 
-    function draw(v) {
+    // ---- zoom and drag (level 4) ----
+    let view = [400, 300];
+    const zoom = { z: 1, cx: 200, cy: 150 };
+    const setView = () => {
+      const [w, h] = view;
+      const vw = w / zoom.z, vh = h / zoom.z;
+      zoom.cx = Math.min(w - vw / 2, Math.max(vw / 2, zoom.cx));
+      zoom.cy = Math.min(h - vh / 2, Math.max(vh / 2, zoom.cy));
+      svg.setAttribute('viewBox', `${zoom.cx - vw / 2} ${zoom.cy - vh / 2} ${vw} ${vh}`);
+    };
+    let pan = null;
+    svg.addEventListener('pointerdown', (e) => {
+      if (zoom.z <= 1) return;
+      pan = { x: e.clientX, y: e.clientY };
+      if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener('pointermove', (e) => {
+      if (!pan) return;
+      const r = svg.getBoundingClientRect ? svg.getBoundingClientRect() : { width: 400 };
+      const k = view[0] / zoom.z / (r.width || 400);
+      zoom.cx -= (e.clientX - pan.x) * k;
+      zoom.cy -= (e.clientY - pan.y) * k;
+      pan = { x: e.clientX, y: e.clientY };
+      setView();
+    });
+    const endPan = () => { pan = null; };
+    svg.addEventListener('pointerup', endPan);
+    svg.addEventListener('pointercancel', endPan);
+
+    // ---- travelling shapes ----
+    let alive = true;
+    const t0 = performance.now();
+    function tick(now) {
+      if (!alive) return;
+      for (const rec of nodes.values()) {
+        const it = rec.shown;
+        if (!it || !moving(it) || VL.still) { if (rec.moved) { rec.node.removeAttribute('transform'); rec.moved = false; } continue; }
+        const [dx, dy] = travel(it, (now - t0) / 1000);
+        rec.node.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
+        rec.moved = true;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    function draw(v, opt) {
+      const instant = !!(opt && opt.instant);
       const [w, h] = v.view || [400, 300];
-      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      if (view[0] !== w || view[1] !== h) { view = [w, h]; zoom.cx = w / 2; zoom.cy = h / 2; }
+      setView();
       const seen = new Set();
       (v.items || []).forEach((raw, i) => {
         if (!TAG[raw.shape]) return;
@@ -108,6 +176,7 @@
           svg.appendChild(rec.node); // keep the list's drawing order
           const from = rec.shown;
           rec.item = it;
+          if (instant) { if (rec.stop) rec.stop(); show(rec, it); return; }
           animate(rec, 600, (u) => {
             const mid = { ...it };
             for (const k of NUM) if (k in from && k in it) mid[k] = VL.mix(from[k], it[k], u);
@@ -118,6 +187,7 @@
           rec = { node: create(svg, it), item: it };
           nodes.set(it.id, rec);
           const full = it.opacity == null ? 1 : it.opacity;
+          if (instant) { show(rec, it); return; }
           show(rec, { ...it, opacity: 0 });
           animate(rec, 450, (u) => show(rec, { ...it, opacity: full * u }));
         }
@@ -135,9 +205,16 @@
     const scheme = matchMedia('(prefers-color-scheme: dark)');
     const repaint = () => { for (const rec of nodes.values()) paint(rec.node, rec.shown); };
     scheme.addEventListener('change', repaint);
+    addEventListener('vl-theme', repaint);
     return {
       update: draw,
-      destroy() { for (const rec of nodes.values()) if (rec.stop) rec.stop(); scheme.removeEventListener('change', repaint); },
+      zoom(z) { zoom.z = Math.max(1, z); setView(); },
+      destroy() {
+        alive = false;
+        for (const rec of nodes.values()) if (rec.stop) rec.stop();
+        scheme.removeEventListener('change', repaint);
+        removeEventListener('vl-theme', repaint);
+      },
     };
   }
 

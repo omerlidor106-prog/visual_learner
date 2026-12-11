@@ -1,6 +1,6 @@
-// Copied from ai-message-reader-app (js/reader/follow.js). Changed here: the text lives in
-// its own scrolling pane (half of a split screen), not in the whole page, so every scroll
-// is measured and done inside that pane ("scroller").
+// ADAPTED copy of ai-message-reader-app js/reader/follow.js (see js/reader/UPSTREAM.md).
+// Changed here: the text lives in its own scrolling pane (half of a split screen), not in
+// the whole page, so every scroll is measured and done inside that pane ("scroller").
 //
 // Shows where the reading is: marks the current sentence, and scrolls the page so it
 // stays in view. The word the person tapped to start from gets a brighter mark of its

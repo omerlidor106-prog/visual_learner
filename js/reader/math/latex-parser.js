@@ -1,4 +1,3 @@
-// Copied from ai-message-reader-app (same file name there). Keep the two in step when fixing.
 // A small LaTeX parser that turns a formula into a tree the speech module can read aloud.
 // It is forgiving: unknown commands become symbols and broken input never throws.
 //

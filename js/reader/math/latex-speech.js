@@ -1,4 +1,3 @@
-// Copied from ai-message-reader-app (same file name there). Keep the two in step when fixing.
 // Turns a LaTeX formula into words, in Hebrew or English.
 // Returns speech segments: [{ lang: 'he' | 'en', text }], because a Hebrew reading
 // can still contain an English label (and the other way round), each needing its own voice.

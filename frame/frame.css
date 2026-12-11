@@ -53,3 +53,23 @@ html, body { margin: 0; height: 100%; background: transparent; color: var(--ink)
 .vl-legend .row.on { background: var(--hl); }
 .vl-note { color: var(--mute); font-size: 14px; text-align: center; max-width: 420px; }
 .vl-tri { width: min(260px, 70%); }
+
+/* level 1: a still picture, nothing moves */
+.still *, .still *::before, .still *::after { animation: none !important; }
+
+/* level 4: sliders that change the picture */
+.vl-controls { position: absolute; inset-inline: 10px; bottom: 10px; z-index: 3; display: grid; gap: 4px;
+  padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, var(--card) 88%, transparent);
+  border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0, 0, 0, .12); }
+.vl-ctl { display: grid; grid-template-columns: minmax(0, 9em) 1fr 4.5em; align-items: center; gap: 10px; font-size: 14px; }
+.vl-ctl .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vl-ctl input[type=range] { width: 100%; accent-color: var(--acc); }
+.vl-ctl output { text-align: end; font-variant-numeric: tabular-nums; direction: ltr; }
+#root:has(.vl-controls) .visual { bottom: var(--ctl-h, 0px); }
+
+/* zoom buttons (a model to play with, or any picture that asks for zoom) */
+.vl-zoom { position: absolute; top: 8px; inset-inline-end: 8px; z-index: 3; display: flex; gap: 4px; }
+.vl-zoom button { min-width: 34px; height: 34px; border-radius: 17px; border: 1px solid var(--line); cursor: pointer;
+  background: color-mix(in srgb, var(--card) 90%, transparent); color: var(--ink); font: inherit; font-weight: 700; }
+.vl-zoom button:hover { border-color: var(--acc); }
+.zoomable .visual { touch-action: none; }

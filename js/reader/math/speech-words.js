@@ -1,4 +1,3 @@
-// Copied from ai-message-reader-app (same file name there). Keep the two in step when fixing.
 // The words used to read formulas aloud, in Hebrew and in English.
 // To change how something is pronounced, this is the only file to edit.
 

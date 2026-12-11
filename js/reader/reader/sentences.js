@@ -1,4 +1,3 @@
-// Copied from ai-message-reader-app (same file name there). Keep the two in step when fixing.
 // Groups tokens into sentences: the unit the reader highlights and the step for
 // "previous / next". Long sentences are cut at commas so each spoken piece stays short,
 // which keeps highlighting and speed changes responsive on every device.

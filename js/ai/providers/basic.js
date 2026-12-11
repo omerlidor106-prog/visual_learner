@@ -1,38 +1,35 @@
-// The simple built-in picture maker, with no AI: one picture per section of the text.
-// A section with formulas shows its formulas big, one after another as they are read;
-// otherwise the section's highlighted (bold) terms become cards that light up in turn.
-// It is a stand-in so any text gets something until the live AI is connected.
+// The simple built-in picture maker, with no AI: one picture per section of the text
+// (see ../sections.js). A section with formulas shows its formulas big, one after
+// another as they are read; otherwise the section's highlighted (bold) terms become
+// cards that light up in turn. It shows at once, before (or without) any AI picture.
 
-const textOf = (inlines) => (inlines || []).map((x) => (x.t === 'text' ? x.text : x.t === 'math' ? x.tex : ' ')).join('').trim();
+import { sections, inlineText } from '../sections.js';
 
 export function basicPlan(doc) {
-  const sections = [];
-  let cur = null;
-  doc.blocks.forEach((b, i) => {
-    if (b.type === 'heading' || !cur) {
-      cur = { title: b.type === 'heading' ? textOf(b.inlines) : '', at: i, maths: [], terms: [] };
-      sections.push(cur);
-    }
-    if (b.type === 'math') cur.maths.push({ tex: b.tex, at: i });
-    for (const x of b.inlines || []) {
-      if (x.t === 'text' && x.b && x.text.trim().length > 1 && cur.terms.length < 6 && !cur.terms.some((tm) => tm.text === x.text.trim())) {
-        cur.terms.push({ text: x.text.trim().replace(/[:：]$/, ''), at: i });
+  const scenes = [];
+  for (const s of sections(doc)) {
+    const maths = [];
+    const terms = [];
+    for (let i = s.at; i < s.end; i++) {
+      const b = doc.blocks[i];
+      if (b.type === 'math') maths.push({ tex: b.tex, at: i });
+      for (const x of b.inlines || []) {
+        const word = x.t === 'text' && x.b ? x.text.trim().replace(/[:：]$/, '') : '';
+        if (word.length > 1 && terms.length < 6 && !terms.some((tm) => tm.text === word)) terms.push({ text: word, at: i });
       }
     }
-  });
-  const scenes = [];
-  sections.forEach((s, k) => {
-    const base = { id: 'sec' + k, title: s.title, at: { block: s.at } };
-    if (s.maths.length) {
-      scenes.push({ ...base, caption: '', visual: { kind: 'formula', tex: s.maths[0].tex },
-        steps: s.maths.slice(1).map((m) => ({ at: { block: m.at }, visual: { tex: m.tex } })) });
-    } else if (s.terms.length) {
-      const cards = s.terms.map((tm, j) => ({ id: 'c' + j, big: tm.text }));
-      scenes.push({ ...base, caption: '', visual: { kind: 'cards', cards, active: 'c0' },
-        steps: s.terms.slice(1).map((tm, j) => ({ at: { block: tm.at }, visual: { active: 'c' + (j + 1) } })) });
-    } else if (s.title) {
-      scenes.push({ ...base, caption: '', visual: { kind: 'cards', cards: [{ id: 'c0', big: s.title }], active: 'c0' } });
+    const base = { id: 'sec' + s.k, title: s.title, caption: '', at: { block: s.at }, section: s.k };
+    if (maths.length) {
+      scenes.push({ ...base, visual: { kind: 'formula', tex: maths[0].tex },
+        steps: maths.slice(1).map((m) => ({ at: { block: m.at }, visual: { tex: m.tex } })) });
+    } else if (terms.length) {
+      scenes.push({ ...base, visual: { kind: 'cards', cards: terms.map((tm, j) => ({ id: 'c' + j, big: tm.text })), active: 'c0' },
+        steps: terms.slice(1).map((tm, j) => ({ at: { block: tm.at }, visual: { active: 'c' + (j + 1) } })) });
+    } else {
+      const big = s.title || inlineText((doc.blocks[s.at] || {}).inlines).trim().split(/\s+/).slice(0, 4).join(' ');
+      if (big) scenes.push({ ...base, visual: { kind: 'cards', cards: [{ id: 'c0', big }], active: 'c0' } });
     }
-  });
-  return { title: sections[0] ? sections[0].title : '', scenes };
+  }
+  const first = sections(doc)[0];
+  return { title: first ? first.title : '', scenes };
 }

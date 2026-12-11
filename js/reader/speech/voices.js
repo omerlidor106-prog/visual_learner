@@ -1,12 +1,32 @@
-// Finds the device's Hebrew and English voices (the browser's own speech voices).
-// Copied from ai-message-reader-app (js/speech/voices.js), without its Android-app parts.
+// Finds the device's Hebrew and English voices: the browser's, or inside the Android
+// app, the device's own speech engine (same shape: name, lang, voiceURI, localService).
+
+import { isNative, bridge, onNative } from '../android/bridge.js';
 
 const synth = globalThis.speechSynthesis;
 
-export const speechSupported = () => (!!synth && typeof SpeechSynthesisUtterance !== 'undefined');
+export const speechSupported = () => isNative || (!!synth && typeof SpeechSynthesisUtterance !== 'undefined');
+
+function nativeVoices() {
+  let list = [];
+  try { list = JSON.parse(bridge.voices() || '[]'); } catch (e) { /* not ready */ }
+  return list.map((v) => ({ name: v.name, lang: v.lang, voiceURI: v.name, localService: v.local, quality: v.quality, default: false }));
+}
 
 /** Voices load lazily on most browsers: wait for them, but never forever. */
 export function loadVoices(timeout = 2500) {
+  if (isNative) {
+    // The device's speech engine starts up in the background: ask again for a few seconds.
+    return new Promise((resolve) => {
+      const end = Date.now() + 6000;
+      const tryNow = () => {
+        const v = nativeVoices();
+        if (v.length || Date.now() > end) resolve(v);
+        else setTimeout(tryNow, 300);
+      };
+      tryNow();
+    });
+  }
   return new Promise((resolve) => {
     if (!speechSupported()) return resolve([]);
     const now = synth.getVoices();
@@ -19,6 +39,7 @@ export function loadVoices(timeout = 2500) {
 }
 
 export function onVoicesChanged(cb) {
+  if (isNative) { onNative('voices', () => cb(nativeVoices())); return; }
   if (speechSupported()) synth.addEventListener('voiceschanged', () => cb(synth.getVoices()));
 }
 

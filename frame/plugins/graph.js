@@ -47,7 +47,7 @@
   VL.register('graph', {
     mount(el, v) {
       const inner = VL.plugins.diagram.mount(el, toDiagram(v));
-      return { update: (nv) => inner.update(toDiagram(nv)), destroy: () => inner.destroy() };
+      return { update: (nv, opt) => inner.update(toDiagram(nv), opt), zoom: (z) => inner.zoom(z), destroy: () => inner.destroy() };
     },
   });
 })();

@@ -23,8 +23,8 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
 
   // 1. Open the sample: the first picture is drawn.
   await page.click('#btnSample');
-  await page.waitForFunction(() => window.__app.state.anchored && window.__app.stage.log.some((m) => m.type === 'shown'));
-  const first = await page.evaluate(() => ({ missing: window.__app.state.anchored.missing, n: window.__app.state.anchored.scenes.length, title: document.getElementById('vTitle').textContent }));
+  await page.waitForFunction(() => window.__app.pictures.state.anchored && window.__app.stage.log.some((m) => m.type === 'shown'));
+  const first = await page.evaluate(() => ({ missing: window.__app.pictures.state.anchored.missing, n: window.__app.pictures.state.anchored.scenes.length, title: document.getElementById('vTitle').textContent }));
   assert.deepEqual(first.missing, [], 'every picture found its place in the text');
   assert.ok(first.n >= 10, 'the lesson has its pictures');
   assert.ok(first.title.length > 0, 'the picture has a title');
@@ -35,9 +35,9 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
   await page.click('#btnPlay'); // pause
 
   // 3. Tap a word near the end: the matching (last) picture appears.
-  const lastId = await page.evaluate(() => { const s = window.__app.state.anchored.scenes; return s[s.length - 1].scene.id; });
+  const lastId = await page.evaluate(() => { const s = window.__app.pictures.state.anchored.scenes; return s[s.length - 1].scene.id; });
   await page.evaluate(() => { const w = [...document.querySelectorAll('#doc [data-t]')]; w[w.length - 3].click(); });
-  await page.waitForFunction((id) => window.__app.stage.shownKey.startsWith(id + '#'), lastId);
+  await page.waitForFunction((id) => window.__app.stage.shownKey.startsWith(id + '/'), lastId);
   await page.click('#btnPlay');
   await page.click('#btnPlay');
 
@@ -57,7 +57,26 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
   await page.waitForFunction(() => window.__app.stage.log.some((m) => m.type === 'failed'));
   assert.ok(await page.isVisible('#vNote'), 'a short note says the picture failed');
   await page.evaluate(() => { const w = document.querySelectorAll('#doc [data-t]'); w[5].click(); });
-  await page.waitForFunction(() => window.__app.reader.pos <= 10 && window.__app.stage.log.at(-1).type === 'shown');
+  await page.waitForFunction(() => window.__app.reading.player.pos <= 10 && window.__app.stage.log.at(-1).type === 'shown');
+
+  // 6. Upgrading a picture without an AI connected points to the settings.
+  await page.click('#vLevels .btn');
+  await page.waitForSelector('#vNote:not([hidden])');
+  assert.ok((await page.textContent('#vLevels')).length > 0, 'the level bar shows');
+
+  // 7. With an AI connected (a stand-in that answers like one), the part being read gets its picture.
+  await page.evaluate(() => {
+    const scene = { level: 2, title: 'AI', caption: 'from the AI', visual: { kind: 'diagram', items: [{ id: 'a', shape: 'circle', x: 200, y: 150, r: 40, along: [[200, 150], [260, 150]] }] }, steps: [] };
+    window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(scene) }], usage: { input_tokens: 1, output_tokens: 1 } }) });
+    localStorage.clear();
+  });
+  await page.evaluate(async () => {
+    const { settings } = await import('./js/reader/store/settings.js');
+    settings.set('aiKeys', { anthropic: 'test-key' });
+    settings.set('aiProvider', 'anthropic');
+  });
+  await page.click('#vLevels .btn');
+  await page.waitForFunction(() => window.__app.stage.current && window.__app.stage.current.scene.level >= 2, null, { timeout: 10000 });
 
   assert.deepEqual(errors, [], 'no errors in the app page');
   console.log('browser flow: all good');

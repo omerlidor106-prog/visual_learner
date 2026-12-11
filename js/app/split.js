@@ -3,7 +3,7 @@
 // and half. Side by side on wide screens (text on the right), one above the other on
 // tall ones (picture on top). The share is remembered on this device.
 
-import { settings } from './settings.js';
+import { settings } from '../reader/store/settings.js';
 
 const MIN = 0.2;
 const MAX = 0.8;
@@ -46,12 +46,14 @@ export function initSplit({ split, divider }) {
   divider.addEventListener('pointercancel', end);
   divider.addEventListener('dblclick', () => { frac = apply(0.5); save(); });
   divider.addEventListener('keydown', (e) => {
+    if (e.key === ' ') e.stopPropagation();
     // Keys move the divider the way it looks: toward the picture gives the text more room.
     const rtl = getComputedStyle(split).direction === 'rtl';
     const more = tall() ? 'ArrowUp' : rtl ? 'ArrowLeft' : 'ArrowRight';
     const less = tall() ? 'ArrowDown' : rtl ? 'ArrowRight' : 'ArrowLeft';
     if (e.key !== more && e.key !== less) return;
     e.preventDefault();
+    e.stopPropagation(); // not also "next sentence" (the reader listens for arrows too)
     frac = apply(frac + (e.key === more ? 0.05 : -0.05));
     save();
   });

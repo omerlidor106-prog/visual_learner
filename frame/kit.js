@@ -8,7 +8,12 @@
 
   VL.isHeb = (s) => /[֐-׿]/.test(String(s || ''));
 
-  VL.dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+  // The app's light/dark choice ('auto' follows the device). The app sends it.
+  VL.theme = 'auto';
+  VL.dark = () => (VL.theme === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : VL.theme === 'dark');
+
+  // Level 1 pictures stand still: no moving dashes, blinking or travelling shapes.
+  VL.still = false;
 
   // Named colours a plan can use; anything else is taken as a CSS colour as written.
   const NAMED = {
@@ -47,6 +52,68 @@
   VL.tex = (el, tex, display = true) => {
     try { katex.render(String(tex), el, { displayMode: display, throwOnError: false, strict: 'ignore', trust: false }); }
     catch (e) { el.textContent = tex; }
+  };
+
+  // ---- live values for "play with it" pictures (level 4) ----
+  // A number in a picture may be written as "=expression" over the sliders' values, for
+  // example "=40 + 30 * V". Texts may hold {name} (or {name:2} for 2 decimals). This is a
+  // small calculator of its own: nothing in it can run code.
+  const FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, sqrt: Math.sqrt, abs: Math.abs, min: Math.min, max: Math.max,
+    pow: Math.pow, log: Math.log, exp: Math.exp, round: Math.round, floor: Math.floor, ceil: Math.ceil, atan2: Math.atan2 };
+  const CONST = { pi: Math.PI, e: Math.E };
+
+  VL.calc = (expr, vars) => {
+    const src = String(expr);
+    let i = 0;
+    const space = () => { while (i < src.length && /\s/.test(src[i])) i++; };
+    const fail = () => { throw new Error('bad expression: ' + src); };
+    const peek = () => { space(); return src[i]; };
+    function primary() {
+      const c = peek();
+      if (c === '(') { i++; const v = add(); if (peek() !== ')') fail(); i++; return v; }
+      if (c === '-') { i++; return -power(); }
+      if (c === '+') { i++; return power(); }
+      const num = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(src.slice(i));
+      if (num) { i += num[0].length; return parseFloat(num[0]); }
+      const name = /^[A-Za-z_][A-Za-z_0-9]*/.exec(src.slice(i));
+      if (!name) fail();
+      i += name[0].length;
+      const n = name[0];
+      if (peek() === '(') {
+        if (!Object.prototype.hasOwnProperty.call(FN, n)) fail();
+        i++;
+        const args = [];
+        if (peek() !== ')') { args.push(add()); while (peek() === ',') { i++; args.push(add()); } }
+        if (peek() !== ')') fail();
+        i++;
+        return FN[n](...args);
+      }
+      if (vars && Object.prototype.hasOwnProperty.call(vars, n)) return +vars[n];
+      if (Object.prototype.hasOwnProperty.call(CONST, n)) return CONST[n];
+      fail();
+    }
+    function power() { const b = primary(); if (peek() === '^') { i++; return Math.pow(b, power()); } return b; }
+    function mul() { let v = power(); for (;;) { const c = peek(); if (c === '*') { i++; v *= power(); } else if (c === '/') { i++; v /= power(); } else return v; } }
+    function add() { let v = mul(); for (;;) { const c = peek(); if (c === '+') { i++; v += mul(); } else if (c === '-') { i++; v -= mul(); } else return v; } }
+    const v = add();
+    if (i < src.length && peek() !== undefined) fail();
+    return Number.isFinite(v) ? v : 0;
+  };
+
+  /** A copy of a picture with every "=expression" and {name} filled in from `vars`. */
+  VL.resolve = (x, vars) => {
+    if (typeof x === 'string') {
+      if (x[0] === '=') { try { return VL.calc(x.slice(1), vars); } catch (e) { return 0; } }
+      if (x.indexOf('{') < 0) return x;
+      return x.replace(/\{([A-Za-z_][A-Za-z_0-9]*)(?::(\d))?\}/g, (m, n, d) => {
+        if (!vars || !(n in vars)) return m;
+        const v = +vars[n];
+        return d != null ? v.toFixed(+d) : String(Math.round(v * 1000) / 1000);
+      });
+    }
+    if (Array.isArray(x)) return x.map((y) => VL.resolve(y, vars));
+    if (x && typeof x === 'object') { const o = {}; for (const k in x) o[k] = VL.resolve(x[k], vars); return o; }
+    return x;
   };
 
   VL.el = (tag, cls, text) => {

@@ -9,6 +9,8 @@
 //     from: 'first words of the part this picture goes with'   (or at: { block: n })
 //     visual: { kind: 'scene3d' | 'diagram' | 'graph' | 'cards' | 'formula', ...its own settings },
 //     steps: [{ from | at, caption?, visual: { ...only what changes } }]   (optional)
+//     section?: n (which section of the text, see js/ai/sections.js),
+//     level?: 1-4 (how rich the picture is: still, moving, 3D, a model to play with)
 //   }]
 // }
 //
@@ -32,6 +34,8 @@ export function cleanPlan(plan) {
       at: s.at || null,
       visual: s.visual,
       steps: (Array.isArray(s.steps) ? s.steps : []).filter((st) => st && (st.from || st.at)),
+      ...(Number.isInteger(s.section) ? { section: s.section } : {}),
+      ...([1, 2, 3, 4].includes(s.level) ? { level: s.level } : {}),
     });
   }
   return { title: String((plan && plan.title) || ''), source: (plan && plan.source) || 'basic', scenes };

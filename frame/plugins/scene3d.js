@@ -12,7 +12,8 @@
 //          (small balls travelling along a path: electrons in a wire, for example)
 //   ] }
 // Directions: x to the right, y up, z toward the viewer. Drawing is done on a plain
-// canvas (no 3D library), back to front.
+// canvas (no 3D library), back to front. Level 1 ("still") pictures don't sway and their
+// flows stand still; level 4 pictures can be zoomed and change instantly with a slider.
 (function () {
   const NUM = ['at', 'size', 'r', 'from', 'to', 'opacity', 'path', 'count', 'speed'];
   const FACES = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]];
@@ -38,9 +39,11 @@
     let fit = 4;
     let user = { yaw: 0, pitch: 0, last: -1e9 };
     let alive = true;
+    let zoomZ = 1;
 
-    function setSpec(v, first) {
+    function setSpec(v, first, instant) {
       const now = performance.now();
+      if (instant) first = true; // straight to the new state, no gliding
       fit = v.fit || fit;
       const target = { ...cam.to, ...(v.camera || {}) };
       cam.from = first ? target : camNow(now);
@@ -51,7 +54,10 @@
         const id = o.id != null ? String(o.id) : 'o' + i;
         seen.add(id);
         const rec = objs.get(id);
-        if (rec && rec.target.shape === o.shape) {
+        if (rec && rec.target.shape === o.shape && instant) {
+          rec.from = o; rec.target = o; rec.t0 = now - 1e4;
+          rec.alphaFrom = 1; rec.alphaTo = 1; rec.dying = false;
+        } else if (rec && rec.target.shape === o.shape) {
           rec.from = current(rec, now);
           rec.target = o;
           rec.t0 = now;
@@ -109,11 +115,11 @@
 
       const c = camNow(now);
       const idle = now - user.last > 5000 && !drag;
-      const sway = idle ? 0.22 * Math.sin(now / 3200) : 0;
+      const sway = idle && !VL.still ? 0.22 * Math.sin(now / 3200) : 0;
       const yaw = c.yaw + user.yaw + sway;
       const pitch = Math.max(-1.3, Math.min(1.3, c.pitch + user.pitch));
       const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const k = (Math.min(W, H) * 0.46) / fit;
+      const k = ((Math.min(W, H) * 0.46) / fit) * zoomZ;
       const toCam = ([x, y, z]) => {
         const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
         return [x1, y * cp - z1 * sp, y * sp + z1 * cp];
@@ -212,7 +218,7 @@
         const n = Math.round(o.count || 6);
         const speed = o.speed == null ? 0.12 : o.speed;
         for (let i = 0; i < n; i++) {
-          let d = (((now / 1000) * speed + i / n) % 1) * total;
+          let d = (((VL.still ? 0 : (now / 1000) * speed) + i / n) % 1) * total;
           let si = 0;
           while (si < segs.length - 1 && d > segs[si]) { d -= segs[si]; si++; }
           const u = segs[si] ? d / segs[si] : 0;
@@ -254,7 +260,8 @@
     setSpec(visual, true);
     requestAnimationFrame(frame);
     return {
-      update: (v) => setSpec(v, false),
+      update: (v, opt) => setSpec(v, false, !!(opt && opt.instant)),
+      zoom(z) { zoomZ = z; },
       destroy() { alive = false; },
     };
   }

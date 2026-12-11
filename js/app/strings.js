@@ -1,35 +1,133 @@
-// Every piece of interface text, in one place (Hebrew for now). Other files ask for a
-// text by its name with t('name') and never write interface words themselves.
+// The visual app's own interface text, in Hebrew and English. It is added on top of the
+// reader's texts (js/reader/i18n/strings.js), so t('key') from js/reader/i18n/i18n.js
+// finds both. A key written here wins over the reader's key of the same name (appName,
+// the start screen). Never write interface words in other files: add them here.
+
+import { STRINGS } from '../reader/i18n/strings.js';
 
 const HE = {
   appName: 'לומד ויזואלי',
-  newText: 'טקסט חדש',
-  startTitle: 'הדבק חומר לימוד, ואני אקריא ואמחיש אותו',
-  startLead: 'הטקסט מוקרא ומסומן בצד אחד של המסך, ובצד השני מופיעה המחשה שמתחלפת לפי הקטע שנקרא. נגיעה בכל מילה מתחילה ממנה.',
-  pasteHere: 'הדבק כאן טקסט (לחיצה ארוכה ← הדבק)',
-  useText: 'התחל עם הטקסט הזה',
+  emptyTitle: 'הדבק חומר לימוד, ואני אקריא ואמחיש אותו',
+  emptyLead: 'הטקסט מוקרא ומסומן בצד אחד של המסך, ובצד השני מופיעה המחשה שמתחלפת לפי הקטע שנקרא. נגיעה בכל מילה מתחילה ממנה.',
   trySample: 'נסה את הדוגמה: הרצאה על קבלים',
-  noSpeech: 'הדפדפן הזה לא תומך בהקראה. אפשר עדיין לקרוא ולגעת במילים. נסה Chrome או Edge.',
-  play: 'הקראה', pause: 'עצירה', prev: 'משפט קודם', next: 'משפט הבא',
-  slower: 'לאט יותר', faster: 'מהר יותר', speed: 'מהירות',
   divider: 'גבול בין הטקסט להמחשה (אפשר לגרור)',
   visualFrame: 'המחשה',
   rotateHint: 'גרירה מסובבת את התמונה',
+  zoomIn: 'הגדלה',
+  zoomOut: 'הקטנה',
+  zoomReset: 'גודל רגיל',
   visualFailed: 'ההמחשה הזו לא הצליחה להיווצר. ההקראה ממשיכה כרגיל.',
   sourcePrepared: 'המחשות שהוכנו לשיעור הזה',
   sourceBasic: 'המחשות פשוטות (בלי בינה מלאכותית)',
-  noHebrew: 'לא נמצא קול עברי במכשיר. אפשר להוסיף אותו בהגדרות ההקראה של המכשיר.',
-  emptyText: 'לא מצאתי טקסט להקריא.',
+  sourceAi: 'המחשות מהבינה המלאכותית שלך',
   loading: 'מכין המחשות…',
+  aiMaking: 'הבינה המלאכותית מכינה המחשה לקטע הזה…',
+  // ways to connect an AI
+  prov_claude_account: 'החשבון שלי ב־Claude',
+  prov_anthropic: 'מפתח של Claude (חברת Anthropic)',
+  prov_openai: 'מפתח של ChatGPT (חברת OpenAI)',
+  prov_gemini: 'מפתח של Gemini (חברת Google)',
+  aiAccountNote: 'ההמחשות נוצרות דרך החשבון שלך ב־Claude, בלי מפתח ובלי תשלום נוסף, ונספרות במגבלות השימוש של המינוי שלך. בפעם הראשונה Claude יבקש את אישורך.',
+  aiErrAccount: 'השימוש בחשבון Claude לא אושר. אפשר לאשר אותו בפעם הבאה שתשדרג המחשה.',
+  aiLevelNow: (name) => `רמת ההמחשה: ${name}`,
+  aiLevelBasic: 'המחשה פשוטה',
+  aiLevelReady: 'המחשה מוכנה מראש',
+  // picture levels
+  level1: 'דו־ממד',
+  level2: 'דו־ממד בתנועה',
+  level3: 'תלת־ממד',
+  level4: 'מודל לשחק בו',
+  levelOf: (n) => `רמה ${n}`,
+  levelUp: 'שדרג את ההמחשה',
+  levelUpTo: (name) => `שדרוג ל${name}`,
+  levelTop: 'זו הרמה הגבוהה ביותר',
+  needAi: 'כדי לשדרג המחשה צריך לחבר בינה מלאכותית, בהגדרות.',
+  openSettings: 'פתח הגדרות',
+  // AI errors (shown under the picture; the reading goes on)
+  aiErrKey: 'הבינה המלאכותית לא קיבלה את המפתח. כדאי לבדוק אותו בהגדרות.',
+  aiErrQuota: 'הגעת למגבלת השימוש או שנגמרה היתרה בחשבון הבינה המלאכותית. נסה שוב מאוחר יותר.',
+  aiErrRefused: 'הבינה המלאכותית סירבה להכין המחשה לקטע הזה.',
+  aiErrBad: 'ההמחשה שהתקבלה לא הייתה תקינה. נשארת ההמחשה הפשוטה.',
+  aiErrNet: 'אין חיבור לבינה המלאכותית כרגע. נשארת ההמחשה הפשוטה.',
+  // settings: your own AI
+  setAi: 'בינה מלאכותית להמחשות',
+  aiNone: 'בלי (המחשות פשוטות בלבד)',
+  aiKey: 'המפתח שלך',
+  aiKeyPh: 'הדבק כאן את המפתח',
+  aiGetKey: 'איפה משיגים מפתח',
+  aiModel: 'מודל',
+  aiModelHint: 'ריק = המודל המומלץ',
+  aiKeyNote: 'המפתח נשמר רק במכשיר הזה ונשלח רק לחברה שבחרת. החיוב הוא בחשבון שלך אצלה. מתאים לשימוש אישי; בגרסה ציבורית לאנשים רבים עדיף שרת קטן שישמור את המפתחות.',
+  aiTest: 'בדוק חיבור',
+  aiTesting: 'בודק…',
+  aiTestOk: 'מחובר. הבדיקה עלתה פחות מאגורה.',
+  setMaxLevel: 'הרמה הגבוהה שמותר לבחור לבד',
+  maxLevelNote: 'כל קטע מקבל את הרמה שהבינה המלאכותית בוחרת, עד הרמה הזו. רמה גבוהה יותר עולה יותר. אפשר תמיד לשדרג קטע ביד.',
+  aiForget: 'מחק את ההמחשות השמורות',
+  aiForgot: 'ההמחשות השמורות נמחקו.',
+  aiSpent: (inp, out) => `שימוש עד עכשיו: בערך ${inp} יחידות קלט ו־${out} יחידות פלט (טוקנים)`,
 };
 
-export function t(key) {
-  return HE[key] ?? key;
-}
+const EN = {
+  appName: 'Visual Learner',
+  emptyTitle: 'Paste study material, and I will read it aloud and picture it',
+  emptyLead: 'The text is read aloud and marked on one side of the screen; the other side shows a picture that changes with the part being read. Tap any word to start there.',
+  trySample: 'Try the sample: a lecture on capacitors',
+  divider: 'Border between the text and the picture (drag it)',
+  visualFrame: 'Picture',
+  rotateHint: 'Drag to turn the picture',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  zoomReset: 'Normal size',
+  visualFailed: 'This picture could not be drawn. The reading goes on as usual.',
+  sourcePrepared: 'Pictures made for this lesson',
+  sourceBasic: 'Simple pictures (no AI)',
+  sourceAi: 'Pictures from your AI',
+  loading: 'Preparing pictures…',
+  aiMaking: 'Your AI is making a picture for this part…',
+  prov_claude_account: 'My Claude account',
+  prov_anthropic: 'Claude key (Anthropic)',
+  prov_openai: 'ChatGPT key (OpenAI)',
+  prov_gemini: 'Gemini key (Google)',
+  aiAccountNote: 'Pictures are made through your own Claude account: no key and no extra charge. They count toward your plan’s usage limits. Claude asks for your permission the first time.',
+  aiErrAccount: 'Using your Claude account was not allowed. You can allow it the next time you upgrade a picture.',
+  aiLevelNow: (name) => `Picture level: ${name}`,
+  aiLevelBasic: 'Simple picture',
+  aiLevelReady: 'Ready-made picture',
+  level1: '2D',
+  level2: '2D animated',
+  level3: '3D',
+  level4: 'Model to play with',
+  levelOf: (n) => `Level ${n}`,
+  levelUp: 'Upgrade the picture',
+  levelUpTo: (name) => `Upgrade to ${name}`,
+  levelTop: 'This is the highest level',
+  needAi: 'To upgrade a picture, connect an AI in the settings.',
+  openSettings: 'Open settings',
+  aiErrKey: 'The AI did not accept the key. Please check it in the settings.',
+  aiErrQuota: 'Your AI account hit its usage limit or ran out of credit. Try again later.',
+  aiErrRefused: 'The AI declined to make a picture for this part.',
+  aiErrBad: 'The picture that came back was not valid. The simple picture stays.',
+  aiErrNet: 'The AI cannot be reached right now. The simple picture stays.',
+  setAi: 'AI for the pictures',
+  aiNone: 'None (simple pictures only)',
+  aiKey: 'Your key',
+  aiKeyPh: 'Paste your key here',
+  aiGetKey: 'Where to get a key',
+  aiModel: 'Model',
+  aiModelHint: 'Empty = the suggested model',
+  aiKeyNote: 'The key is kept on this device only and sent only to the company you chose. Use is billed to your own account there. Fine for personal use; a public version for many people should keep keys on a small server instead.',
+  aiTest: 'Test the connection',
+  aiTesting: 'Testing…',
+  aiTestOk: 'Connected. The test cost less than a cent.',
+  setMaxLevel: 'Highest level to pick without asking',
+  maxLevelNote: 'Each part gets the level the AI picks, up to this one. Higher levels cost more. You can always upgrade a part by hand.',
+  aiForget: 'Delete the saved pictures',
+  aiForgot: 'The saved pictures were deleted.',
+  aiSpent: (inp, out) => `Used so far: about ${inp} input and ${out} output tokens`,
+};
 
-/** Fill every element marked data-t-text / data-t-label / data-t-ph in the page. */
-export function applyStrings(root = document) {
-  for (const el of root.querySelectorAll('[data-t-text]')) el.textContent = t(el.dataset.tText);
-  for (const el of root.querySelectorAll('[data-t-label]')) { el.setAttribute('aria-label', t(el.dataset.tLabel)); el.title = t(el.dataset.tLabel); }
-  for (const el of root.querySelectorAll('[data-t-ph]')) el.dataset.ph = t(el.dataset.tPh);
-}
+Object.assign(STRINGS.he, HE);
+Object.assign(STRINGS.en, EN);
+
+export const LEVEL_NAMES = ['level1', 'level2', 'level3', 'level4'];

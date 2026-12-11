@@ -1,4 +1,3 @@
-// Copied from ai-message-reader-app (same file name there). Keep the two in step when fixing.
 // Turns one sentence of tokens into spoken "parts". A part is a stretch in one language,
 // spoken with one voice. Each part keeps a map from character positions back to tokens,
 // so the word being spoken can be highlighted.

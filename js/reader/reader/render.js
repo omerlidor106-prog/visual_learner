@@ -1,11 +1,10 @@
-// Copied from ai-message-reader-app (same file name there). Keep the two in step when fixing.
 // Draws a document on screen and records every word and formula as a "token".
 // Tokens are what the speech engine reads, highlights and jumps to.
 //
 // token: { el, kind: 'word' | 'math', text?, tex?, display?, lang, block, cell?, code? }
 
-import { wordLang, dominantLang } from './text/lang.js';
-import { inlineText } from './import/html-to-doc.js';
+import { wordLang, dominantLang } from '../text/lang.js';
+import { inlineText } from '../import/html-to-doc.js';
 
 const h = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
 
