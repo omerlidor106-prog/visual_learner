@@ -7,7 +7,7 @@
 // The Claude copy (claude.ai) doesn't carry vendor/pdfjs; it loads the very same version
 // from the public npm mirror instead, the one outside place a claude.ai page may load from.
 const HERE = '../../vendor/pdfjs/';
-const MIRROR = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
+const MIRROR = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/';
 const MAX_PAGES = 300;
 
 const load = (base) => import(base + 'pdf.min.mjs')
