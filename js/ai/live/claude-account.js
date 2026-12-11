@@ -28,7 +28,12 @@ export const claudeAccount = {
     if (!sample) throw new AiError('key', 'not available here');
     let r;
     try {
-      r = await sample(system + '\n\n' + user, { modelTier: tier, signal });
+      // No answer in 3 minutes (for example a permission prompt nobody saw) counts as a failure,
+      // so the Upgrade button comes back instead of waiting for ever.
+      let timer;
+      const late = new Promise((_, reject) => { timer = setTimeout(() => reject({ code: 'timeout', message: 'no answer from Claude' }), 180000); });
+      try { r = await Promise.race([sample(system + '\n\n' + user, { modelTier: tier, signal }), late]); }
+      finally { clearTimeout(timer); }
     } catch (e) {
       if (e && e.name === 'AbortError') throw e;
       const code = e && e.code;

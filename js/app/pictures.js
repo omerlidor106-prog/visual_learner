@@ -113,6 +113,9 @@ export function initPictures({ stage, els, openSettings }) {
     const sec = sectionOf(ti);
     const ai = aiConfig();
     if (!sec || !ai || s.stopped || s.plan.source === 'prepared') return;
+    // Inside a Claude page the first request shows a permission prompt, which belongs on a
+    // press of "Upgrade"; after one answer has come back, pictures are made by themselves.
+    if (ai.provider === 'claude-account' && !accountAnswered) return;
     const want = (k) => s.sections[k] && !s.ai.has(k) && !s.failed.has(k) && !s.busy.has(k);
     const request = { mode: 'upTo', level: settings.get('maxLevel') || 3 };
     if (want(sec.k)) make(sec.k, request, true).then(() => { if (want(sec.k + 1)) make(sec.k + 1, request, true); });
@@ -132,6 +135,7 @@ export function initPictures({ stage, els, openSettings }) {
           const u = settings.get('aiUsed') || { input: 0, output: 0 };
           settings.set('aiUsed', { input: u.input + (usage.input || 0), output: u.output + (usage.output || 0) });
         }
+        if (ai.provider === 'claude-account') accountAnswered = true;
         s.ai.set(k, scene);
         rebuild();
         if (isHere()) els.note.hidden = true;
@@ -158,6 +162,7 @@ export function initPictures({ stage, els, openSettings }) {
   }
 
   let barKey = '';
+  let accountAnswered = false; // has "my Claude account" answered once in this visit?
   function drawBar(scene, force) {
     const lvl = scene.level || 0;
     const here = sectionOf(s.ti);
@@ -176,8 +181,9 @@ export function initPictures({ stage, els, openSettings }) {
     const sec = sectionOf(s.ti);
     const btn = document.createElement('button');
     btn.className = 'btn';
-    btn.textContent = lvl ? t('levelUpTo', levelName(lvl + 1)) : t('levelUp');
-    btn.disabled = !sec || s.busy.has(sec.k);
+    const busy = !!sec && s.busy.has(sec.k);
+    btn.textContent = busy ? t('levelBusy') : lvl ? t('levelUpTo', levelName(lvl + 1)) : t('levelUp');
+    btn.disabled = !sec || busy;
     btn.addEventListener('click', () => upgrade(lvl));
     bar.append(btn);
   }
