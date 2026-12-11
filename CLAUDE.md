@@ -37,7 +37,13 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   `view.js` (top-bar switch: text only / both / picture only, `body[data-view]`),
   `start-levels.js` (start screen: how much to put into the pictures = `maxLevel`, 0 means
   simple only, no automatic AI), `making.js` (time left + bar while the AI makes a picture;
-  learns real times in setting `aiTimes`), `file-pick.js` (choose a .txt/.md/.html file),
+  learns real times in setting `aiTimes`; also the whole-batch bar with Stop),
+  `file-pick.js` (choose a .txt/.md/.html/.pdf file), `pdf-text.js` (PDF → text with
+  `vendor/pdfjs`, loaded only when a PDF is chosen; joins wrapped lines into paragraphs),
+  `prepare.js` ("prepare all pictures ahead": offers it when a text opens, with time and
+  cost; makes the missing parts nearest-first, 1 at a time with the Claude account, 2 with
+  a key), `section-marks.js` (the strip under the progress bar: which parts have an AI
+  picture, which are being made),
   `install.js` (registers `sw.js` and the install button, only on the real site, never in a frame).
 - `manifest.webmanifest`, `icons/`, `sw.js` — the installable app. `sw.js` is network-first
   (no file list or version to keep up to date) and keeps copies for offline visits.
@@ -64,6 +70,10 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   - `live/` one adapter per AI company, all with `fetch` only: `anthropic.js`, `openai.js`,
     `gemini.js` (the person's own key) and `claude-account.js` (inside a claude.ai page,
     `window.claude.sample`, billed to the person's own Claude plan). `providers.js` lists them.
+
+  - `cost.js` the cost estimate: prices per model (checked on the companies' pages Dec 11
+    2026, Gemini 3.8 Flash price doubles on Jan 1 2027) and the expected answer length per
+    level, learned from real answers in setting `aiOut`.
 
 ## Picture levels and the AI
 - Levels: 1 still 2D, 2 moving 2D, 3 3D, 4 a model to play with (sliders, zoom).

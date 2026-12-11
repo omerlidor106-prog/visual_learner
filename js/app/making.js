@@ -2,7 +2,8 @@
 // long is left, with a bar that fills up. The estimate starts from a rough guess per
 // level and then learns from how long pictures really took on this device.
 // pictures.js tells it when a job starts and ends; it shows the job for the part being
-// read, or else the newest one.
+// read, or else the newest one. While all pictures are being prepared ahead (prepare.js),
+// it shows the whole batch instead: how many are done, about how long is left, and Stop.
 
 import { settings } from '../reader/store/settings.js';
 import { t } from '../reader/i18n/i18n.js';
@@ -15,13 +16,27 @@ export function estimate(level) {
   return Math.round(learned || GUESS[level] || 30);
 }
 
-/** @param {{ box: HTMLElement }} o  the #vProgress element (text + bar) */
+/** About how long the rest of a batch takes, in seconds: whole rounds of `at once` pictures. */
+export function batchLeft(remaining, level, atOnce, spentNow = 0) {
+  if (remaining <= 0) return 0;
+  const est = estimate(level);
+  return Math.max(0, Math.ceil(remaining / Math.max(1, atOnce)) * est - Math.min(spentNow, est * 0.9));
+}
+
+/** "about 3 minutes" or "about 40 seconds" */
+export function timeText(secs) {
+  return secs >= 90 ? t('aboutMinutes', Math.round(secs / 60)) : t('aboutSeconds', Math.max(5, Math.round(secs / 5) * 5));
+}
+
+/** @param {{ box: HTMLElement }} o  the #vProgress element (text + bar, and a Stop button) */
 export function initMaking({ box }) {
   const text = box.querySelector('.v-prog-text');
   const fill = box.querySelector('.v-prog-fill');
+  const stopBtn = box.querySelector('.v-prog-stop');
   const jobs = new Map(); // section k → { level, started, total }
   let here = -1; // the section being read
   let timer = 0;
+  let bat = null; // { total, done, level, atOnce } while preparing all
 
   function start(k, level, total) {
     jobs.set(k, { level, started: Date.now(), total });
@@ -49,11 +64,34 @@ export function initMaking({ box }) {
 
   function clear() {
     jobs.clear();
+    bat = null;
     draw();
+  }
+
+  /** Show a whole batch (or null to go back to single pictures). */
+  function batch(b) {
+    bat = b ? { ...b } : null;
+    draw();
+  }
+
+  function drawBatch() {
+    const now = Date.now();
+    const running = [...jobs.values()];
+    const spent = running.length ? Math.max(...running.map((j) => (now - j.started) / 1000)) : 0;
+    const est = estimate(bat.level);
+    const partial = running.reduce((a, j) => a + Math.min(0.9, (now - j.started) / 1000 / est), 0);
+    const left = batchLeft(bat.total - bat.done, bat.level, bat.atOnce, spent);
+    text.textContent = t('prepOf', bat.done, bat.total) + ' · ' + (left > 2 ? t('prepLeft', timeText(left)) : t('makingSoon'));
+    fill.style.width = (Math.min(0.99, (bat.done + partial) / Math.max(1, bat.total)) * 100).toFixed(1) + '%';
+    if (stopBtn) stopBtn.hidden = false;
+    box.hidden = false;
+    timer = setTimeout(draw, 1000);
   }
 
   function draw() {
     clearTimeout(timer);
+    if (bat) { drawBatch(); return; }
+    if (stopBtn) stopBtn.hidden = true;
     const k = jobs.has(here) ? here : [...jobs.keys()].pop();
     if (k === undefined) { box.hidden = true; return; }
     const job = jobs.get(k);
@@ -70,5 +108,5 @@ export function initMaking({ box }) {
     timer = setTimeout(draw, 1000);
   }
 
-  return { start, end, focus, clear };
+  return { start, end, focus, clear, batch };
 }

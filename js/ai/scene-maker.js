@@ -21,7 +21,7 @@ export async function makeScene({ section, request, ai, signal }) {
   const p = providerById(ai.provider);
   if (!p) throw new AiError('key', 'no AI chosen');
   const simple = request.level <= 2;
-  const model = ai.model || (simple ? p.cheapModel : p.defaultModel) || p.defaultModel;
+  const model = modelFor(ai, request.level);
   const r = await p.complete({
     key: ai.key, model, signal,
     system: systemPrompt(), user: userPrompt(section, request),
@@ -34,6 +34,19 @@ export async function makeScene({ section, request, ai, signal }) {
   if (!scene) throw new AiError('bad', 'picture not usable');
   await putCached(key, scene);
   return { scene, usage: r.usage, cached: false };
+}
+
+/** The model a picture of this level is made with: the one the person chose, else the
+ * company's cheaper model for levels 1–2 and its main one for 3–4. */
+export function modelFor(ai, level) {
+  const p = providerById(ai.provider);
+  if (!p) return '';
+  return ai.model || (level <= 2 ? p.cheapModel : p.defaultModel) || p.defaultModel;
+}
+
+/** The saved picture for this request, if one was made before (no AI is asked). */
+export async function savedScene(section, request) {
+  return getCached(await cacheKey(request, section.text));
 }
 
 /** A tiny request that checks the key works (costs a few tokens). */

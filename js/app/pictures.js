@@ -5,12 +5,15 @@
 // then the next one) is sent to it for a richer picture, up to the highest level they
 // chose; the new picture replaces the simple one as soon as it arrives. The bar under
 // the picture shows its level and offers to upgrade it by one level. Pictures already
-// made are saved on the device (js/ai/cache.js), so nothing is paid for twice.
+// made are saved on the device (js/ai/cache.js), so nothing is paid for twice: pictures
+// saved before for this text show at once when it opens. All sections can also be made
+// ahead of the reading (prepare.js uses the `api` below). Every change is reported
+// through onChange, so the marks on the progress bar stay current.
 // Ready-made lessons are not sent to the AI by themselves (they are already drawn by
 // hand), but each part can still be upgraded on request.
 
 import { anchorPlan, activeAt } from '../visual/sync.js';
-import { makePlan, sections as splitSections, makeScene, providerById, resolveProvider } from '../ai/generator.js';
+import { makePlan, sections as splitSections, makeScene, savedScene, learnOutput, providerById, resolveProvider } from '../ai/generator.js';
 import { settings } from '../reader/store/settings.js';
 import { t } from '../reader/i18n/i18n.js';
 import { LEVEL_NAMES } from './strings.js';
@@ -35,10 +38,14 @@ export function errorText(e, providerId) {
  * @param {import('../visual/stage.js').Stage} o.stage
  * @param {{ source: HTMLElement, levels: HTMLElement, note: HTMLElement, progress: HTMLElement }} o.els
  * @param {() => void} o.openSettings
+ * @param {() => void} [o.onChange]  pictures were added, started or cleared
+ * @param {() => void} [o.onLoaded]  a text's pictures are ready (saved ones included)
+ * @param {() => void} [o.onPrepare]  the person asked to prepare all pictures
  */
-export function initPictures({ stage, els, openSettings }) {
+export function initPictures({ stage, els, openSettings, onChange, onLoaded, onPrepare }) {
   let s = fresh();
   const making = initMaking({ box: els.progress });
+  const changed = () => { if (onChange) onChange(); };
 
   function fresh() {
     return { id: 0, tokens: [], doc: null, sections: [], plan: null, blockOf: new Map(), ai: new Map(), busy: new Map(),
@@ -76,8 +83,21 @@ export function initPictures({ stage, els, openSettings }) {
     const first = anchorPlan(plan, tokens);
     if (first.missing.length) console.warn('Pictures whose place in the text was not found:', first.missing);
     for (const a of first.scenes) s.blockOf.set(a.scene.id, Number.isInteger(a.scene.section) ? (s.sections[a.scene.section] || {}).at : (tokens[a.start] || {}).block);
+    await useSaved(id);
+    if (id !== s.id) return;
     rebuild();
     at(pos || 0);
+    changed();
+    if (onLoaded) onLoaded();
+  }
+
+  /** Pictures the AI made before for these sections, at the current highest level: shown at once, free. */
+  async function useSaved(id) {
+    const max = settings.get('maxLevel');
+    if (!max || s.plan.source === 'prepared') return;
+    const found = await Promise.all(s.sections.map((sec) => savedScene(sec, { mode: 'upTo', level: max }).catch(() => null)));
+    if (id !== s.id) return;
+    found.forEach((scene, k) => { if (scene) s.ai.set(k, scene); });
   }
 
   function clear() {
@@ -91,6 +111,7 @@ export function initPictures({ stage, els, openSettings }) {
     els.note.hidden = true;
     making.clear();
     barKey = '';
+    changed();
   }
 
   const sectionOf = (ti) => {
@@ -142,6 +163,7 @@ export function initPictures({ stage, els, openSettings }) {
         if (usage) {
           const u = settings.get('aiUsed') || { input: 0, output: 0 };
           settings.set('aiUsed', { input: u.input + (usage.input || 0), output: u.output + (usage.output || 0) });
+          learnOutput(request.level, usage.output);
         }
         making.end(k, !cached); // a saved picture says nothing about how long making one takes
         if (ai.provider === 'claude-account') accountAnswered = true;
@@ -158,9 +180,10 @@ export function initPictures({ stage, els, openSettings }) {
         if (msg && (!auto || isHere())) note(msg, false);
         else if (isHere()) els.note.hidden = true;
       })
-      .finally(() => { if (id === s.id) { s.busy.delete(k); redrawBar(); } });
+      .finally(() => { if (id === s.id) { s.busy.delete(k); redrawBar(); changed(); } });
     s.busy.set(k, job);
     redrawBar();
+    changed();
     return job;
   }
 
@@ -186,6 +209,14 @@ export function initPictures({ stage, els, openSettings }) {
     now.className = 'lvl-now';
     now.textContent = lvl ? t('aiLevelNow', levelName(lvl)) : t(s.plan.source === 'prepared' ? 'aiLevelReady' : 'aiLevelBasic');
     bar.append(now);
+    if (onPrepare && s.plan.source !== 'prepared' && settings.get('maxLevel') && aiConfig() && !s.preparing
+      && s.sections.some((x) => !s.ai.has(x.k) && !s.busy.has(x.k))) {
+      const all = document.createElement('button');
+      all.className = 'btn';
+      all.textContent = t('prepAll');
+      all.addEventListener('click', onPrepare);
+      bar.append(all);
+    }
     if (lvl >= 4) return;
     const sec = sectionOf(s.ti);
     const btn = document.createElement('button');
@@ -227,5 +258,21 @@ export function initPictures({ stage, els, openSettings }) {
     if (s.anchored) at(s.ti);
   }
 
-  return { load, clear, at, settingsChanged, redrawBar, get state() { return s; } };
+  /** What prepare.js and the progress-bar marks need. */
+  const api = {
+    get id() { return s.id; },
+    get sections() { return s.sections; },
+    get tokens() { return s.tokens; },
+    get prepared() { return !!s.plan && s.plan.source === 'prepared'; },
+    get stopped() { return s.stopped; },
+    get here() { return (sectionOf(s.ti) || { k: 0 }).k; },
+    has: (k) => s.ai.has(k),
+    busy: (k) => s.busy.has(k),
+    failed: (k) => s.failed.has(k),
+    aiConfig,
+    make: (k) => make(k, { mode: 'upTo', level: settings.get('maxLevel') }, true),
+    preparing(on) { s.preparing = on; redrawBar(); },
+  };
+
+  return { load, clear, at, settingsChanged, redrawBar, making, api, note: (text) => note(text, true), get state() { return s; } };
 }
