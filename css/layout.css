@@ -126,3 +126,22 @@ body.has-doc .view-switch { display: inline-flex; }
 
 /* the paste panel: a file chooser under the paste area */
 .paste-sheet .paste-zone + .note { margin-top: 14px; }
+
+/* "prepare all pictures": the window that offers it, and Stop under the batch's bar */
+.prep-sheet p { margin: 0 0 10px; line-height: 1.5; }
+.prep-sheet .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.v-prog-stop { margin-top: 6px; min-height: 34px; padding: 0 12px; font-size: 14px; }
+.v-prog-stop[hidden] { display: none; }
+
+/* under the reading's progress bar: which sections already have an AI picture */
+.prog { position: relative; }
+.sec-marks { position: absolute; inset-inline: 0; top: 21px; height: 4px; pointer-events: none; }
+.sec-marks[hidden] { display: none; }
+.sec-mark { position: absolute; top: 0; height: 100%; border-radius: 2px;
+  inset-inline-start: calc(12px + var(--a) * (100% - 24px)); width: calc((var(--b) - var(--a)) * (100% - 24px) - 2px);
+  background: var(--line); opacity: .7; }
+.sec-mark.ai { background: var(--acc); opacity: 1; }
+.sec-mark.busy { background: repeating-linear-gradient(90deg, var(--acc) 0 6px, transparent 6px 12px); opacity: .8;
+  animation: sec-busy 1s linear infinite; background-size: 24px 100%; }
+@keyframes sec-busy { to { background-position: 24px 0; } }
+@media (prefers-reduced-motion: reduce) { .sec-mark.busy { animation: none; } }

@@ -216,8 +216,8 @@ export function initReading(hooks = {}) {
   }
 
   async function chooseFile() {
-    const c = await pickTextFile();
-    if (c === 'bad') toast(t('fileUnreadable'), 6000);
+    const c = await pickTextFile(() => toast(t('pdfReading'), 4000));
+    if (c === 'bad' || c === 'noText') toast(t(c === 'bad' ? 'fileUnreadable' : 'pdfNoText'), 7000);
     else if (c) handleContent(c);
   }
 
@@ -327,5 +327,5 @@ export function initReading(hooks = {}) {
   if (shared) handleContent(shared);
   else drawRecent();
 
-  return { player, follower, state, handleContent, chooseFile, startFrom, openSettings: openSettingsPanel };
+  return { player, follower, state, handleContent, chooseFile, startFrom, openSettings: openSettingsPanel, fracOf: (ti) => progress.fracOf(ti) };
 }

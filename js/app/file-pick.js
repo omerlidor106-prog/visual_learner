@@ -1,11 +1,17 @@
 // "Choose a file": lets the person bring in a lesson saved as a file (plain text,
-// Markdown or HTML), for when copying and pasting doesn't work on their device.
+// Markdown, HTML or PDF), for when copying and pasting doesn't work on their device.
+// A PDF's text is taken out by js/app/pdf-text.js (loaded only when a PDF is chosen).
 
-const ACCEPT = '.txt,.md,.markdown,.html,.htm,text/plain,text/markdown,text/html';
+const ACCEPT = '.txt,.md,.markdown,.html,.htm,.pdf,text/plain,text/markdown,text/html,application/pdf';
 const MAX = 5 * 1024 * 1024;
+const MAX_PDF = 40 * 1024 * 1024;
+const isPdf = (f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
 
-/** Opens the file chooser. Resolves with { html, text }, null if nothing was chosen, or 'bad'. */
-export function pickTextFile() {
+/**
+ * Opens the file chooser. Resolves with { html, text }, null if nothing was chosen, 'bad',
+ * or 'noText' for a PDF without text (a scan). onPdf() is called while a PDF is being read.
+ */
+export function pickTextFile(onPdf) {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -16,7 +22,16 @@ export function pickTextFile() {
       const f = input.files && input.files[0];
       input.remove();
       if (!f) { resolve(null); return; }
-      if (f.size > MAX) { resolve('bad'); return; }
+      if (f.size > (isPdf(f) ? MAX_PDF : MAX)) { resolve('bad'); return; }
+      if (isPdf(f)) {
+        if (onPdf) onPdf();
+        try {
+          const { pdfToText } = await import('./pdf-text.js');
+          const text = await pdfToText(await f.arrayBuffer());
+          resolve(text ? { html: '', text } : 'noText');
+        } catch (e) { console.warn('PDF', e); resolve('bad'); }
+        return;
+      }
       try {
         const body = await f.text();
         const html = /\.html?$/i.test(f.name) || f.type === 'text/html';

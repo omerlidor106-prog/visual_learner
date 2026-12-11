@@ -22,6 +22,7 @@ export const DEFAULTS = {
   aiModels: {}, // { provider: model name } (empty = the provider's suggested model)
   maxLevel: 3, // the highest picture level made without asking (0 simple only, no AI … 4 interactive)
   aiTimes: {}, // { level: seconds a picture took, on average }, for the time-left estimate
+  aiOut: {}, // { level: tokens an answer took, on average }, for the cost estimate
   view: 'both', // which halves show: 'text' | 'both' | 'pics'
   aiUsed: { input: 0, output: 0 }, // tokens used so far, roughly, so the person can see it
 };

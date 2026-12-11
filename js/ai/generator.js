@@ -12,7 +12,8 @@ import { findPrepared } from './providers/prepared.js';
 import { basicPlan } from './providers/basic.js';
 
 export { sections } from './sections.js';
-export { makeScene, testConnection } from './scene-maker.js';
+export { makeScene, testConnection, modelFor, savedScene } from './scene-maker.js';
+export { estimateCost, learnOutput } from './cost.js';
 export { PROVIDERS, providerById, offered, resolveProvider, AiError } from './live/providers.js';
 export { clearCache } from './cache.js';
 
