@@ -23,14 +23,20 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   inside the picture frame lose their fonts.
 
 ## Map
-- `index.html` — the page: top bar, `#textPane` | `#divider` | `#visualPane` (title, caption,
-  the level bar `#vLevels` and note `#vNote`, then the `#frame` picture frame), the reader's dock.
+- `index.html` — the page: top bar (red warning sign `#btnProblems`, picture menu `#btnPics`,
+  paste, history, settings), `#textPane` | `#divider` | `#visualPane` (only the picture's name
+  `#vTitle`, a failure note `#vNote` and the picture; `#picsHold` keeps the source line, level bar
+  and progress for the picture menu), the reader's dock (made smaller in `css/layout.css`).
 - `js/main.js` — only wires the parts together.
 - `js/reader/` — a copy of the reader app's `js/` folder (all but `main.js`). Files changed
   here say "ADAPTED" at the top; `js/reader/UPSTREAM.md` lists them, the commit it came from
   and how to bring over a newer reader. Fix reader bugs in both repos. `css/app.css` is the
   reader's CSS copied as is; `css/layout.css` is this app's own.
-- `js/app/` — `reading.js` (the reader's `main.js`, adapted: hooks onWord / onShown / onHome),
+- `js/app/` — `reading.js` (the reader's `main.js`, adapted: hooks onWord / onShown / onHome;
+  a tap on the text that isn't a word pauses / plays),
+  `problems.js` (the red warning sign and its list: no voice, picture drawer can't start,
+  a picture failed, the AI failed, no AI connected), `pics-menu.js` (the picture menu: source,
+  level + upgrade, how much to put into pictures, prepare all ahead, progress with a % on the button),
   `pictures.js` (which picture shows, the level bar, asking the AI, saving usage),
   `ai-settings.js` (the AI rows in Settings), `split.js` (divider), `strings.js` (all
   interface text this app adds, Hebrew and English; never hard-code text elsewhere),
@@ -40,9 +46,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   learns real times in setting `aiTimes`; also the whole-batch bar with Stop),
   `file-pick.js` (choose a .txt/.md/.html/.pdf file), `pdf-text.js` (PDF → text with
   `vendor/pdfjs`, loaded only when a PDF is chosen; joins wrapped lines into paragraphs),
-  `prepare.js` (when a new text opens: a sheet to choose the picture level, then "prepare all
-pictures ahead" when an AI is connected, with time and
-  cost; makes the missing parts nearest-first, 1 at a time with the Claude account, 2 with
+  `prepare.js` ("prepare all pictures ahead" in the picture menu, with time and cost; nothing
+  pops up after a paste (Omer, Dec 11); makes the missing parts nearest-first, 1 at a time with the Claude account, 2 with
   a key), `section-marks.js` (the strip under the progress bar: which parts have an AI
   picture, which are being made),
   `install.js` (registers `sw.js` and the install button, only on the real site, never in a frame).
@@ -53,14 +58,17 @@ pictures ahead" when an AI is connected, with time and
   never lets a frame read the clipboard; elsewhere it opens after 1.5 s without an answer.
 - `js/visual/plan.js` — the "visual plan" shape (scenes with steps; `section`, `level`),
   `cleanPlan` drops anything malformed. `sync.js` — where each scene starts in the text
-  and which picture goes with a word. `stage.js` — the only file that talks to the frame;
+  and which picture goes with a word. `stage.js` — the only file that talks to the picture drawer;
+  it draws in the sealed frame, or in the page (`inpage.js`, a shadow box) inside the Claude copy
+  or when the frame hasn't answered after 5 s, and reports every failure (onProblem);
   `frame-doc.js` builds the frame page as one `srcdoc` (scripts, CSS, KaTeX fonts inlined),
   because inside claude.ai the sealed frame can't load its own files (white picture, Dec 11);
   if that fails it falls back to `frame/frame.html`.
 - `frame/` — the sealed-off picture frame (`sandbox="allow-scripts"`, no same-origin): it
   can't touch the text, the reading, saved data or keys; a broken picture only breaks
   itself. `kit.js` shared tools (colours, smooth movement, formulas, `VL.still`, the safe
-  calculator `VL.calc` / `VL.resolve` for sliders); `frame.js` message loop, sliders, zoom;
+  calculator `VL.calc` / `VL.resolve` for sliders); `host.js` the drawer (show/clear, sliders,
+  zoom), used by the frame and by `js/visual/inpage.js`; `frame.js` only the message loop;
   `plugins/` one file per picture type: `scene3d`, `diagram`, `graph`, `cards`, `formula`.
   New type = new file + a `<script>` line in `frame/frame.html` + its name in `KINDS`.
 - `js/ai/generator.js` — the one door for pictures. `makePlan`: hand-made lesson
@@ -74,6 +82,9 @@ pictures ahead" when an AI is connected, with time and
   - `live/` one adapter per AI company, all with `fetch` only: `anthropic.js`, `openai.js`,
     `gemini.js` (the person's own key) and `claude-account.js` (inside a claude.ai page,
     `window.claude.sample`, billed to the person's own Claude plan). `providers.js` lists them.
+    `tryout.js`: a free stand-in AI, only with `?tryout=1` in the address, that answers with
+    a fixed picture per level (never saved) — to test the whole AI path without an account.
+    `?frame=off` / `?frame=on` forces drawing in the page / in the frame.
 
   - `cost.js` the cost estimate: prices per model (checked on the companies' pages Dec 11
     2026, Gemini 3.8 Flash price doubles on Jan 1 2027) and the expected answer length per
@@ -104,6 +115,11 @@ pictures ahead" when an AI is connected, with time and
    picture frame, formulas and the voice work there.
 
 ## Facts learned
+- Dec 11 late: in the Claude copy the AI made the pictures (title, level, section marks all
+  showed) but the picture area stayed blank and nothing said why: the sealed frame never
+  started inside Claude's viewer. Since then the Claude copy draws in the page, and every
+  failure goes to the red warning sign. tests/frame-plugins.test.mjs follows an AI answer
+  through the drawer for levels 1–4.
 - Dec 11 evening: Omer tried the Claude copy (also via "open in Chrome", which still opens the
   claude.ai page) and Paste failed there; the Claude copy can't be installed. Install = the
   GitHub Pages site in Chrome, menu → Install app.

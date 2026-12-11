@@ -38,25 +38,23 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
 .divider span { width: 4px; height: 44px; border-radius: 4px; background: var(--mute); opacity: .6; }
 .divider:hover span, .split.dragging .divider span { opacity: 1; background: var(--acc); }
 .split.dragging { cursor: col-resize; user-select: none; }
-.split.dragging iframe { pointer-events: none; }
+.split.dragging iframe, .split.dragging .frame-page { pointer-events: none; }
 
 /* the picture half */
 .visual-pane { grid-area: visual; display: flex; flex-direction: column; overflow: hidden; background: var(--stage); }
-.v-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 16px 0; }
+.v-head { display: flex; align-items: baseline; gap: 10px; padding: 10px 16px 0; }
 .v-head h2 { margin: 0; font-size: 17px; line-height: 1.3; }
-.v-source { color: var(--mute); font-size: 12px; white-space: nowrap; }
-.v-caption { margin: 0; padding: 4px 16px 0; color: var(--mute); font-size: 15px; min-height: 1.5em;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-/* the lines above the picture keep their height (they never squeeze into each other);
-   the picture takes what is left */
-.v-head, .v-caption, .v-foot { flex-shrink: 0; }
-#frame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: transparent; }
-/* the level bar and notes sit under the caption, above the picture, so the reading
-   controls at the bottom edge never cover them */
-.v-foot { padding: 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.v-foot:has(> :not([hidden])) { padding-top: 6px; }
-#frame { margin-bottom: calc(36px + var(--safe-b)); }
-.v-note { margin: 0; color: var(--danger); font-size: 14px; flex-basis: 100%; }
+.v-source { color: var(--mute); font-size: 13px; margin: 0; }
+/* the picture half shows only the picture's name and the picture; everything else about
+   the pictures is in the picture menu in the top bar (js/app/pics-menu.js) */
+.v-head, .v-note { flex-shrink: 0; }
+.pics-hold { display: none; }
+/* the picture: in the sealed-off frame, or drawn in the page (#framePage, js/visual/inpage.js) */
+#frame, .frame-page { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: transparent; }
+#frame[hidden] { display: none; }
+#frame, .frame-page { margin-bottom: calc(36px + var(--safe-b)); }
+.v-note { margin: 0; padding: 4px 16px 0; color: var(--danger); font-size: 14px; }
+.v-note[hidden] { display: none; }
 .v-note.info { color: var(--mute); }
 .v-levels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
 .v-levels[hidden] { display: none; }
@@ -75,17 +73,11 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
   .split.dragging { cursor: row-resize; }
   .text-pane.page { padding-bottom: 35vh; }
   /* the controls cover the bottom of the text here, not the picture */
-  #frame { margin-bottom: 0; }
-  /* the picture half is short here: fewer, smaller lines above the picture */
+  #frame, .frame-page { margin-bottom: 0; }
+  /* the picture half is short here: a smaller name line above the picture */
   .v-head { padding-top: 8px; }
   .v-head h2 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .v-source { display: none; }
-  .v-caption { font-size: 14px; -webkit-line-clamp: 1; line-clamp: 1; padding-top: 2px; }
-  .v-foot:has(> :not([hidden])) { padding-top: 4px; }
-  .v-levels { font-size: 13px; gap: 4px 6px; }
-  .v-levels .btn, .v-prog-stop { min-height: 30px; padding: 0 10px; font-size: 13px; }
   .v-note { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .v-prog-text { font-size: 13px; margin-bottom: 2px; }
 }
 
 /* Before a text is open, and in "text only": the text side gets the whole screen.
@@ -99,7 +91,7 @@ body.has-doc[data-view="pics"] .split {
 body:not(.has-doc) .divider, body:not(.has-doc) .visual-pane,
 body.has-doc[data-view="text"] .divider, body.has-doc[data-view="text"] .visual-pane,
 body.has-doc[data-view="pics"] .divider, body.has-doc[data-view="pics"] .text-wrap { display: none; }
-body.has-doc[data-view="pics"] #frame { margin-bottom: calc(36px + var(--safe-b)); }
+body.has-doc[data-view="pics"] #frame, body.has-doc[data-view="pics"] .frame-page { margin-bottom: calc(36px + var(--safe-b)); }
 
 /* the switch in the top bar: text / both / picture (only once a text is open) */
 .view-switch { display: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
@@ -162,3 +154,45 @@ body.has-doc .view-switch { display: inline-flex; }
   animation: sec-busy 1s linear infinite; background-size: 24px 100%; }
 @keyframes sec-busy { to { background-position: 24px 0; } }
 @media (prefers-reduced-motion: reduce) { .sec-mark.busy { animation: none; } }
+
+/* ---- the top bar's picture menu and red warning sign ---- */
+.pics-btn { position: relative; display: none; }
+body.has-doc .pics-btn { display: inline-grid; }
+.pics-btn.busy { color: var(--acc); }
+.pics-badge { position: absolute; inset-inline-end: -4px; bottom: -4px; min-width: 22px; padding: 1px 4px; border-radius: 9px;
+  background: var(--acc); color: var(--acc-ink); font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; }
+.pics-badge[hidden] { display: none; }
+.problems-btn { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+.problems-btn[hidden] { display: none; }
+.problems-btn svg { width: 22px; height: 22px; }
+.pics-menu > * + * { margin-top: 12px; }
+.pics-menu .v-levels .btn { min-height: 36px; }
+.pics-menu .pics-extra h3 { margin: 6px 0 8px; font-size: 16px; }
+.pics-menu .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.pics-menu .ai-note { color: var(--mute); font-size: 14px; margin: 8px 0 0; }
+.problems-sheet .problem { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line)); border-radius: 12px; margin-bottom: 10px; }
+.problems-sheet .p-text { margin: 0; font-weight: 600; }
+.problems-sheet .p-detail { margin: 6px 0 0; color: var(--mute); font-size: 13px; overflow-wrap: anywhere; }
+
+/* ---- a smaller reading-controls panel (Omer, Dec 11): only as wide as its buttons ---- */
+.dock-panel { inset-inline: 0; margin-inline: auto; width: min(520px, 100%); border: 1px solid var(--line);
+  border-bottom: 0; border-radius: 18px 18px 0 0; padding: 0 14px calc(6px + var(--safe-b)); }
+.dock-grip { height: 18px; }
+.dock-grip::before { top: 6px; }
+.dock-pin { top: 2px; width: 30px; height: 30px; }
+.bar { gap: 8px; }
+.ctl { width: 42px; height: 42px; font-size: 22px; }
+.ctl svg { width: 22px; height: 22px; }
+.ctl.play { width: 54px; height: 54px; }
+.ctl.play svg { width: 28px; height: 28px; }
+.ctl.small { width: 36px; height: 36px; font-size: 20px; }
+.speed { margin-inline-start: 8px; gap: 4px; }
+.speed output { font-size: 16px; min-width: 3.2em; }
+.prog { margin-top: 4px; }
+#prog { height: 24px; }
+body.dock-open .back-to-reading { bottom: calc(150px + var(--safe-b)); }
+@media (max-width: 420px) {
+  .ctl { width: 40px; height: 40px; }
+  .ctl.play { width: 50px; height: 50px; }
+  .ctl.small { width: 34px; height: 34px; }
+}

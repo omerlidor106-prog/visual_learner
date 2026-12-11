@@ -60,7 +60,7 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
   await page.waitForFunction(() => window.__app.reading.player.pos <= 10 && window.__app.stage.log.at(-1).type === 'shown');
 
   // 6. Upgrading a picture without an AI connected points to the settings.
-  await page.click('#vLevels .btn');
+  await page.evaluate(() => document.querySelector('#vLevels .btn').click()); // it sits in the picture menu
   await page.waitForSelector('#vNote:not([hidden])');
   assert.ok((await page.textContent('#vLevels')).length > 0, 'the level bar shows');
 
@@ -75,7 +75,7 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
     settings.set('aiKeys', { anthropic: 'test-key' });
     settings.set('aiProvider', 'anthropic');
   });
-  await page.click('#vLevels .btn');
+  await page.evaluate(() => document.querySelector('#vLevels .btn').click()); // it sits in the picture menu
   await page.waitForFunction(() => window.__app.stage.current && window.__app.stage.current.scene.level >= 2, null, { timeout: 10000 });
 
   assert.deepEqual(errors, [], 'no errors in the app page');
