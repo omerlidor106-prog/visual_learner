@@ -1,16 +1,21 @@
-// The AI layer without any real AI: each company's adapter is fed a recorded-style
-// answer through a stand-in fetch, and the prompt reader, sections, saved pictures and
-// the Claude-account adapter are checked. Nothing here costs money or needs a key.
+// The AI layer without any real AI: the Gemini adapter is fed a recorded-style answer
+// through a stand-in fetch, and the prompt reader, sections, saved pictures, Google's limits
+// (wait and retry, the daily allowance) and the spending limit are checked. Nothing here
+// costs money or needs a key.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { anthropic } from '../js/ai/live/anthropic.js';
-import { openai } from '../js/ai/live/openai.js';
-import { gemini } from '../js/ai/live/gemini.js';
-import { claudeAccount } from '../js/ai/live/claude-account.js';
-import { parseScene, toScene, guessLevel, systemPrompt, userPrompt, readJson } from '../js/ai/prompt.js';
-import { sections } from '../js/ai/sections.js';
-import { cacheKey } from '../js/ai/cache.js';
-import { makeScene } from '../js/ai/scene-maker.js';
+
+const store = {};
+globalThis.localStorage = { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } };
+const { gemini } = await import('../js/ai/live/gemini.js');
+const { parseScene, toScene, guessLevel, systemPrompt, userPrompt, readJson } = await import('../js/ai/prompt.js');
+const { sections } = await import('../js/ai/sections.js');
+const { cacheKey } = await import('../js/ai/cache.js');
+const { makeScene } = await import('../js/ai/scene-maker.js');
+const { limited, resetLimits, paceFor } = await import('../js/ai/limits.js');
+const { AiError } = await import('../js/ai/live/http.js');
+const { settings } = await import('../js/reader/store/settings.js');
+const { overLimit, spentThisMonth, addSpent } = await import('../js/ai/cost.js');
 
 const SCENE = { level: 2, title: 'זרם', caption: 'אלקטרונים זורמים', visual: { kind: 'diagram', items: [{ id: 'w', shape: 'line', x1: 0, y1: 0, x2: 10, y2: 0, flow: true }] },
   steps: [{ from: 'the battery pushes', visual: { items: [{ id: 'w', glow: true }] } }, { from: 'words that are not there', visual: {} }] };
@@ -18,41 +23,9 @@ const SCENE = { level: 2, title: 'זרם', caption: 'אלקטרונים זורמ
 function fakeFetch(status, body, seen) {
   globalThis.fetch = async (url, init) => {
     seen.push({ url, init, body: JSON.parse(init.body) });
-    return { ok: status < 400, status, statusText: 'x', json: async () => body };
+    return { ok: status < 400, status, statusText: 'x', headers: { get: () => null }, json: async () => body };
   };
 }
-
-test('Claude (Anthropic) adapter: request shape, answer and errors', async () => {
-  const seen = [];
-  fakeFetch(200, { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(SCENE) }], usage: { input_tokens: 1500, output_tokens: 700 } }, seen);
-  const r = await anthropic.complete({ key: 'k', model: 'claude-sonnet-5-5', system: 'S', user: 'U', maxTokens: 100 });
-  assert.equal(r.usage.output, 700);
-  assert.equal(seen[0].url, 'https://api.anthropic.com/v1/messages');
-  assert.equal(seen[0].init.headers['x-api-key'], 'k');
-  assert.equal(seen[0].init.headers['anthropic-dangerous-direct-browser-access'], 'true');
-  assert.equal(seen[0].body.output_config.effort, 'low');
-  assert.equal(seen[0].body.fallbacks, 'default');
-  assert.equal(seen[0].body.temperature, undefined);
-  fakeFetch(200, { stop_reason: 'refusal', content: [] }, seen);
-  await assert.rejects(anthropic.complete({ key: 'k', model: 'claude-haiku-5-5', system: 'S', user: 'U' }), (e) => e.kind === 'refused');
-  fakeFetch(401, { error: { message: 'invalid x-api-key' } }, seen);
-  await assert.rejects(anthropic.complete({ key: 'bad', model: 'claude-haiku-5-5', system: 'S', user: 'U' }), (e) => e.kind === 'key');
-  fakeFetch(429, { error: { message: 'rate' } }, seen);
-  await assert.rejects(anthropic.complete({ key: 'k', model: 'claude-haiku-5-5', system: 'S', user: 'U' }), (e) => e.kind === 'quota');
-  await assert.rejects(anthropic.complete({ key: '', model: 'x', system: 'S', user: 'U' }), (e) => e.kind === 'key');
-});
-
-test('ChatGPT (OpenAI) adapter: request shape, answer and cut-off answers', async () => {
-  const seen = [];
-  fakeFetch(200, { status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: '{"a":1}' }] }], usage: { input_tokens: 9, output_tokens: 3 } }, seen);
-  const r = await openai.complete({ key: 'k', model: 'gpt-6.1-terra', system: 'S', user: 'U' });
-  assert.equal(r.text, '{"a":1}');
-  assert.equal(seen[0].init.headers.authorization, 'Bearer k');
-  assert.equal(seen[0].body.text.format.type, 'json_object');
-  assert.equal(seen[0].body.reasoning.effort, 'low');
-  fakeFetch(200, { status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output: [] }, seen);
-  await assert.rejects(openai.complete({ key: 'k', model: 'gpt-6-luna', system: 'S', user: 'U' }), (e) => e.kind === 'cut');
-});
 
 test('Gemini adapter: request shape, answer, blocked answers', async () => {
   const seen = [];
@@ -67,15 +40,52 @@ test('Gemini adapter: request shape, answer, blocked answers', async () => {
   await assert.rejects(gemini.complete({ key: 'k', model: '../evil', system: 'S', user: 'U' }), (e) => e.kind === 'bad');
 });
 
-test('the Claude-account adapter uses the page\'s own Claude, and maps its refusals', async () => {
-  const calls = [];
-  globalThis.window = { claude: { use: async (name) => (name === 'sample' ? async (input, opts) => { calls.push(opts); return { text: '{"c":3}', truncated: false }; } : null) } };
-  assert.equal(claudeAccount.available(), true);
-  const r = await claudeAccount.complete({ system: 'S', user: 'U', tier: 'quick' });
-  assert.equal(r.text, '{"c":3}');
-  assert.equal(calls[0].modelTier, 'quick');
-  delete globalThis.window;
-  assert.equal(claudeAccount.available(), false);
+test('Gemini: thinking set to low on Gemini 3, and the limits Google answers with', async () => {
+  const seen = [];
+  fakeFetch(200, { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{}' }] } }] }, seen);
+  await gemini.complete({ key: 'k', model: 'gemini-3.5-flash-lite', system: 'S', user: 'U' });
+  assert.equal(seen[0].body.generationConfig.thinkingConfig.thinkingLevel, 'low');
+  assert.equal(seen[0].body.generationConfig.responseMimeType, 'application/json');
+  const limit = (quotaId, delay) => ({ error: { message: 'Resource exhausted', details: [
+    { '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId }] },
+    { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: delay }] } });
+  fakeFetch(429, limit('GenerateRequestsPerMinutePerProjectPerModel-FreeTier', '17s'), seen);
+  await assert.rejects(gemini.complete({ key: 'k', model: 'gemini-3.8-flash', system: 'S', user: 'U' }), (e) => e.kind === 'quota' && e.retryAfter === 17);
+  fakeFetch(429, limit('GenerateRequestsPerDayPerProjectPerModel-FreeTier', '3600s'), seen);
+  await assert.rejects(gemini.complete({ key: 'k', model: 'gemini-3.8-flash', system: 'S', user: 'U' }), (e) => e.kind === 'daily');
+  fakeFetch(400, { error: { message: 'API key not valid. Please pass a valid API key.' } }, seen);
+  await assert.rejects(gemini.complete({ key: 'bad', model: 'gemini-3.8-flash', system: 'S', user: 'U' }), (e) => e.kind === 'key');
+  await assert.rejects(gemini.complete({ key: '', model: 'gemini-3.8-flash', system: 'S', user: 'U' }), (e) => e.kind === 'key');
+});
+
+test('a per-minute limit is waited out and sent again; a daily one is not', async () => {
+  resetLimits();
+  let calls = 0;
+  const waits = [];
+  const r = await limited({ ai: { provider: 'gemini', paid: true }, model: 'm-test', onWait: (s) => waits.push(s),
+    send: async () => { calls++; if (calls === 1) throw new AiError('quota', 'slow down', 1); return 'ok'; } });
+  assert.equal(r, 'ok');
+  assert.equal(calls, 2);
+  assert.deepEqual(waits, [3]); // Google's 1 s (2 s at least), plus a second to be safe
+  calls = 0;
+  await assert.rejects(limited({ ai: { provider: 'gemini', paid: true }, model: 'm-test2',
+    send: async () => { calls++; throw new AiError('daily', 'used up'); } }), (e) => e.kind === 'daily');
+  assert.equal(calls, 1);
+  // a free key: the main model is spaced out more than the light one
+  assert.equal(paceFor({ provider: 'gemini' }, 'gemini-3.8-flash').gap, 12);
+  assert.equal(paceFor({ provider: 'gemini' }, 'gemini-3.5-flash-lite').gap, 4);
+});
+
+test('a paid key counts what it spends and stops at the month\'s limit', () => {
+  settings.set('aiPaid', true);
+  settings.set('aiLimit', 0.001);
+  assert.equal(overLimit(), false);
+  addSpent('gemini-3.8-flash', { input: 1e6, output: 1e6 });
+  assert.ok(spentThisMonth() > 0.001);
+  assert.equal(overLimit(), true);
+  settings.set('aiPaid', false);
+  assert.equal(overLimit(), false); // a free key spends nothing
+  settings.set('aiSpent', { month: '', dollars: 0 });
 });
 
 test('reading the AI\'s answer: fences tolerated, wrong steps dropped, level kept within limits', () => {
@@ -114,15 +124,16 @@ test('sections: headings start sections, long parts are cut by words, text keeps
 
 test('a picture already made is not paid for twice', async () => {
   const seen = [];
-  fakeFetch(200, { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(SCENE) }], usage: { input_tokens: 10, output_tokens: 10 } }, seen);
+  resetLimits();
+  fakeFetch(200, { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(SCENE) }] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 10 } }, seen);
   const section = { k: 0, at: 0, title: '', text: 'When the switch closes, the battery pushes electrons around. ' + Math.random() };
-  const ai = { provider: 'anthropic', key: 'k', model: '' };
+  const ai = { provider: 'gemini', key: 'k', model: '' };
   const a = await makeScene({ section, request: { mode: 'upTo', level: 2 }, ai });
   const b = await makeScene({ section, request: { mode: 'upTo', level: 2 }, ai });
   assert.equal(a.cached, false);
   assert.equal(b.cached, true);
   assert.equal(seen.length, 1);
-  assert.equal(seen[0].body.model, 'claude-haiku-5-5'); // simple levels use the cheaper model
+  assert.match(seen[0].url, /gemini-3\.5-flash-lite/); // simple levels use the cheaper model
   assert.notEqual(await cacheKey({ mode: 'upTo', level: 3 }, 'x'), await cacheKey({ mode: 'exactly', level: 3 }, 'x'));
 });
 
@@ -144,10 +155,11 @@ test('an unreadable answer is asked for once more', async () => {
     calls++;
     bodies.push(init && init.body);
     const text = calls === 1 ? '{"title": oops' + '}}}}' : good;
-    return { ok: true, status: 200, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1, output_tokens: 1 } }) };
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }] }) };
   };
   const section = { k: 1, at: 0, title: '', text: 'Retry me. ' + Math.random() };
-  const r = await makeScene({ section, request: { mode: 'upTo', level: 2 }, ai: { provider: 'anthropic', key: 'k', model: '' }, onRetry: () => retried++ });
+  resetLimits();
+  const r = await makeScene({ section, request: { mode: 'upTo', level: 2 }, ai: { provider: 'gemini', key: 'k', model: '' }, onRetry: () => { retried++; resetLimits(); } });
   assert.equal(calls, 2);
   assert.equal(retried, 1);
   assert.notEqual(bodies[0], bodies[1], 'the second request is worded differently');

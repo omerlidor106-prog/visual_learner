@@ -75,13 +75,13 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
   // 7. With an AI connected (a stand-in that answers like one), the part being read gets its picture.
   await page.evaluate(() => {
     const scene = { level: 2, title: 'AI', caption: 'from the AI', visual: { kind: 'diagram', items: [{ id: 'a', shape: 'circle', x: 200, y: 150, r: 40, along: [[200, 150], [260, 150]] }] }, steps: [] };
-    window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(scene) }], usage: { input_tokens: 1, output_tokens: 1 } }) });
+    window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(scene) }] } }] }) });
     localStorage.clear();
   });
   await page.evaluate(async () => {
     const { settings } = await import('./js/reader/store/settings.js');
-    settings.set('aiKeys', { anthropic: 'test-key' });
-    settings.set('aiProvider', 'anthropic');
+    settings.set('aiKeys', { gemini: 'test-key' });
+    settings.set('aiProvider', 'gemini');
   });
   await page.evaluate(() => document.querySelector('#vLevels .btn').click()); // it sits in the picture menu
   await page.waitForFunction(() => window.__app.stage.current && window.__app.stage.current.scene.level >= 2, null, { timeout: 10000 });

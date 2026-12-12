@@ -1,15 +1,40 @@
-// Shared bits for the AI companies' adapters: one kind of error the app understands
-// (whatever company it came from), and a JSON POST that turns HTTP trouble into it.
+// Shared bits for the AI adapter: one kind of error the app understands, and a JSON POST
+// that turns HTTP trouble into it.
 //
-// error.kind: 'key' (key missing or refused) | 'quota' (limit reached or no credit) |
-//             'refused' (the AI declined) | 'cut' (answer stopped too early) |
-//             'bad' (answer unusable) | 'net' (no connection, timeout, server trouble)
+// error.kind: 'key' (key missing or refused) | 'quota' (a per-minute limit: wait and try
+//             again; error.retryAfter = seconds to wait, when the company said) |
+//             'daily' (today's free allowance is used up) | 'limit' (the spending limit set
+//             in Settings was reached) | 'refused' (the AI declined) | 'cut' (answer stopped
+//             too early) | 'bad' (answer unusable) | 'net' (no connection, server trouble)
 
 export class AiError extends Error {
-  constructor(kind, message) {
+  constructor(kind, message, retryAfter) {
     super(message || kind);
     this.kind = kind;
+    if (retryAfter) this.retryAfter = retryAfter;
   }
+}
+
+/** "12s" / "1.5s" → 12 / 1.5 (seconds), else 0. */
+const secondsOf = (v) => { const m = /^([\d.]+)s$/.exec(String(v || '')); return m ? parseFloat(m[1]) : 0; };
+
+/**
+ * A "too many requests" answer from Google: how long to wait (RetryInfo) and whether the
+ * limit that was hit is a daily one (a QuotaFailure whose quotaId mentions PerDay).
+ */
+export function readLimit(json, res) {
+  const details = (json && json.error && json.error.details) || [];
+  let wait = 0;
+  let daily = false;
+  for (const d of details) {
+    const type = String(d['@type'] || '');
+    if (type.endsWith('RetryInfo')) wait = secondsOf(d.retryDelay);
+    if (type.endsWith('QuotaFailure')) {
+      for (const v of d.violations || []) if (/PerDay/i.test(String(v.quotaId || '') + String(v.quotaMetric || ''))) daily = true;
+    }
+  }
+  if (!wait && res && res.headers && res.headers.get) wait = parseFloat(res.headers.get('retry-after')) || 0;
+  return { wait, daily };
 }
 
 export async function postJSON(url, headers, body, signal) {
@@ -23,9 +48,14 @@ export async function postJSON(url, headers, body, signal) {
   let json = null;
   try { json = await res.json(); } catch (e) { /* not JSON */ }
   if (!res.ok) {
-    const msg = (json && json.error && (json.error.message || json.error.type)) || res.status + ' ' + res.statusText;
+    const msg = (json && json.error && (json.error.message || json.error.status)) || res.status + ' ' + res.statusText;
     if (res.status === 401 || res.status === 403) throw new AiError('key', msg);
-    if (res.status === 429 || res.status === 402) throw new AiError('quota', msg);
+    if (res.status === 429) {
+      const { wait, daily } = readLimit(json, res);
+      throw new AiError(daily ? 'daily' : 'quota', msg, wait);
+    }
+    if (res.status === 402) throw new AiError('daily', msg);
+    if (res.status === 400 && /api key|API_KEY/i.test(msg)) throw new AiError('key', msg);
     if (res.status >= 500) throw new AiError('net', msg);
     throw new AiError('bad', msg);
   }

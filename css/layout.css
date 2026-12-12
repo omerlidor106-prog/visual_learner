@@ -49,12 +49,10 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
    the pictures is in the picture menu in the top bar (js/app/pics-menu.js) */
 .v-head, .v-note { flex-shrink: 0; }
 .pics-hold { display: none; }
-/* the picture: in the sealed-off frame, or drawn in the page (#framePage, js/visual/inpage.js) */
-#frame, .pic-slot { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: transparent; }
-.pic-slot { position: relative; }
-.pic-slot > .frame-page { position: absolute; inset: 0; height: 100%; margin: 0; }
+/* the picture, in the sealed-off frame */
+#frame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: transparent; }
 #frame[hidden] { display: none; }
-#frame, .pic-slot { margin-bottom: calc(36px + var(--safe-b)); }
+#frame { margin-bottom: calc(36px + var(--safe-b)); }
 .v-note { margin: 0; padding: 4px 16px 0; color: var(--danger); font-size: 14px; }
 .v-note[hidden] { display: none; }
 .v-note.info { color: var(--mute); }
@@ -75,7 +73,7 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
   .split.dragging { cursor: row-resize; }
   .text-pane.page { padding-bottom: 35vh; }
   /* the controls cover the bottom of the text here, not the picture */
-  #frame, .pic-slot { margin-bottom: 0; }
+  #frame { margin-bottom: 0; }
   /* the picture half is short here: a smaller name line above the picture */
   .v-head { padding-top: 8px; }
   .v-head h2 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -93,7 +91,7 @@ body.has-doc[data-view="pics"] .split {
 body:not(.has-doc) .divider, body:not(.has-doc) .visual-pane,
 body.has-doc[data-view="text"] .divider, body.has-doc[data-view="text"] .visual-pane,
 body.has-doc[data-view="pics"] .divider, body.has-doc[data-view="pics"] .text-wrap { display: none; }
-body.has-doc[data-view="pics"] #frame, body.has-doc[data-view="pics"] .pic-slot { margin-bottom: calc(36px + var(--safe-b)); }
+body.has-doc[data-view="pics"] #frame { margin-bottom: calc(36px + var(--safe-b)); }
 
 /* the logo goes back to the start screen: on the start screen itself it is only the logo */
 body:not(.has-doc) .brand { visibility: hidden; pointer-events: none; }
@@ -151,19 +149,6 @@ body.has-doc .view-switch { display: inline-flex; }
 
 /* the paste panel: a file chooser under the paste area */
 .paste-sheet .paste-zone + .note { margin-top: 14px; }
-
-/* the picture half inside the Claude copy: Claude has to be allowed once to make pictures */
-.v-allow { flex-shrink: 0; margin: 10px 16px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
-  background: var(--card); text-align: center; }
-.v-allow p { margin: 0 0 10px; line-height: 1.5; }
-
-/* "check pictures": a test picture box and the copyable troubleshooting report */
-.diag-link { margin-top: 12px; }
-.diag-sheet p { margin: 0 0 10px; line-height: 1.5; }
-.diag-box { position: relative; height: 220px; margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--stage, var(--card)); }
-.diag-box .frame-page { position: absolute; inset: 0; height: 100%; margin: 0; }
-.diag-log { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 8px;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); resize: vertical; }
 
 /* "prepare all pictures": the window that offers it, and Stop under the batch's bar */
 .prep-sheet p { margin: 0 0 10px; line-height: 1.5; }

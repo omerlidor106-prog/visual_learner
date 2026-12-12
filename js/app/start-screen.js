@@ -1,7 +1,8 @@
 // The start screen after a text was pasted or chosen (before any reading starts):
 // the big paste area becomes a thin strip on top ("paste another text") with the start of
 // the received text under it, fading out, so it is clear what was received (Omer, Dec 12).
-// Then two ways to start: "Start now" (pictures are made while reading), or "Prepare all
+// Then two ways to start: "Start now" (the AI pictures are made in the background while
+// reading, nearest to the reading first), or "Prepare all
 // the pictures, then start" (offered only when the pictures are made by an AI). Choosing
 // how much to put into the pictures sits between the text and these buttons.
 

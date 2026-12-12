@@ -3,9 +3,9 @@
 //   makePlan:  the pictures shown at once, for the whole text: a ready-made lesson for
 //              this exact text (lessons/), or else the simple built-in maker (a picture
 //              per section from the text's own formulas and highlighted terms).
-//   makeScene: a richer picture for one section, designed by the AI the person connected
-//              (their own Claude, ChatGPT or Gemini; see live/providers.js). Saved on the
-//              device so it is never paid for twice.
+//   makeScene: a richer picture for one section, designed by Gemini with the person's own
+//              key (see live/providers.js), within Google's limits (limits.js). Saved on the
+//              device so it is never asked for twice.
 
 import { cleanPlan } from '../visual/plan.js';
 import { findPrepared } from './providers/prepared.js';
@@ -13,7 +13,8 @@ import { basicPlan } from './providers/basic.js';
 
 export { sections } from './sections.js';
 export { makeScene, testConnection, modelFor, savedScene } from './scene-maker.js';
-export { estimateCost, learnOutput } from './cost.js';
+export { estimateCost, learnOutput, spentThisMonth, overLimit } from './cost.js';
+export { paceFor } from './limits.js';
 export { PROVIDERS, providerById, offered, resolveProvider, AiError } from './live/providers.js';
 export { clearCache } from './cache.js';
 

@@ -1,31 +1,25 @@
-// The list of AI companies the app can use, each through its own small adapter with the
-// same shape:
-//   { id, label, keyPage, defaultModel, cheapModel, needsKey, available?(),
-//     complete({ key, model, system, user, maxTokens, effort, tier, signal }) → { text, usage } }
-// The app is independent of any one company: each person connects their own, and the
-// use is billed to their own account (or plan). Keys stay on the person's device.
+// The AI the app uses: Google Gemini with the person's own key (live/gemini.js). The
+// try-out stand-in (live/tryout.js) is offered only with ?tryout=1, for testing.
+// Each adapter has the same shape:
+//   { id, label, keyPage, defaultModel, cheapModel, needsKey,
+//     complete({ key, model, system, user, maxTokens, signal }) → { text, usage } }
+// Keys stay on the person's device and go only to Google.
 
-import { anthropic } from './anthropic.js';
-import { openai } from './openai.js';
 import { gemini } from './gemini.js';
-import { claudeAccount, inClaudePage } from './claude-account.js';
 import { tryout, tryoutOn } from './tryout.js';
 
-export const PROVIDERS = [claudeAccount, anthropic, openai, gemini, tryout];
+export const PROVIDERS = [gemini, tryout];
 
 export const providerById = (id) => PROVIDERS.find((p) => p.id === id) || null;
 
-/**
- * The ways to connect that work here. Inside a Claude page only the person's own Claude
- * account works (such a page may not call other websites); elsewhere, the key-based ones.
- */
-export const offered = () => [...(inClaudePage() ? [claudeAccount] : PROVIDERS.filter((p) => p.needsKey)), ...(tryoutOn() ? [tryout] : [])];
+/** The ways to connect offered in Settings. */
+export const offered = () => [gemini, ...(tryoutOn() ? [tryout] : [])];
 
-/** The setting 'auto' means: the person's own Claude account inside a Claude page, otherwise none. */
+/** Gemini, unless the address asks for the try-out (and Gemini wasn't chosen by hand).
+ *  Old settings from before Dec 12 (Claude, ChatGPT) also mean Gemini now. */
 export function resolveProvider(setting) {
-  if (tryoutOn() && (setting === 'auto' || !setting)) return 'tryout';
-  if (setting === 'auto' || !setting) return inClaudePage() ? 'claude-account' : 'none';
-  return offered().some((p) => p.id === setting) ? setting : 'none';
+  if (tryoutOn() && setting !== 'gemini') return 'tryout';
+  return 'gemini';
 }
 
 export { AiError } from './http.js';

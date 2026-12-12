@@ -23,15 +23,6 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/layout.css">
 <script src="vendor/katex/katex.min.js" defer></script>
-<!-- the picture drawer, loaded by the page itself: used where the sealed-off frame can't start (the Claude copy) -->
-<script src="frame/kit.js" defer></script>
-<script src="frame/plugins/diagram.js" defer></script>
-<script src="frame/plugins/graph.js" defer></script>
-<script src="frame/plugins/scene3d.js" defer></script>
-<script src="frame/plugins/cards.js" defer></script>
-<script src="frame/plugins/formula.js" defer></script>
-<script src="frame/plugins/pair.js" defer></script>
-<script src="frame/host.js" defer></script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -102,11 +93,6 @@
       <h2 id="vTitle"></h2>
     </div>
     <p class="v-note" id="vNote" hidden></p>
-    <!-- the Claude copy: Claude's permission to make pictures, its own button (not Upgrade) -->
-    <div class="v-allow" id="vAllow" hidden>
-      <p data-i18n="allowText">כדי ליצור המחשות דרך החשבון שלך, Claude צריך את האישור שלך פעם אחת.</p>
-      <button class="btn primary" type="button" data-i18n="allowBtn">לאשר ל־Claude ליצור המחשות</button>
-    </div>
     <!-- what the picture menu (top bar) shows: where the picture came from, its level and
          upgrade, and the progress while pictures are made. Kept here while the menu is closed. -->
     <div class="pics-hold" id="picsHold" hidden>

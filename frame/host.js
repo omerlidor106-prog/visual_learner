@@ -1,9 +1,8 @@
 // Draws the pictures: finds the matching picture type (plugin) and draws it in `root`. The
 // same scene moving to its next step is updated in place (smooth); a new scene fades in over
 // the old one. If a picture breaks, it reports "failed" and shows an empty space instead of
-// failing loudly. Used in two places: inside the sealed-off frame (frame.js), and, where a
-// sealed-off frame can't start (inside the Claude copy), straight in the app's page
-// (js/visual/inpage.js). It only ever hears about pictures through receive(m).
+// failing loudly. Used inside the sealed-off frame (frame.js); it only ever hears about
+// pictures through receive(m).
 //
 // Picture levels: level 1 pictures stand still (no movement at all). Level 4 pictures
 // ("a model to play with") may list sliders (visual.controls); numbers in the picture
@@ -173,25 +172,6 @@
     // A picture that breaks later (while moving) is reported through fail().
     const fail = (err) => { if (cur) failed(cur.key, err); };
 
-    /** What is on screen right now, for the troubleshooting log: sizes and see-through-ness. */
-    function inspect() {
-      const size = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), x: r.left, y: r.top }; };
-      const rootBox = size(root);
-      if (!cur) return { root: rootBox, picture: null };
-      const draw = cur.el.querySelector('svg, canvas, .vl-cards, .vl-formula');
-      const cs = getComputedStyle(cur.el);
-      return {
-        key: cur.key, kind: cur.kind, root: rootBox, picture: size(cur.el), drawing: draw ? size(draw) : null,
-        drawingTag: draw ? draw.tagName.toLowerCase() : 'none', opacity: cs.opacity, visibility: cs.visibility,
-        entering: cur.el.classList.contains('entering'), frames: VL.frames,
-      };
-    }
-    /** Make the current picture fully visible (used if a check finds it see-through). */
-    function reveal() {
-      if (!cur) return;
-      cur.el.classList.remove('entering', 'leaving');
-      for (const n of cur.el.querySelectorAll('.new')) n.classList.remove('new');
-    }
-    return { receive, fail, inspect, reveal };
+    return { receive, fail };
   };
 })();
