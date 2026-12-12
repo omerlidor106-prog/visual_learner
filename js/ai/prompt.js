@@ -29,7 +29,10 @@ const LANGUAGE = `Picture types (field "kind"):
 Colours: ink, mute, line, acc, plus, minus, field, metal, insulator, water, green, battery, paper, hl, or any CSS colour.
 Level 4 adds "controls":[{id,label,min,max,step,value,unit?}] (1 to 4 sliders) on the picture. Any number in the picture may then be
 the text "=expression" using the slider ids (e.g. "x":"=40+30*V"; + - * / ^, sin cos sqrt abs min max pow log exp, pi), and any text
-may contain "{id}" or "{id:2}" to show a slider's value. Use this so moving a slider changes the picture in a way that teaches.`;
+may contain "{id}" or "{id:2}" to show a slider's value. Use this so moving a slider changes the picture in a way that teaches.
+A number that follows a slider must start with "=" ("r":"=0.5+V/10"), never a bare name. Never put "{id}" inside a LaTeX formula (tex, sym, big with tex:true):
+write formulas with plain letters, and show values in a separate text such as "d = {d} mm".
+In scene3d use exactly the field names above (at, size, r, from, to, path) with plain numbers, so every object can be drawn.`
 
 const LEVEL_RULES = `Levels:
 1 = still 2D picture (no flow, blink, glow or along).

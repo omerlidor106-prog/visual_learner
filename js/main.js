@@ -4,13 +4,16 @@
 // the text/both/picture switch, the start screen's level choice,
 // installing the site as an app, the background builder that makes every missing picture
 // (prepare.js) and its waiting screen, the marks under the progress bar, the picture menu
-// and the red warning sign in the top bar. Each part lives in its own file; this one only
+// and the red warning sign in the top bar, and the "save a report to send" button (in
+// Settings, the picture menu and the red sign's list). Each part lives in its own file; this one only
 // connects them.
 //
 //   word being read → pictures.js finds its picture (and asks Gemini for better ones)
 //   → stage.js shows it in the sealed-off picture frame
 
 import './app/strings.js'; // adds the visual app's texts to the reader's
+import './app/strings-report.js'; // the texts of "save a report to send"
+import { reportButton } from './app/report.js';
 import { initReading } from './app/reading.js';
 import { Stage } from './visual/stage.js';
 import { initPictures } from './app/pictures.js';
@@ -60,6 +63,7 @@ let marks = null;
 let menu = null;
 let afterLoad = null; // "prepare all, then start": what to do once the text's saved pictures are in
 
+const reportParts = { get pictures() { return pictures; }, stage, problems };
 const pictures = initPictures({
   stage,
   els: { source: $('vSource'), levels: $('vLevels'), note: $('vNote'), progress: $('vProgress') },
@@ -112,7 +116,7 @@ reading = initReading({
   onShown: (result, tokens, pos) => pictures.load(result, tokens, pos),
   onHome: () => { prepare.reset(); prepScreen.close(); pictures.clear(); start.clear(); afterLoad = null; },
   onPending: (c, result) => start.take(c, result),
-  settingsExtra: () => [...aiSettingsRows(() => reading.openSettings()), ...installRows()],
+  settingsExtra: () => [...aiSettingsRows(() => reading.openSettings()), reportRow(), ...installRows()],
   onSetting: (k) => {
     if (k === 'theme' || k === 'uiLang') stage.restyle();
     if (k === 'uiLang') { pictures.redrawBar(); problems.relabel(); drawMarks(); }
@@ -136,11 +140,16 @@ menu = initPicsMenu({
   prepare: () => prepare.menuPart(),
   connectKey: () => openKeyGuide(),
   onLevel: () => prepare.auto(),
+  footer: () => reportButton(reportParts),
 });
+problems.setFooter(() => reportButton(reportParts));
 $('vProgress').querySelector('.v-prog-stop').addEventListener('click', () => prepare.stop());
 
 // The first visit without a key: a friendly welcome with the steps (not the try-out, which needs none).
 welcomeOnce({ skip: () => aiReady() });
+
+// "Save a report to send": what it reads from (js/app/report.js)
+function reportRow() { return reportButton(reportParts); }
 
 // For tests: a look at the moving parts.
 window.__app = { reading, stage, pictures, prepare, marks, problems, menu, start };

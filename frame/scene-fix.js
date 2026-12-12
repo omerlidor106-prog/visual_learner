@@ -1,0 +1,213 @@
+// Makes a 3D scene drawable whatever way the AI wrote it (Omer, Dec 12: with a real Gemini
+// key the 3D half stayed empty). The AI often writes the picture language a little
+// differently from what the drawer reads: "type" for "shape", "cube" or "cylinder" for a box,
+// "position" or {x,y,z} for [x,y,z], "d/2" without the "=" in front, a colour name, angles in
+// degrees, or a scene far from the centre. VL.fix3d turns all of that into the exact shape
+// scene3d.js draws, drops only what truly can't be drawn, and says what it changed and what it
+// dropped (for the report the person can send, js/app/report.js). It never throws.
+//
+// VL.fix3d(visual, vars) → { spec, notes: { given, usable, renamed: [...], dropped: [...] } }
+//   vars = the current slider values (VL.vars, set by host.js), for numbers written as formulas.
+(function () {
+  const SHAPES = {
+    box: 'box', cube: 'box', cuboid: 'box', plate: 'box', slab: 'box', plane: 'box', board: 'box', block: 'box', rect: 'box',
+    rectangle: 'box', wall: 'box', panel: 'box', sheet: 'box', cylinder: 'box', rod: 'box', prism: 'box', disc: 'box', disk: 'box',
+    sphere: 'sphere', ball: 'sphere', point: 'sphere', charge: 'sphere', particle: 'sphere', electron: 'sphere', proton: 'sphere',
+    ion: 'sphere', dot: 'sphere', circle: 'sphere', atom: 'sphere',
+    line: 'line', segment: 'line', wire: 'line', edge: 'line', polyline: 'line',
+    arrow: 'arrow', vector: 'arrow', force: 'arrow', field: 'arrow', fieldline: 'arrow',
+    label: 'label', text: 'label', caption: 'label', tag: 'label',
+    flow: 'flow', current: 'flow', stream: 'flow', particles: 'flow',
+  };
+  const POS = ['at', 'position', 'pos', 'center', 'centre', 'location', 'xyz', 'origin', 'p'];
+  const FROM = ['from', 'start', 'p1', 'a', 'begin', 'tail'];
+  const TO = ['to', 'end', 'p2', 'b', 'finish', 'head', 'tip'];
+
+  const first = (o, keys) => { for (const k of keys) if (o[k] != null) return o[k]; return undefined; };
+
+  // One number from anything: a number, "1.5", "d/2", "=d/2", "2 cm" (the unit is dropped).
+  function num(x, vars, fallback) {
+    if (typeof x === 'number') return Number.isFinite(x) ? x : fallback;
+    if (typeof x !== 'string') return fallback;
+    let s = x.trim();
+    if (s[0] === '=') s = s.slice(1);
+    const plain = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(s);
+    if (plain && /^\s*[A-Za-zµ°%]*\s*$/.test(s.slice(plain[0].length))) return parseFloat(plain[0]);
+    try { const v = VL.calc(s, vars); return Number.isFinite(v) ? v : fallback; } catch (e) { return fallback; }
+  }
+
+  // A point [x, y, z] from [x,y,z], [x,y], {x,y,z} or "1, 2, 3"; null if none.
+  function point(p, vars) {
+    if (p == null) return null;
+    if (typeof p === 'string') p = p.replace(/[()[\]]/g, '').split(/[,;]/);
+    if (Array.isArray(p)) {
+      if (!p.length) return null;
+      const v = [0, 1, 2].map((i) => num(p[i], vars, 0));
+      return v.every(Number.isFinite) ? v : null;
+    }
+    if (typeof p === 'object') {
+      if (p.x == null && p.y == null && p.z == null) return null;
+      return [num(p.x, vars, 0), num(p.y, vars, 0), num(p.z, vars, 0)];
+    }
+    return null;
+  }
+
+  // A colour the drawer can shade: named picture colours stay; any CSS colour becomes #rrggbb.
+  let probe = null;
+  function colour(c) {
+    if (c == null || c === '') return undefined;
+    c = String(c).trim();
+    if (/^#[0-9a-f]{6}$/i.test(c)) return c;
+    if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + c.slice(1).split('').map((h) => h + h).join('');
+    const named = VL.color(c);
+    if (/^#[0-9a-f]{6}$/i.test(named)) return c; // one of the picture's own colour names
+    try {
+      if (!probe) probe = document.createElement('canvas').getContext('2d');
+      probe.fillStyle = '#000000';
+      probe.fillStyle = c;
+      const got = String(probe.fillStyle || '');
+      if (/^#[0-9a-f]{6}$/i.test(got)) return got;
+      const m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(got);
+      if (m) return '#' + [m[1], m[2], m[3]].map((n) => (+n).toString(16).padStart(2, '0')).join('');
+    } catch (e) { /* no canvas: fall through */ }
+    return 'acc';
+  }
+
+  function size(o, vars) {
+    let s = o.size != null ? o.size : o.dims != null ? o.dims : o.dimensions;
+    if (s != null && !Array.isArray(s) && typeof s === 'object') s = [s.w ?? s.width ?? s.x, s.h ?? s.height ?? s.y, s.d ?? s.depth ?? s.z];
+    if (s != null && !Array.isArray(s)) { const n = num(s, vars, 1); s = [n, n, n]; }
+    if (!s) s = [o.width ?? o.w, o.height ?? o.h, o.depth ?? o.d];
+    // a cylinder or rod given by radius and length
+    if (o.radius != null || o.r != null) {
+      const r = num(o.radius ?? o.r, vars, 0.5);
+      const len = num(o.length ?? o.height ?? o.h, vars, r * 2);
+      if (s.every((x) => x == null)) s = [r * 2, len, r * 2];
+    }
+    return [0, 1, 2].map((i) => Math.abs(num(s[i], vars, 1)) || 0.05);
+  }
+
+  function one(o, i, vars, notes) {
+    if (!o || typeof o !== 'object') { notes.dropped.push('#' + i + ': not an object'); return null; }
+    const said = String(o.shape ?? o.type ?? o.kind ?? o.geometry ?? '').toLowerCase().replace(/[\s_-]/g, '');
+    let shape = SHAPES[said];
+    // no shape word: guess it from the fields
+    if (!shape) {
+      if (o.path) shape = 'flow';
+      else if (first(o, FROM) != null && first(o, TO) != null) shape = 'line';
+      else if (o.size != null || o.width != null) shape = 'box';
+      else if (o.r != null || o.radius != null) shape = 'sphere';
+      else if (o.text != null && first(o, POS) != null) shape = 'label';
+    }
+    if (!shape) { notes.dropped.push((o.id || '#' + i) + ': unknown shape "' + said + '"'); return null; }
+    if (said && said !== shape) notes.renamed.push((o.id || '#' + i) + ': ' + said + '→' + shape);
+    const out = { id: o.id != null ? String(o.id) : 'o' + i, shape };
+    const col = colour(o.color ?? o.colour ?? o.fill);
+    if (col) out.color = col;
+    if (o.opacity != null) out.opacity = Math.max(0.05, Math.min(1, num(o.opacity, vars, 1)));
+    if (o.text != null) out.text = String(o.text);
+    else if (shape === 'label' && o.label != null) out.text = String(o.label);
+    if (o.label != null && shape !== 'label') out.label = String(o.label);
+    for (const k of ['dash', 'labelColor']) if (o[k] != null) out[k] = o[k];
+    if (o.sw != null) out.sw = num(o.sw, vars, 2);
+    if (shape === 'box') {
+      out.at = point(first(o, POS), vars) || [0, 0, 0];
+      out.size = size(o, vars);
+    } else if (shape === 'sphere') {
+      out.at = point(first(o, POS), vars) || [0, 0, 0];
+      out.r = Math.abs(num(o.r ?? o.radius ?? o.size, vars, 0.25)) || 0.25;
+    } else if (shape === 'label') {
+      out.at = point(first(o, POS), vars) || [0, 0, 0];
+      if (o.size != null) out.size = Math.max(9, Math.min(28, num(o.size, vars, 15)));
+      if (!out.text) { notes.dropped.push(out.id + ': label without text'); return null; }
+    } else if (shape === 'line' || shape === 'arrow') {
+      let a = point(first(o, FROM), vars), b = point(first(o, TO), vars);
+      // an arrow written as a start and a direction
+      if (a && !b && o.dir != null) { const d = point(o.dir ?? o.direction, vars); if (d) b = a.map((v, j) => v + d[j]); }
+      if (!a && Array.isArray(o.points) && o.points.length >= 2) { a = point(o.points[0], vars); b = point(o.points[o.points.length - 1], vars); }
+      if (!a || !b) { notes.dropped.push(out.id + ': ' + shape + ' without both ends'); return null; }
+      out.from = a; out.to = b;
+    } else if (shape === 'flow') {
+      const path = (Array.isArray(o.path) ? o.path : Array.isArray(o.points) ? o.points : []).map((p) => point(p, vars)).filter(Boolean);
+      if (path.length < 2) {
+        const a = point(first(o, FROM), vars), b = point(first(o, TO), vars);
+        if (a && b) path.push(a, b);
+      }
+      if (path.length < 2) { notes.dropped.push(out.id + ': flow without a path'); return null; }
+      out.path = path;
+      out.count = Math.max(1, Math.min(40, Math.round(num(o.count, vars, 6))));
+      if (o.r != null) out.r = Math.abs(num(o.r, vars, 0.12)) || 0.12;
+      if (o.speed != null) out.speed = num(o.speed, vars, 0.12);
+    }
+    return out;
+  }
+
+  // Every point an object reaches, for the scene's centre and size.
+  function reach(o) {
+    if (o.shape === 'box') { const h = o.size.map((n) => n / 2); return [o.at.map((v, j) => v - h[j]), o.at.map((v, j) => v + h[j])]; }
+    if (o.shape === 'sphere') return [o.at.map((v) => v - o.r), o.at.map((v) => v + o.r)];
+    if (o.shape === 'line' || o.shape === 'arrow') return [o.from, o.to];
+    if (o.shape === 'flow') return o.path;
+    return [o.at];
+  }
+
+  VL.fix3d = function (v, vars) {
+    const notes = { given: 0, usable: 0, renamed: [], dropped: [], moved: null, scaled: null };
+    v = v && typeof v === 'object' ? v : {};
+    let list = v.objects ?? v.items ?? v.shapes ?? v.elements ?? v.children ?? [];
+    if (!Array.isArray(list) && list && typeof list === 'object') list = Object.keys(list).map((k) => ({ id: k, ...list[k] }));
+    if (!Array.isArray(list)) list = [];
+    notes.given = list.length;
+    let objects = list.map((o, i) => one(o, i, vars || {}, notes)).filter(Boolean);
+
+    // Bounds, and a scene far from the centre or far too big/small brought back to about 3 units.
+    const pts = [];
+    for (const o of objects) for (const p of reach(o)) pts.push(p);
+    let lo = [0, 0, 0], hi = [0, 0, 0];
+    if (pts.length) {
+      lo = [0, 1, 2].map((j) => Math.min(...pts.map((p) => p[j])));
+      hi = [0, 1, 2].map((j) => Math.max(...pts.map((p) => p[j])));
+      const mid = lo.map((a, j) => (a + hi[j]) / 2);
+      const span = Math.max(...hi.map((b, j) => b - lo[j]));
+      const off = Math.hypot(...mid);
+      const scale = span > 12 ? 6 / span : span > 0 && span < 0.3 ? 2 / span : 1;
+      const shift = off > Math.max(1.5, span * 0.75) ? mid : [0, 0, 0];
+      if (scale !== 1 || shift.some((s) => s)) {
+        const P = (p) => p.map((c, j) => (c - shift[j]) * scale);
+        objects = objects.map((o) => {
+          const n = { ...o };
+          if (n.at) n.at = P(n.at);
+          if (n.from) n.from = P(n.from);
+          if (n.to) n.to = P(n.to);
+          if (n.path) n.path = n.path.map(P);
+          if (n.size && n.shape === 'box') n.size = n.size.map((s) => s * scale);
+          if (n.r) n.r *= scale;
+          return n;
+        });
+        if (shift.some((s) => s)) notes.moved = shift.map((s) => Math.round(s * 100) / 100);
+        if (scale !== 1) notes.scaled = Math.round(scale * 1000) / 1000;
+        lo = P(lo); hi = P(hi);
+      }
+    }
+    notes.usable = objects.length;
+    notes.bounds = [lo, hi].map((p) => p.map((c) => Math.round(c * 100) / 100));
+
+    const spec = { kind: 'scene3d', objects };
+    const fit = num(v.fit, vars || {}, 0);
+    if (fit > 0 && fit < 50) spec.fit = fit;
+    // the camera: radians or degrees, sane distance
+    const c = v.camera && typeof v.camera === 'object' ? v.camera : null;
+    if (c) {
+      const ang = (x, lim) => { let a = num(x, vars || {}, NaN); if (!Number.isFinite(a)) return undefined; if (Math.abs(a) > 2 * Math.PI) a = (a * Math.PI) / 180; return Math.max(-lim, Math.min(lim, a)); };
+      const cam = {};
+      const yaw = ang(c.yaw ?? c.azimuth ?? c.theta, 2 * Math.PI);
+      const pitch = ang(c.pitch ?? c.elevation ?? c.phi, 1.3);
+      if (yaw !== undefined) cam.yaw = yaw;
+      if (pitch !== undefined) cam.pitch = pitch;
+      const d = num(c.dist ?? c.distance ?? c.zoom, vars || {}, NaN);
+      if (Number.isFinite(d) && d > 0) cam.dist = Math.max(4, Math.min(30, d));
+      if (Object.keys(cam).length) spec.camera = cam;
+    }
+    return { spec, notes };
+  };
+})();

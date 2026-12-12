@@ -14,6 +14,8 @@
 // Directions: x to the right, y up, z toward the viewer. Drawing is done on a plain
 // canvas (no 3D library), back to front. Level 1 ("still") pictures don't sway and their
 // flows stand still; level 4 pictures can be zoomed and change instantly with a slider.
+// Whatever the AI wrote first goes through VL.fix3d (scene-fix.js), which turns other
+// spellings into this shape; a scene with nothing drawable fails instead of staying blank.
 (function () {
   // How far the scene reaches from the centre. The AI's own `fit` is used unless the objects
   // reach past it (they would be cut off) or it is far too big (they would be tiny).
@@ -65,7 +67,16 @@
     let alive = true;
     let zoomZ = 1;
 
+    let fixNotes = null;
+    let drawnLast = 0;
     function setSpec(v, first, instant) {
+      const fx = VL.fix3d(v, VL.vars || {});
+      fixNotes = fx.notes;
+      if (!fx.spec.objects.length) {
+        if (first) throw new Error('3D picture has nothing to draw (' + (fx.notes.dropped.slice(0, 3).join('; ') || 'no objects') + ')');
+        return; // a step that would empty the scene keeps what is there
+      }
+      v = fx.spec;
       const now = performance.now();
       if (instant) first = true; // straight to the new state, no gliding
       fit = sceneFit(v, fit, first);
@@ -170,6 +181,7 @@
         collect(o, a, now, proj, toCam, list, labels);
       }
       list.sort((p, q) => p.z - q.z);
+      drawnLast = list.length + labels.length;
       for (const d of list) d.draw();
       for (const d of labels) d.draw();
       if (VL.texts.rotate && idle) hint(W, H);
@@ -293,6 +305,9 @@
       update: (v, opt) => setSpec(v, false, !!(opt && opt.instant)),
       zoom(z) { zoomZ = z; },
       destroy() { alive = false; },
+      // what was drawn, for the report the person can send (js/app/report.js)
+      report: () => ({ fix: fixNotes, fit: Math.round(fit * 100) / 100, camera: cam.to, objectsLive: objs.size, drawnLastFrame: drawnLast,
+        canvas: [canvas.clientWidth, canvas.clientHeight], ink: VL.inkOf ? VL.inkOf(canvas) : null }),
     };
   }
 

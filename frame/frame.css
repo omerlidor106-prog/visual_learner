@@ -78,4 +78,6 @@ html, body { margin: 0; height: 100%; background: transparent; color: var(--ink)
 .vl-pair { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .vl-pair.tall { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
 .vl-half { position: relative; min-width: 0; min-height: 0; }
+.vl-pair.single, .vl-pair.single.tall { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.vl-half.empty { display: none; }
 .vl-half > * { position: absolute; inset: 0; }

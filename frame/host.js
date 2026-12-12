@@ -62,6 +62,7 @@
         input.addEventListener('input', () => {
           cur.vars[c.id] = +input.value;
           label();
+          VL.vars = cur.vars;
           try { cur.inst.update && cur.inst.update(resolved(cur.raw, cur.vars), { instant: true }); }
           catch (err) { failed(cur.key, err); }
         });
@@ -129,6 +130,7 @@
         const vars = {};
         for (const c of list) vars[c.id] = same && c.id in cur.vars ? cur.vars[c.id] : (Number.isFinite(+c.value) ? +c.value : +c.min);
         const pic = resolved(raw, vars);
+        VL.vars = vars; // for numbers the AI wrote as formulas without "=" (scene-fix.js)
         if (same && cur.inst && cur.inst.update) {
           cur.key = m.key;
           cur.raw = raw;
@@ -152,9 +154,26 @@
         drawControls(list);
         drawZoom(list.length > 0 || raw.zoom === true);
         post({ type: 'shown', key: m.key, kind: v.kind, controls: list.length });
+        reportSoon(m.key);
       } catch (err) {
         failed(m.key, err);
       }
+    }
+
+    // A moment after a picture is drawn: what it really put on screen (draw-report.js), for the
+    // report the person can send. Only the picture still showing is described.
+    let reportTimer = 0;
+    function reportSoon(key) {
+      clearTimeout(reportTimer);
+      reportTimer = setTimeout(() => {
+        if (!cur || cur.key !== key) return;
+        let info = null;
+        try {
+          info = { kind: cur.kind, ...(cur.inst.report ? cur.inst.report() : {}), seen: VL.describe ? VL.describe(cur.el) : null,
+            theme: VL.theme, dark: VL.dark(), sliders: cur.vars };
+        } catch (e) { info = { error: String((e && e.message) || e) }; }
+        post({ type: 'drawInfo', key, info });
+      }, 1200);
     }
 
     function receive(m) {
