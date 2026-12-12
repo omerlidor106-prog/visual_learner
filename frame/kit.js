@@ -10,7 +10,30 @@
 
   // The app's light/dark choice ('auto' follows the device). The app sends it.
   VL.theme = 'auto';
-  VL.dark = () => (VL.theme === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : VL.theme === 'dark');
+  // Dark or light is read from the colour the page really gives its text (VL.schemeEl, set by
+  // the drawer), not only from the device setting: inside the Claude copy the page was drawn dark
+  // while the device said light, so pictures came out dark on dark (Omer's screenshot, Dec 12).
+  VL.schemeEl = null;
+  let darkAt = -1e9, darkNow = false;
+  const asked = () => (VL.theme === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : VL.theme === 'dark');
+  VL.textIsLight = () => {
+    try {
+      const el = VL.schemeEl || document.documentElement;
+      const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(getComputedStyle(el).color || '');
+      if (!m) return null;
+      const [r, g, b] = [m[1], m[2], m[3]].map(Number);
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55;
+    } catch (e) { return null; }
+  };
+  VL.dark = () => {
+    const now = performance.now();
+    if (now - darkAt < 400) return darkNow;
+    darkAt = now;
+    const seen = VL.textIsLight();
+    darkNow = seen == null ? asked() : seen;
+    return darkNow;
+  };
+  VL.darkAgain = () => { darkAt = -1e9; };
 
   // Level 1 pictures stand still: no moving dashes, blinking or travelling shapes.
   VL.still = false;

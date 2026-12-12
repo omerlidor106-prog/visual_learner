@@ -102,11 +102,37 @@
   }
   const moving = (it) => Array.isArray(it.along) && it.along.length >= 2 && it.along.every((p) => Array.isArray(p) && p.length >= 2);
 
+  // The area the shapes really use: an AI sometimes puts them outside its own view, so the
+  // picture grows to show them all (with a small margin) instead of cutting them off.
+  function extent(items, w, h) {
+    let x0 = 0, y0 = 0, x1 = w, y1 = h;
+    const add = (x, y) => { if (Number.isFinite(x) && Number.isFinite(y)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } };
+    for (const it of items || []) {
+      if (!it || !TAG[it.shape]) continue;
+      const r = +it.r || 0;
+      if (it.shape === 'rect') { add(+it.x, +it.y); add(+it.x + (+it.w || 0), +it.y + (+it.h || 0)); }
+      else if (it.shape === 'circle') { add(+it.x - r, +it.y - r); add(+it.x + r, +it.y + r); }
+      else if (it.shape === 'line' || it.shape === 'arrow') { add(+it.x1, +it.y1); add(+it.x2, +it.y2); }
+      else if (it.shape === 'polygon') for (const p of it.points || []) if (Array.isArray(p)) add(+p[0], +p[1]);
+      else if (it.shape === 'tex') { add(+it.x - (+it.w || 0) / 2, +it.y - (+it.h || 0) / 2); add(+it.x + (+it.w || 0) / 2, +it.y + (+it.h || 0) / 2); }
+      else if (it.shape === 'text') add(+it.x, +it.y);
+    }
+    const m = 0.04 * Math.max(w, h);
+    if (x0 >= 0 && y0 >= 0 && x1 <= w && y1 <= h) return [0, 0, w, h];
+    return [Math.min(0, x0 - m), Math.min(0, y0 - m), Math.max(w, x1 + m) - Math.min(0, x0 - m), Math.max(h, y1 + m) - Math.min(0, y0 - m)];
+  }
+
   function mount(el, visual) {
     const svg = svgEl('svg');
     svg.classList.add('vl-svg');
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     el.appendChild(svg);
+    // A plain panel behind the shapes, in the picture's own light/dark colour, so the shapes
+    // always stand out, even where the page around them is drawn in the other theme (Dec 12).
+    const panel = svgEl('rect');
+    panel.classList.add('vl-panel');
+    svg.appendChild(panel);
+    const paintPanel = () => set(panel, { x: org[0], y: org[1], width: view[0], height: view[1], rx: 12, fill: VL.color('paper') });
     const nodes = new Map(); // id → { node, item }
 
     // Paint a shape and remember what is on screen, so an interrupted move continues from there.
@@ -118,13 +144,15 @@
 
     // ---- zoom and drag (level 4) ----
     let view = [400, 300];
+    let org = [0, 0]; // the view's top-left corner (below 0 when shapes reach past the AI's view)
     const zoom = { z: 1, cx: 200, cy: 150 };
     const setView = () => {
       const [w, h] = view;
       const vw = w / zoom.z, vh = h / zoom.z;
       zoom.cx = Math.min(w - vw / 2, Math.max(vw / 2, zoom.cx));
       zoom.cy = Math.min(h - vh / 2, Math.max(vh / 2, zoom.cy));
-      svg.setAttribute('viewBox', `${zoom.cx - vw / 2} ${zoom.cy - vh / 2} ${vw} ${vh}`);
+      svg.setAttribute('viewBox', `${org[0] + zoom.cx - vw / 2} ${org[1] + zoom.cy - vh / 2} ${vw} ${vh}`);
+      paintPanel();
     };
     let pan = null;
     svg.addEventListener('pointerdown', (e) => {
@@ -163,7 +191,9 @@
 
     function draw(v, opt) {
       const instant = !!(opt && opt.instant);
-      const [w, h] = v.view || [400, 300];
+      const [vw0, vh0] = Array.isArray(v.view) && v.view[0] > 0 && v.view[1] > 0 ? v.view : [400, 300];
+      const [ox, oy, w, h] = extent(v.items, vw0, vh0);
+      org = [ox, oy];
       if (view[0] !== w || view[1] !== h) { view = [w, h]; zoom.cx = w / 2; zoom.cy = h / 2; }
       setView();
       const seen = new Set();
@@ -203,7 +233,7 @@
 
     draw(visual);
     const scheme = matchMedia('(prefers-color-scheme: dark)');
-    const repaint = () => { for (const rec of nodes.values()) paint(rec.node, rec.shown); };
+    const repaint = () => { paintPanel(); for (const rec of nodes.values()) paint(rec.node, rec.shown); };
     scheme.addEventListener('change', repaint);
     addEventListener('vl-theme', repaint);
     return {

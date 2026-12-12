@@ -172,3 +172,9 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   gone and `lessons/index.json` is `[]`; the lesson lives in `extras/demo-capacitors/` (not
   loaded by the app, not copied to the artifact). The tests read it from there; the browser
   test hands it to the page itself. To bring it back: copy its `index.json` into `lessons/`.
+- Dec 12 (Omer's screenshot): in the Claude copy, on Claude's dark look, the picture half showed only
+  the title and the 3D hint; everything else was dark on dark. Since then `VL.dark()` reads the text
+  colour the page really uses (`VL.schemeEl`, set by `host.js`), not only the device setting, and
+  every diagram/graph (SVG) and 3D scene (canvas) paints its own panel in `VL.color('paper')`
+  first, so shapes always stand out. The diagram's view also grows to show shapes the AI put
+  outside it, and a 3D scene sizes itself from its objects when the AI's `fit` is missing or wrong.

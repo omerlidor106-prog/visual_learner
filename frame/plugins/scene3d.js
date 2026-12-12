@@ -15,6 +15,30 @@
 // canvas (no 3D library), back to front. Level 1 ("still") pictures don't sway and their
 // flows stand still; level 4 pictures can be zoomed and change instantly with a slider.
 (function () {
+  // How far the scene reaches from the centre. The AI's own `fit` is used unless the objects
+  // reach past it (they would be cut off) or it is far too big (they would be tiny).
+  function sceneFit(v, old, first) {
+    let far = 0;
+    const add = (p, extra) => {
+      if (!Array.isArray(p)) return;
+      const d = Math.hypot(+p[0] || 0, +p[1] || 0, +p[2] || 0) + (extra || 0);
+      if (Number.isFinite(d)) far = Math.max(far, d);
+    };
+    for (const o of v.objects || []) {
+      if (!o) continue;
+      if (o.shape === 'box') add(o.at, Math.hypot(...(Array.isArray(o.size) ? o.size : [1, 1, 1]).map((n) => (+n || 0) / 2)));
+      else if (o.shape === 'sphere') add(o.at, +o.r || 0.2);
+      else if (o.shape === 'line' || o.shape === 'arrow') { add(o.from); add(o.to); }
+      else if (o.shape === 'flow') for (const p of o.path || []) add(p);
+      else add(o.at, 0.3);
+    }
+    const asked = +v.fit > 0 ? +v.fit : 0;
+    if (!far) return asked || old;
+    if (!asked && !first && old >= far && old <= far * 3) return old; // no jump between steps
+    if (!asked || asked < far || asked > far * 3) return far * 1.12;
+    return asked;
+  }
+
   const NUM = ['at', 'size', 'r', 'from', 'to', 'opacity', 'path', 'count', 'speed'];
   const FACES = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]];
 
@@ -44,7 +68,7 @@
     function setSpec(v, first, instant) {
       const now = performance.now();
       if (instant) first = true; // straight to the new state, no gliding
-      fit = v.fit || fit;
+      fit = sceneFit(v, fit, first);
       const target = { ...cam.to, ...(v.camera || {}) };
       cam.from = first ? target : camNow(now);
       cam.to = target;
@@ -112,6 +136,12 @@
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
+      // A plain panel in the picture's own light/dark colour, so the model always stands out,
+      // even where the page around it is drawn in the other theme (Dec 12).
+      ctx.fillStyle = VL.color('paper');
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(0, 0, W, H, 12); else ctx.rect(0, 0, W, H);
+      ctx.fill();
 
       const c = camNow(now);
       const idle = now - user.last > 5000 && !drag;
