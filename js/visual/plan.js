@@ -18,6 +18,8 @@
 // changes applied. Lists of items that carry an id are merged item by item (same id =
 // the same thing on screen, so it can move smoothly instead of being redrawn).
 
+import { tidyScene, finishVisual } from './tidy.js';
+
 export const KINDS = ['scene3d', 'diagram', 'graph', 'cards', 'formula', 'pair'];
 
 /** Keep only well-formed scenes, so a sloppy plan (say, from an AI) can't break the app. */
@@ -43,11 +45,12 @@ export function cleanPlan(plan) {
 
 /** The picture for a scene at a given step (-1 = before its first step). */
 export function visualAt(scene, step) {
-  let v = scene.visual;
-  for (let i = 0; i <= step && i < scene.steps.length; i++) {
-    if (scene.steps[i].visual) v = merge(v, scene.steps[i].visual);
+  const s = tidyScene(scene); // the AI's own way of writing, turned into the drawer's (tidy.js)
+  let v = s.visual;
+  for (let i = 0; i <= step && i < s.steps.length; i++) {
+    if (s.steps[i].visual) v = merge(v, s.steps[i].visual);
   }
-  return v;
+  return finishVisual(v);
 }
 
 /** The caption for a scene at a given step: the latest step that has one. */

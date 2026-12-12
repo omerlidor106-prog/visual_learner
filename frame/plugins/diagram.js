@@ -127,12 +127,9 @@
     svg.classList.add('vl-svg');
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     el.appendChild(svg);
-    // A plain panel behind the shapes, in the picture's own light/dark colour, so the shapes
-    // always stand out, even where the page around them is drawn in the other theme (Dec 12).
-    const panel = svgEl('rect');
-    panel.classList.add('vl-panel');
-    svg.appendChild(panel);
-    const paintPanel = () => set(panel, { x: org[0], y: org[1], width: view[0], height: view[1], rx: 12, fill: VL.color('paper') });
+    // No panel of its own behind the shapes: the picture sits on the app's own background
+    // (Omer, Dec 12). Light or dark colours still follow the page's real text colour (VL.dark).
+    const paintPanel = () => {};
     const nodes = new Map(); // id → { node, item }
 
     // Paint a shape and remember what is on screen, so an interrupted move continues from there.

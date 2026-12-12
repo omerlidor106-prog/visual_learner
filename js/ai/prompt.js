@@ -9,8 +9,10 @@ import { normalize } from '../visual/sync.js';
 export const LEVELS = [1, 2, 3, 4];
 
 const LANGUAGE = `Picture types (field "kind"):
-- "diagram": flat drawing. {kind:"diagram", view:[w,h] (default [400,300]), items:[...]}. Item shapes (each has a unique "id"):
-  rect {x,y,w,h,r?}; circle {x,y,r}; line|arrow {x1,y1,x2,y2}; polygon {points:[[x,y],...]}; path {d};
+- "diagram": flat drawing. {kind:"diagram", view:[w,h] (default [400,300]), items:[...]}. Every item is one flat object with a unique "id"
+  and a "shape" field naming what it is, with its numbers beside it (never nested), e.g.
+  {"id":"plate1","shape":"rect","x":120,"y":60,"w":20,"h":180,"fill":"metal"} or {"id":"t1","shape":"text","x":200,"y":30,"text":"..."}.
+  Shapes: rect {x,y,w,h,r?} (x,y = top-left corner); circle {x,y,r}; line|arrow {x1,y1,x2,y2}; polygon {points:[[x,y],...]}; path {d};
   text {x,y,text,size?,weight?,anchor?:"middle"|"start"(left edge at x)|"end"}; tex {x,y,w,h,tex} (a LaTeX formula centred in its box).
   Style on any item: fill, stroke, sw (line width), opacity, dash:true. Movement (level 2+ only): flow:true (dashes travel along a line),
   blink:true, glow:true, along:[[x,y],...] + dur (seconds): the shape keeps travelling through these points.
@@ -19,13 +21,17 @@ const LANGUAGE = `Picture types (field "kind"):
 - "cards": a few cards side by side. {kind:"cards", columns?, active?:id, cards:[{id,big,tex?:true (big is LaTeX),title?,sub?,color?}]}
 - "formula": one big formula with a legend. {kind:"formula", tex, note?, legend?:[{id,sym,text}], active?:id,
   triangle?:{top,left,right,hide?:"top"|"left"|"right"}}
-- "scene3d": 3D scene the reader can turn. {kind:"scene3d", fit? (scene radius), camera?:{yaw,pitch,dist}, objects:[
-  box {id,at:[x,y,z],size:[w,h,d],color,opacity?,label?}; sphere {id,at,r,color,text?}; line|arrow {id,from:[x,y,z],to,color,dash?};
-  label {id,at,text,color?,size?}; flow {id,path:[[x,y,z],...],count,r?,color,text?,speed?} (balls travelling along a path)]}
+- "scene3d": 3D scene the reader can turn. {kind:"scene3d", fit? (scene radius), camera?:{yaw,pitch,dist}, objects:[...]}. Every object
+  has an "id" and a "shape" field, e.g. {"id":"p1","shape":"box","at":[-1,0,0],"size":[0.1,2,2],"color":"metal"}. Shapes:
+  box {at:[x,y,z],size:[w,h,d],color,opacity?,label?}; sphere {at,r,color,text?}; line|arrow {from:[x,y,z],to,color,dash?};
+  label {at,text,color?,size?}; flow {path:[[x,y,z],...],count,r?,color,text?,speed?} (balls travelling along a path).
   Axes: x right, y up, z toward the viewer. Keep the scene within about 3 units of the centre.
 - "pair": two pictures side by side (one above the other on a tall screen). {kind:"pair", a:{...any picture above}, b:{...}}.
   Use it to show the same idea two ways, e.g. a graph beside a 3D model, or a diagram beside its formula. A step changes a half
   with {"a":{...only what changes}} or {"b":{...}}.
+A step's "visual" uses the same layout as the picture: {"items":[{"id":"plate1","x":140},{"id":"t2","shape":"text","x":200,"y":260,"text":"..."}]}
+(an item already on screen needs only its id and what changes; a new item needs its shape), {"objects":[...]} in a scene3d,
+{"a":{"items":[...]}} in a pair.
 Colours: ink, mute, line, acc, plus, minus, field, metal, insulator, water, green, battery, paper, hl, or any CSS colour.
 Level 4 adds "controls":[{id,label,min,max,step,value,unit?}] (1 to 4 sliders) on the picture. Any number in the picture may then be
 the text "=expression" using the slider ids (e.g. "x":"=40+30*V"; + - * / ^, sin cos sqrt abs min max pow log exp, pi), and any text
@@ -77,37 +83,89 @@ export function parseScene(text) {
 }
 
 /**
- * JSON.parse, but forgiving the small slips AIs make in long answers (Dec 12: one picture of
- * ten was lost to a missing comma): trailing commas, a missing comma between two values,
- * and an answer cut off at the end (open lists and objects are closed).
+ * JSON.parse, but forgiving the slips AIs make in long answers (Dec 12, Omer's two reports: a
+ * missing comma, a comma too many, LaTeX written with one backslash ("\varepsilon"), an item
+ * whose closing brace was left out, a list closed with the wrong bracket, an answer cut off).
+ * When the strict reading fails, a lenient reader goes through the text once and keeps all it can.
  */
 export function readJson(text) {
   try { return JSON.parse(text); } catch (first) {
-    let s = text
-      .replace(/([\u0590-\u05FF])"(?=[\u0590-\u05FF])/g, '$1\\"') // Hebrew short forms like ק"ג inside a text
-      .replace(/,\s*([}\]])/g, '$1') // trailing commas
-      .replace(/([}\]"]|\d|true|false|null)(\s*\n?\s*)(["{\[])/g, (m, a, gap, b) => a + ',' + gap + b); // missing commas
-    try { return JSON.parse(s); } catch (e) { /* try closing what was left open */ }
-    s = closeOpen(s);
-    try { return JSON.parse(s); } catch (e) { throw first; }
+    const s = String(text).replace(/([\u0590-\u05FF])"(?=[\u0590-\u05FF])/g, '$1\\"'); // Hebrew short forms like ק"ג inside a text
+    try { return JSON.parse(s); } catch (e) { /* read leniently */ }
+    try {
+      const v = lenient(s);
+      if (v && typeof v === 'object') return v;
+    } catch (e) { /* fall through */ }
+    throw first;
   }
 }
 
-/** Close strings, lists and objects an answer left open (it was cut off). */
-function closeOpen(s) {
-  const stack = [];
-  let inStr = false;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (inStr) { if (c === '\\') i++; else if (c === '"') inStr = false; continue; }
-    if (c === '"') inStr = true;
-    else if (c === '{' || c === '[') stack.push(c === '{' ? '}' : ']');
-    else if (c === '}' || c === ']') stack.pop();
+/**
+ * A forgiving JSON reader. It never needs commas, skips what it can't read, closes an object
+ * when a new item starts where a name was expected, closes a list or object when the other
+ * kind of bracket comes, closes everything left open at the end, and keeps a backslash that
+ * isn't a JSON escape (LaTeX such as \frac or \varepsilon written with one backslash).
+ */
+export function lenient(text) {
+  const s = String(text);
+  let i = 0;
+  const ws = () => { while (i < s.length && /[\s,:]/.test(s[i])) i++; };
+  function str() {
+    i++; // opening "
+    let out = '';
+    while (i < s.length) {
+      const c = s[i++];
+      if (c === '"') return out;
+      if (c !== '\\') { out += c; continue; }
+      const n = s[i];
+      const latex = /[a-zA-Z]/.test(s[i + 1] || '') && /[bfnrtv]/.test(n || ''); // "\frac", "\theta", "\nabla"
+      if (n === 'u' && /^[0-9a-fA-F]{4}$/.test(s.slice(i + 1, i + 5))) { out += String.fromCharCode(parseInt(s.slice(i + 1, i + 5), 16)); i += 5; }
+      else if (!latex && n in ESC) { out += ESC[n]; i++; }
+      else out += '\\'; // keep the backslash; the next character is read as itself
+    }
+    return out;
   }
-  let out = s + (inStr ? '"' : '');
-  out = out.replace(/,\s*$/, '').replace(/:\s*$/, ': null');
-  return out + stack.reverse().join('');
+  function value() {
+    ws();
+    const c = s[i];
+    if (c === '{') { i++; return obj(); }
+    if (c === '[') { i++; return arr(); }
+    if (c === '"') return str();
+    const m = /^(-?\d+\.?\d*(?:[eE][-+]?\d+)?|true|false|null)/.exec(s.slice(i, i + 40));
+    if (m) { i += m[0].length; return m[0] === 'true' ? true : m[0] === 'false' ? false : m[0] === 'null' ? null : parseFloat(m[0]); }
+    i++; // something unreadable: skip it
+    return undefined;
+  }
+  function obj() {
+    const o = {};
+    for (;;) {
+      ws();
+      const c = s[i];
+      if (c === undefined || c === ']' || c === '{' || c === '[') return o; // left open: closed here
+      if (c === '}') { i++; return o; }
+      if (c !== '"') { i++; continue; }
+      const k = str();
+      ws();
+      const v = value();
+      if (v !== undefined) o[k] = v;
+    }
+  }
+  function arr() {
+    const a = [];
+    for (;;) {
+      ws();
+      const c = s[i];
+      if (c === undefined || c === '}') return a;
+      if (c === ']') { i++; return a; }
+      const v = value();
+      if (v !== undefined) a.push(v);
+    }
+  }
+  ws();
+  while (i < s.length && s[i] !== '{') i++;
+  return value();
 }
+const ESC = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
 
 /** Turn a parsed answer into a plan scene for section `section`, keeping only steps whose words are really there. */
 export function toScene(o, section, maxLevel) {

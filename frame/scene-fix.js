@@ -91,6 +91,8 @@
     if (!o || typeof o !== 'object') { notes.dropped.push('#' + i + ': not an object'); return null; }
     const said = String(o.shape ?? o.type ?? o.kind ?? o.geometry ?? '').toLowerCase().replace(/[\s_-]/g, '');
     let shape = SHAPES[said];
+    // no shape word, but a flag such as "box": true or "arrow": true
+    if (!shape) for (const f of ['box', 'cube', 'sphere', 'ball', 'arrow', 'vector', 'line', 'flow', 'label']) if (o[f] === true) { shape = SHAPES[f]; break; }
     // no shape word: guess it from the fields
     if (!shape) {
       if (o.path) shape = 'flow';

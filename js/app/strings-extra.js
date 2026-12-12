@@ -6,6 +6,7 @@
 import { STRINGS } from '../reader/i18n/strings.js';
 
 const HE = {
+  aiErrBusy: 'השרתים של Gemini עמוסים כרגע, גם אחרי כמה ניסיונות ובשני המודלים. נשארת ההמחשה הפשוטה. אפשר לנסות שוב בעוד דקה בכפתור השדרוג.',
   startSmart: 'להתחיל ברגע שיש מספיק המחשות',
   smartTitle: 'מכין את ההמחשות הראשונות',
   smartNote: 'כשהבנייה תקדים את ההקראה, המסך ייסגר ותוכלו ללחוץ ▶. ההמחשות ימשיכו להיבנות ברקע.',
@@ -25,6 +26,7 @@ const HE = {
 };
 
 const EN = {
+  aiErrBusy: 'Gemini\'s servers are overloaded right now, even after a few tries and with both models. The simple picture stays. The upgrade button can try again in a minute.',
   startSmart: 'Start as soon as enough pictures are ready',
   smartTitle: 'Preparing the first pictures',
   smartNote: 'When the making is ahead of the reading, this screen closes and you can press ▶. The rest are made in the background.',

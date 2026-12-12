@@ -5,7 +5,8 @@
 //             again; error.retryAfter = seconds to wait, when the company said) |
 //             'daily' (today's free allowance is used up) | 'limit' (the spending limit set
 //             in Settings was reached) | 'refused' (the AI declined) | 'cut' (answer stopped
-//             too early) | 'bad' (answer unusable) | 'net' (no connection, server trouble)
+//             too early) | 'bad' (answer unusable) | 'net' (no connection, server trouble) |
+//             'busy' (Google says the model is overloaded right now: try again soon, or the other model)
 
 export class AiError extends Error {
   constructor(kind, message, retryAfter) {
@@ -56,6 +57,7 @@ export async function postJSON(url, headers, body, signal) {
     }
     if (res.status === 402) throw new AiError('daily', msg);
     if (res.status === 400 && /api key|API_KEY/i.test(msg)) throw new AiError('key', msg);
+    if (res.status === 503 || res.status === 529 || /high demand|overloaded|UNAVAILABLE/i.test(msg)) throw new AiError('busy', msg);
     if (res.status >= 500) throw new AiError('net', msg);
     throw new AiError('bad', msg);
   }

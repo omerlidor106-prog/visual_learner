@@ -30,6 +30,7 @@ export function errorText(e) {
     case 'limit': return t('aiErrLimit');
     case 'refused': return t('aiErrRefused');
     case 'net': return t('aiErrNet');
+    case 'busy': return t('aiErrBusy');
     default: return t('aiErrBad');
   }
 }

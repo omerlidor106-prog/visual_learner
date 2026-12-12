@@ -18,7 +18,9 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   no fix that only Omer can check (Omer, Dec 12).
 - Tests: `npm test` (plans, text sync, every picture type and level run step by step, the Gemini
   adapter and Google's limits with a fake network, the background builder, the built-in
-  maker) and `npm run test:browser` (the whole flow in a headless browser with a fake
+  maker, and `gemini-answers.test.mjs`: Gemini's real answers from Omer's reports of Dec 12 in
+  `tests/fixtures/gemini-answers.json`, every Hebrew word replaced by a placeholder, which must
+  all read, draw every item and change with the steps) and `npm run test:browser` (the whole flow in a headless browser with a fake
   voice; needs Playwright with a browser — in Claude's cloud there was none on Dec 11).
 - Try it locally: `npm run serve`, then open the address it prints. The server adds the
   `Access-Control-Allow-Origin` header GitHub Pages also sends; without it, formulas
@@ -54,7 +56,7 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   file, saved or copied, with per part of the open text its words, each Gemini request and the answer
   exactly as it came back (`js/ai/ai-log.js`), the picture kept, what the frame really drew, plus device,
   look, language, settings and the red sign; the key is never in it and anything key-shaped is blanked;
-  Omer, Dec 12), `working.js` (a pulsing "the AI is working" line under the picture's name whenever a
+  Omer, Dec 12), `working.js` (a "the AI is working" line with a spinning ring under the picture's name whenever a
   picture is being made or Google's limit is waited out; Omer, Dec 12), `view.js` (top-bar switch: text only / both / picture only),
   `start-levels.js` (start screen: how much to put into the pictures = `maxLevel`, 0 means simple
   only), `making.js` (time left + bar while a picture is made, "waiting for Google's limit";
@@ -76,7 +78,13 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
 - `manifest.webmanifest`, `icons/`, `sw.js` — the installable app. `sw.js` is network-first
   (no file list or version to keep up to date) and keeps copies for offline visits.
 - `js/visual/plan.js` — the "visual plan" shape (scenes with steps; `section`, `level`),
-  `cleanPlan` drops anything malformed. `sync.js` — where each scene starts in the text
+  `cleanPlan` drops anything malformed; `visualAt` runs every scene through `tidy.js` first.
+  `tidy.js` — Gemini's own way of writing a picture turned into the drawer's (Omer's reports,
+  Dec 12: every flat drawing was empty because Gemini never wrote "shape"): `type`/`kind` words,
+  flags (`arrow: true`), nested objects (`rect: {...}`), other field names (width, radius, from/to,
+  latex), and step changes written as one item, a list or a map of ids (in a pair, sent to the half
+  that has that id); after the merge, missing shapes are guessed and text with no x is centred.
+  It also fixes pictures saved on the device before the change. `sync.js` — where each scene starts in the text
   and which picture goes with a word. `stage.js` — the only file that talks to the sealed
   frame (show / clear / theme); if the frame doesn't start in 8 s it says so under the red sign.
 - `frame/` — the sealed-off picture frame (`sandbox="allow-scripts"`, no same-origin): it
@@ -94,8 +102,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   `host.js` the drawer (show/clear, sliders, zoom); `frame.js` the message loop;
   `plugins/` one file per picture type: `scene3d`, `diagram`, `graph`, `cards`, `formula`, and
   `pair` (two pictures side by side, e.g. a graph beside a 3D model; a half that fails is left out and
-  the other takes the whole space). Every drawing paints its own
-  panel first, so shapes stand out on light and dark. New type = new file + a `<script>` line in
+  the other takes the whole space). Drawings have no panel of their
+  own: they sit on the app's general background (Omer, Dec 12); colours follow light/dark. New type = new file + a `<script>` line in
   `frame/frame.html` + its name in `KINDS` (`js/visual/plan.js`).
 - `js/ai/generator.js` — the one door for pictures. `makePlan`: hand-made lesson
   (`providers/prepared.js`, `lessons/index.json`, empty since Dec 12) or the simple no-AI picture
@@ -108,18 +116,27 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
     of a paid key (`cost.js`), and stops at the spending limit; an unreadable answer is asked for
     once more, worded differently. Every request and its raw answer go to `ai-log.js` (last 40, on the
     device, never the key) for the report. `prompt.js` the instructions and the checks on the answer
-    (`readJson` repairs small JSON mistakes). `cache.js` saves every answer on the device
+    (`readJson`: plain JSON first, then the Hebrew short-form quote fix, then `lenient`, a forgiving
+    reader for missing commas, missing closing braces, wrong brackets and LaTeX with single
+    backslashes; all 33 answers in Omer's reports read). The instructions show the exact item and
+    step shapes. When a model's daily allowance is used up, or it stays overloaded, the same picture
+    is asked of the other model (`modelsFor`). `cache.js` saves every answer on the device
     (IndexedDB), so nothing is asked for twice.
   - `limits.js` Google's limits: a free key gets only a few requests a minute per Google project
     (about 5 for the main model, 15 for the light one; AI Studio shows the real numbers), so requests
     to one model are spaced out, 3 at a time; a "too many requests" answer is waited out as long as
-    Google says and sent again (4 tries); "used up for today" stops the run (comes back at midnight
-    Pacific, 10:00 in Israel in winter). Paid key: 4 at a time, little spacing.
+    Google says and sent again (4 tries); "used up for today" is remembered per model (`usedUp`,
+    kept on the device in localStorage `vl.aiUsedUp`, until midnight Pacific = 10:00 in Israel in winter) and that
+    model is skipped; only when both are used up does the run stop. On a free key the main model allowed
+    only 20 requests a day (Omer's report, Dec 12). A 503 / "high demand" is kind `busy`: waited out
+    (`BUSY_WAIT`, 4 s then 10 s), then the other model. Paid key: 4 at a time, little spacing.
   - `live/gemini.js` the only real AI (the person's own key from AI Studio, plain `fetch`, JSON answer,
     thinking set to low on Gemini 3 for speed). `live/http.js` turns HTTP trouble into `AiError` kinds
-    (key / quota with retryAfter / daily / limit / refused / cut / bad / net). `providers.js` lists
+    (key / quota with retryAfter / daily / limit / refused / cut / bad / net / busy; `aiErrBusy` in
+    `strings-extra.js`). `providers.js` lists
     Gemini and `tryout.js`: a free stand-in, only with `?tryout=1` in the address, that answers with a
-    fixed picture per level (never saved) — to test the whole AI path without a key.
+    fixed picture per level (never saved), written the way Gemini really writes (type, flags, nested
+    objects, steps as id maps), with two steps tied to words of the section — to test the whole AI path without a key.
     `?tryout=1&pace=free` makes the stand-in keep the free key's spacing (12 s), to see the pacing.
   - `cost.js` Gemini prices (checked Dec 11 2026; Gemini 3.8 Flash price doubles on Jan 1 2027), the
     expected answer length per level (learned in `aiOut`), and the month's spending (`aiSpent`)
@@ -160,6 +177,7 @@ that route: pictures never showed inside Claude); don't update it.
 - Dec 12 (Omer's screenshot): on a dark page, the picture half showed only
   the title and the 3D hint; everything else was dark on dark. Since then `VL.dark()` reads the text
   colour the page really uses (`VL.schemeEl`, set by `host.js`), not only the device setting, and
-  every diagram/graph (SVG) and 3D scene (canvas) paints its own panel in `VL.color('paper')`
-  first, so shapes always stand out. The diagram's view also grows to show shapes the AI put
+  every diagram/graph (SVG) and 3D scene (canvas) painted its own panel. Later the same day Omer
+  asked for the app's general background instead, so the panels were removed; shapes still follow
+  `VL.dark()`. The diagram's view also grows to show shapes the AI put
   outside it, and a 3D scene sizes itself from its objects when the AI's `fit` is missing or wrong.

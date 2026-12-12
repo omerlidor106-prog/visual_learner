@@ -151,7 +151,7 @@ test('a broken AI answer or picture is reported, never a silent blank', async ()
   if (!posts.some((m) => m.key === 'b')) throw new Error('every picture must report back');
 });
 
-test('light/dark follows the colour the page really gives its text, and every drawing has a panel', () => {
+test('light/dark follows the colour the page really gives its text, and drawings sit on the app background', () => {
   const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
   // Dec 12: inside the Claude copy the device said light but the page was drawn dark.
   VL.theme = 'auto';
@@ -164,11 +164,12 @@ test('light/dark follows the colour the page really gives its text, and every dr
   delete sandbox.getComputedStyle;
   VL.darkAgain();
   assert(VL.dark() === false, 'without a readable colour it follows the device');
-  // the diagram: a panel first, and the view grows to show a shape the AI put outside it
+  // the diagram: no panel of its own (it sits on the app's background, Omer Dec 12), and the
+  // view grows to show a shape the AI put outside it
   const el = mk('div');
   VL.plugins.diagram.mount(el, { kind: 'diagram', view: [400, 300], items: [{ id: 'a', shape: 'circle', x: 500, y: 150, r: 20, fill: 'plus' }] });
   const svg = el.childNodes[0];
-  assert(svg.childNodes[0].attrs.fill === VL.color('paper'), 'the panel should come first, in the paper colour');
+  assert(!svg.childNodes.some((n) => n.attrs && n.attrs.fill === VL.color('paper') && n.tagName === 'rect' && !n.attrs.id), 'no panel in the paper colour any more');
   const vb = svg.attrs.viewBox.split(' ').map(Number);
   assert(vb[0] + vb[2] >= 520, 'the view should reach the circle at x = 500: ' + svg.attrs.viewBox);
 });
@@ -222,4 +223,29 @@ test('a pair with one half that cannot be drawn shows the other half alone', () 
   let threw = false;
   try { VL.plugins.pair.mount(mk('div'), { kind: 'pair', a: { kind: 'scene3d', objects: [] }, b: { kind: 'nope' } }); } catch (e) { threw = true; }
   assert(threw, 'two broken halves should fail out loud');
+});
+
+// Omer's reports, Dec 12: the 3D halves of Gemini's real answers (tests/fixtures, Hebrew words
+// replaced) must all come out of VL.fix3d as shapes the drawer knows; an arrow written as
+// "arrow": true stays an arrow (it used to become a plain line).
+test('the 3D halves of the recorded Gemini answers all become known shapes', async () => {
+  const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+  const { parseScene } = await import('../js/ai/prompt.js');
+  const answers = JSON.parse(fs.readFileSync(new URL('./fixtures/gemini-answers.json', import.meta.url), 'utf8'));
+  const known = ['box', 'sphere', 'line', 'arrow', 'label', 'cylinder', 'plane', 'cone', 'flow'];
+  let n = 0, arrows = 0;
+  for (const a of answers) {
+    const o = parseScene(a.raw);
+    const sc = { visual: o.visual, steps: (o.steps || []).filter((s) => s && s.visual) };
+    for (let i = -1; i < sc.steps.length; i++) {
+      const v = visualAt(sc, i);
+      for (const h of v.kind === 'pair' ? [v.a, v.b] : [v]) {
+        if (!h || h.kind !== 'scene3d') continue;
+        const { spec } = VL.fix3d(h, {});
+        for (const ob of spec.objects || []) { n++; if (ob.shape === 'arrow') arrows++; assert(known.includes(ob.shape), 'answer ' + a.n + ': ' + JSON.stringify(ob).slice(0, 150)); }
+      }
+    }
+  }
+  assert(n > 20, 'the 3D halves hold objects: ' + n);
+  assert(arrows > 0, 'arrows stay arrows');
 });
