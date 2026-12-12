@@ -169,9 +169,12 @@ export class Stage {
     try { info = this.host.inspect(); } catch (e) { log('check', 'could not look at the picture: ' + e.message); return; }
     const box = document.getElementById('framePage');
     const r = box ? box.getBoundingClientRect() : null;
+    if (document.body.dataset.view === 'text') return; // the picture half is hidden on purpose
     let top = 'none';
+    let ours = false; // one of the app's own windows (a menu, the waiting screen) is open over it: fine
     if (r && r.width && r.height) {
       const n = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      ours = !!(n && n.closest && n.closest('.prep-screen, .sheet, [role=dialog], .toast, footer, .dock'));
       top = !n ? 'nothing' : (n === box || box.contains(n)) ? 'the picture' : (n.id ? '#' + n.id : n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ')[0] : ''));
     }
     const sz = (b) => (b ? b.w + 'x' + b.h : 'none');
@@ -180,9 +183,9 @@ export class Stage {
     if (info.drawing && (info.drawing.w < 20 || info.drawing.h < 20)) bad.push('drawing ' + sz(info.drawing));
     if (+info.opacity < 0.5 || info.entering) bad.push('see-through (' + info.opacity + ')');
     if (info.visibility === 'hidden') bad.push('hidden');
-    if (top !== 'the picture') bad.push('covered by ' + top);
+    if (top !== 'the picture' && !ours) bad.push('covered by ' + top);
     const line = 'picture ' + sz(info.picture) + ', ' + (info.drawingTag || '') + ' ' + sz(info.drawing) + ', opacity ' + info.opacity +
-      ', on top: ' + top + ', screen updates ' + info.frames + ', page ' + document.visibilityState;
+      ', on top: ' + top + (ours ? ' (an app window)' : '') + ', screen updates ' + info.frames + ', page ' + document.visibilityState;
     this.lastCheck = line + (bad.length ? ' | PROBLEM: ' + bad.join('; ') : ' | ok');
     this.checks = (this.checks || 0) + 1;
     if (bad.length || this.checks <= 3) log('check', this.lastCheck);
