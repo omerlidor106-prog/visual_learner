@@ -1,5 +1,5 @@
 // The settings rows for the AI that makes pictures (Google Gemini, with the person's own key):
-// the key with a link to get a free one, the model, a switch "my key is paid" with the
+// the key with a button that opens the steps for getting and connecting a free one (key-guide.js), the model, a switch "my key is paid" with the
 // month's spending limit and how much was spent so far, a connection test, the highest
 // level to make by itself (0 = simple pictures only), and deleting the saved pictures.
 // The key stays in this device's storage and goes only to Google.
@@ -10,6 +10,7 @@ import { t } from '../reader/i18n/i18n.js';
 import { providerById, resolveProvider, testConnection, clearCache, spentThisMonth } from '../ai/generator.js';
 import { LEVEL_NAMES } from './strings.js';
 import { errorText } from './pictures.js';
+import { openKeyGuide } from './key-guide.js';
 
 /** @param {() => void} redraw  draws the settings panel again (after a choice changes what is shown) */
 export function aiSettingsRows(redraw) {
@@ -44,7 +45,7 @@ function keyRows(p) {
     onchange: (e) => settings.set('aiModels', { ...settings.get('aiModels'), [p.id]: e.target.value.trim() }) });
   return [
     el('div', { class: 'field' }, el('span', { class: 'label', text: t('aiKey') }), key,
-      el('a', { class: 'key-link', href: p.keyPage, target: '_blank', rel: 'noopener noreferrer', text: t('aiGetKey') })),
+      el('button', { class: 'btn key-link', type: 'button', text: t('probFix'), onclick: () => openKeyGuide() })),
     el('p', { class: 'ai-note', text: t('aiKeyNote') }),
     testRow(p),
     el('div', { class: 'field' }, el('span', { class: 'label', text: t('aiModel') }), model, el('p', { class: 'ai-note', text: t('aiModelHint') })),

@@ -29,6 +29,12 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
   await page.route('**/extras/demo-capacitors/**', (r) => r.fulfill({ body: fs.readFileSync(path.join(demo, path.basename(new URL(r.request().url()).pathname)), 'utf8') }));
   await page.goto(base);
 
+  // 0. First visit without a key: a friendly welcome with the steps for getting a free key.
+  await page.waitForSelector('.key-guide .kg-steps li:nth-child(3)');
+  await page.click('#sheetClose');
+  await page.waitForSelector('#sheet', { state: 'hidden' });
+  assert.equal(await page.isVisible('#btnProblems'), true, 'the red sign says no key is connected');
+
   // 1. Open the sample: the first picture is drawn.
   await page.evaluate((text) => window.__app.reading.handleContent({ html: '', text }), demoText);
   await page.waitForFunction(() => window.__app.pictures.state.anchored && window.__app.stage.log.some((m) => m.type === 'shown'));

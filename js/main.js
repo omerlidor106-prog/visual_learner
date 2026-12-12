@@ -1,6 +1,7 @@
 // Wires the app together: the reading half (js/app/reading.js, the reader app's
 // features), the picture half (stage + pictures), the divider between them, the
-// Gemini settings, the text/both/picture switch, the start screen's level choice,
+// Gemini settings and the steps for connecting a free key (with a welcome on the first visit),
+// the text/both/picture switch, the start screen's level choice,
 // installing the site as an app, the background builder that makes every missing picture
 // (prepare.js) and its waiting screen, the marks under the progress bar, the picture menu
 // and the red warning sign in the top bar. Each part lives in its own file; this one only
@@ -24,6 +25,7 @@ import { initSectionMarks } from './app/section-marks.js';
 import { initProblems } from './app/problems.js';
 import { initPicsMenu } from './app/pics-menu.js';
 import { initStartScreen } from './app/start-screen.js';
+import { openKeyGuide, welcomeOnce } from './app/key-guide.js';
 import { settings } from './reader/store/settings.js';
 import { speechSupported, loadVoices, onVoicesChanged, voicesFor } from './reader/speech/voices.js';
 
@@ -32,11 +34,13 @@ const $ = (id) => document.getElementById(id);
 // ---- what isn't working: the red sign in the top bar ----
 const problems = initProblems({ button: $('btnProblems') });
 const PROBLEM_TEXT = { drawer: 'probDrawer', picture: 'probPicture', ai: 'probAi' };
+// "How to connect a key": the same three steps as the welcome on the first visit (key-guide.js)
+const keyFix = { key: 'probFix', run: () => openKeyGuide() };
 const report = (p) => {
   if (p.clear) problems.clear(p.clear);
-  else problems.set(p.code, PROBLEM_TEXT[p.code], p.detail);
+  else problems.set(p.code, PROBLEM_TEXT[p.code], p.detail, p.kind === 'key' ? keyFix : null);
 };
-const checkAi = () => { if (settings.get('maxLevel') > 0 && !aiReady()) problems.set('noai', 'probNoAi'); else problems.clear('noai'); };
+const checkAi = () => { if (settings.get('maxLevel') > 0 && !aiReady()) problems.set('noai', 'probNoAi', '', keyFix); else problems.clear('noai'); };
 if (!speechSupported()) problems.set('speech', 'probSpeech');
 else {
   // No voice at all, or no Hebrew voice (most texts here are Hebrew): both go under the red sign.
@@ -59,7 +63,7 @@ let afterLoad = null; // "prepare all, then start": what to do once the text's s
 const pictures = initPictures({
   stage,
   els: { source: $('vSource'), levels: $('vLevels'), note: $('vNote'), progress: $('vProgress') },
-  openSettings: () => reading && reading.openSettings(),
+  connectKey: () => openKeyGuide(),
   onChange: () => { drawMarks(); if (menu) menu.refresh(); },
   onPrepare: () => prepare && prepare.start(),
   // Once a text is open, every missing picture is made in the background (Omer, Dec 12:
@@ -122,7 +126,7 @@ reading = initReading({
 
 initSplit({ split: $('split'), divider: $('divider') });
 initView({ group: $('viewSwitch') });
-startLevels = initStartLevels({ box: $('startLevels'), openSettings: () => reading.openSettings() });
+startLevels = initStartLevels({ box: $('startLevels'), connectKey: () => openKeyGuide() });
 initInstall();
 prepare = initPrepare({ pictures });
 marks = initSectionMarks({ host: document.querySelector('.prog'), fracOf: (ti) => reading.fracOf(ti) });
@@ -130,10 +134,13 @@ menu = initPicsMenu({
   button: $('btnPics'), badge: $('picsBadge'), hold: $('picsHold'), progress: $('vProgress'),
   parts: [$('vSource'), $('vLevels'), $('vProgress')],
   prepare: () => prepare.menuPart(),
-  openSettings: () => reading.openSettings(),
+  connectKey: () => openKeyGuide(),
   onLevel: () => prepare.auto(),
 });
 $('vProgress').querySelector('.v-prog-stop').addEventListener('click', () => prepare.stop());
+
+// The first visit without a key: a friendly welcome with the steps (not the try-out, which needs none).
+welcomeOnce({ skip: () => aiReady() });
 
 // For tests: a look at the moving parts.
 window.__app = { reading, stage, pictures, prepare, marks, problems, menu, start };
