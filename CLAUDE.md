@@ -62,7 +62,9 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   the pictures, then start", the second only when an AI makes the pictures),
   `diag.js` (a troubleshooting log: every step of making and drawing a picture, page errors, and
   `report()` = the copyable text) and `diag-sheet.js` (the "check pictures" window, opened from the
-  picture menu and the red warning sign: draws a test picture with no AI, tests the AI connection,
+  picture menu and the red warning sign: draws a test picture with no AI, draws the main view's
+  current picture in its own box (if it shows there and not in the main view, the trouble is the
+  main view's place, not the picture), tests the AI connection,
   and shows the report with a Copy button). Inside the Claude copy, if pictures still don't show,
   ask Omer to press Check pictures → Draw a test picture → Copy the report, and send it.
 - `manifest.webmanifest`, `icons/`, `sw.js` — the installable app. `sw.js` is network-first
@@ -82,7 +84,12 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   of its middle (the app's own windows don't count), screen-update count; it makes a see-through
   picture visible (`host.reveal()`), logs the result and keeps the last one as `lastCheck`, which
   the copyable report shows (Dec 12: in the Claude copy the check window drew but the main view
-  stayed blank; cause not confirmed from here);
+  stayed blank; cause not confirmed from here). A second check runs 6 s later. `look-check.js`
+  (`deepCheck`) is the closer look for the first pictures, any problem and the report: shapes and
+  their colours inside the picture, painted canvas pixels, everything painted over the middle (also
+  what taps pass through, which elementFromPoint misses) and any holder that hides or shifts it.
+  The in-page drawer starts only once `.pic-slot` has a size (`hasSize` in inpage.js), like the
+  check window's test drawer, not at 0x0 behind the start screen;
   `frame-doc.js` builds the frame page as one `srcdoc` (scripts, CSS, KaTeX fonts inlined),
   because inside claude.ai the sealed frame can't load its own files (white picture, Dec 11);
   if that fails it falls back to `frame/frame.html`.
@@ -107,7 +114,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
     can be shown that way), and at level 3+ for a `pair` (a graph or diagram beside a 3D model).
     Section k is the same part for the simple picture and the AI picture.
   - `scene-maker.js` asks the AI for one section's picture (an unreadable answer is asked for once
-    more, `onRetry`); `prompt.js` the instructions and the checks on the answer (`readJson` repairs
+    more, `onRetry`, worded differently: inside Claude an identical request came straight back as
+    the same broken answer, Dec 12); `prompt.js` the instructions and the checks on the answer (`readJson` repairs
     small JSON mistakes: a " inside a Hebrew short form, missing or extra commas, a cut-off end); `cache.js` saves every answer on the device (IndexedDB; gives up after 2.5 s, since storage can hang inside a framed page),
     so nothing is paid for twice.
   - `live/` one adapter per AI company, all with `fetch` only: `anthropic.js`, `openai.js`,

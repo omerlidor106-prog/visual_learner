@@ -139,8 +139,10 @@ test('a slightly broken AI answer is repaired, a wrong one still fails', () => {
 test('an unreadable answer is asked for once more', async () => {
   const good = JSON.stringify(SCENE);
   let calls = 0, retried = 0;
-  globalThis.fetch = async () => {
+  const bodies = [];
+  globalThis.fetch = async (url, init) => {
     calls++;
+    bodies.push(init && init.body);
     const text = calls === 1 ? '{"title": oops' + '}}}}' : good;
     return { ok: true, status: 200, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1, output_tokens: 1 } }) };
   };
@@ -148,5 +150,6 @@ test('an unreadable answer is asked for once more', async () => {
   const r = await makeScene({ section, request: { mode: 'upTo', level: 2 }, ai: { provider: 'anthropic', key: 'k', model: '' }, onRetry: () => retried++ });
   assert.equal(calls, 2);
   assert.equal(retried, 1);
+  assert.notEqual(bodies[0], bodies[1], 'the second request is worded differently');
   assert.ok(r.scene);
 });

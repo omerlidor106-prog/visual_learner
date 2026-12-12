@@ -99,13 +99,30 @@ export async function startInPage(frame, post) {
   const slot = document.createElement('div');
   slot.className = 'pic-slot';
   slot.id = 'picSlot';
-  const { box, host, send } = await drawerIn(slot, post);
-  box.id = 'framePage';
   frame.hidden = true;
   frame.after(slot);
+  // Start the drawer only once its place is on screen with a size, the way the test picture in
+  // the "check pictures" window starts (it drew inside Claude; the main picture, started at
+  // 0x0 behind the start screen, didn't - Dec 12).
+  await hasSize(slot);
+  const { box, host, send } = await drawerIn(slot, post);
+  box.id = 'framePage';
   const r = box.getBoundingClientRect();
   log('drawer', 'started in the page, picture box ' + Math.round(r.width) + 'x' + Math.round(r.height));
   // A picture that breaks later (while moving) still reports itself.
   addEventListener('error', (e) => { if (e.filename && e.filename.includes('/frame/')) host.fail(e.error || e.message); });
   return { send, host };
+}
+
+/** Resolves once `el` takes up room on the screen. */
+function hasSize(el) {
+  const ok = () => { const r = el.getBoundingClientRect(); return r.width >= 20 && r.height >= 20; };
+  if (ok()) return Promise.resolve();
+  log('drawer', 'waiting for the picture half to be on screen before starting');
+  return new Promise((resolve) => {
+    let ro = null, timer = 0;
+    const check = () => { if (!ok()) return; if (ro) ro.disconnect(); clearInterval(timer); resolve(); };
+    if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(check); ro.observe(el); }
+    timer = setInterval(check, 500); // a back-up, in case size changes aren't reported
+  });
 }
