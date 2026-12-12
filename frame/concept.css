@@ -148,6 +148,8 @@
 .vl-labelled.narrow .labels { grid-row: 2; height: auto; justify-content: flex-start; gap: 6px; }
 .vl-labelled.narrow .labels.a { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .vl-labelled.narrow .labels.b { display: none; }
+.vl-labelled.short .labels .nt { display: none; }
+.vl-labelled.short .labels { gap: 5px; }
 
 @media (prefers-reduced-motion: reduce) {
   .vl-node.now, .ev.now .vl-node { animation: none; }
