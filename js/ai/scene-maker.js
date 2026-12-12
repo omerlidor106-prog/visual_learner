@@ -1,19 +1,22 @@
-// Asks the chosen AI for one section's picture: first looks in the saved pictures, then
-// calls the AI company the person connected (with their own key or Claude account), reads
-// and checks the answer, and saves it. Simple levels use the company's cheaper model.
+// Asks Gemini for one section's picture: first looks in the saved pictures, then sends the
+// request through the rate limits (limits.js), reads and checks the answer, counts what it
+// cost when the key is paid (cost.js), and saves it. Simple levels use the cheaper model.
 
 import { providerById, AiError } from './live/providers.js';
 import { systemPrompt, userPrompt, parseScene, toScene } from './prompt.js';
 import { cleanPlan } from '../visual/plan.js';
 import { cacheKey, getCached, putCached } from './cache.js';
+import { limited } from './limits.js';
+import { addSpent, overLimit } from './cost.js';
 
 const MAX_TOKENS = { 1: 4000, 2: 5000, 3: 7000, 4: 9000 };
 
 /**
- * @param {{ section, request: { mode: 'upTo' | 'exactly', level }, ai: { provider, key, model }, signal, onRetry?: (why: string) => void }} o
+ * @param {{ section, request: { mode: 'upTo' | 'exactly', level }, ai: { provider, key, model, paid }, signal,
+ *           onRetry?: (why: string) => void, onSend?: () => void, onWait?: (secs: number) => void }} o
  * @returns {Promise<{ scene, usage, cached }>}
  */
-export async function makeScene({ section, request, ai, signal, onRetry }) {
+export async function makeScene({ section, request, ai, signal, onRetry, onSend, onWait }) {
   const keep = ai.provider !== 'tryout'; // the try-out's stand-in pictures are never kept
   const key = await cacheKey(request, section.text);
   const saved = keep && await getCached(key);
@@ -21,17 +24,22 @@ export async function makeScene({ section, request, ai, signal, onRetry }) {
 
   const p = providerById(ai.provider);
   if (!p) throw new AiError('key', 'no AI chosen');
-  const simple = request.level <= 2;
   const model = modelFor(ai, request.level);
   // The second request is worded differently on purpose: an identical request can come back
-  // as the very same answer straight away (seen in the Claude copy, Dec 12: the "asking once
-  // more" and the failure were logged at the same moment).
-  const ask = (again) => p.complete({
-    key: ai.key, model, signal,
-    system: systemPrompt(), user: userPrompt(section, request) + (again ? '\n\nYour previous answer could not be read as JSON (' + again + '). Answer again with one complete, valid JSON object only: escape every " inside a text as \\", no comments, and keep it short enough to finish.' : ''),
-    maxTokens: MAX_TOKENS[request.level] || 8000,
-    effort: 'low', tier: simple ? 'quick' : 'default',
-  });
+  // as the very same answer straight away.
+  const ask = async (again) => {
+    if (ai.paid && overLimit()) throw new AiError('limit', 'spending limit reached');
+    const r = await limited({
+      ai, model, signal, onSend, onWait,
+      send: () => p.complete({
+        key: ai.key, model, signal,
+        system: systemPrompt(), user: userPrompt(section, request) + (again ? '\n\nYour previous answer could not be read as JSON (' + again + '). Answer again with one complete, valid JSON object only: escape every " inside a text as \\", no comments, and keep it short enough to finish.' : ''),
+        maxTokens: MAX_TOKENS[request.level] || 8000,
+      }),
+    });
+    if (ai.paid) addSpent(model, r.usage);
+    return r;
+  };
   let r = await ask();
   let o;
   // An answer that can't be read even with small repairs is asked for once more.
@@ -47,7 +55,7 @@ export async function makeScene({ section, request, ai, signal, onRetry }) {
 }
 
 /** The model a picture of this level is made with: the one the person chose, else the
- * company's cheaper model for levels 1–2 and its main one for 3–4. */
+ * cheaper model for levels 1–2 and the main one for 3–4. */
 export function modelFor(ai, level) {
   const p = providerById(ai.provider);
   if (!p) return '';
@@ -63,6 +71,7 @@ export async function savedScene(section, request) {
 export async function testConnection(ai) {
   const p = providerById(ai.provider);
   if (!p) throw new AiError('key', 'no AI chosen');
-  const r = await p.complete({ key: ai.key, model: ai.model || p.cheapModel || p.defaultModel, system: 'Answer with JSON only.', user: 'Reply {"ok":true}', maxTokens: 300, effort: 'low', tier: 'quick' });
+  const model = ai.model || p.cheapModel || p.defaultModel;
+  const r = await limited({ ai, model, send: () => p.complete({ key: ai.key, model, system: 'Answer with JSON only.', user: 'Reply {"ok":true}', maxTokens: 300 }) });
   return r.usage;
 }

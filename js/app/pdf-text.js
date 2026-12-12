@@ -4,8 +4,7 @@
 // items and new pages start their own. Pictures and scanned pages have no text and are
 // skipped (a scanned PDF gives back nothing).
 
-// The Claude copy (claude.ai) doesn't carry vendor/pdfjs; it loads the very same version
-// from the public npm mirror instead, the one outside place a claude.ai page may load from.
+// If the app's own copy can't load, the very same version comes from the public npm mirror.
 const HERE = '../../vendor/pdfjs/';
 const MIRROR = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/';
 const MAX_PAGES = 300;

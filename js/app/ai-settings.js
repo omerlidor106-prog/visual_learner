@@ -1,34 +1,22 @@
-// The settings rows for the AI that makes pictures: which way to connect (the person's
-// own Claude account inside a Claude page, or their own key for Claude, ChatGPT or
-// Gemini elsewhere), the key and model, a connection test, the highest level to make
-// without asking (0 = simple pictures only), how much was used so far, and deleting the saved pictures.
-// Keys stay in this device's storage and go only to the company chosen.
+// The settings rows for the AI that makes pictures (Google Gemini, with the person's own key):
+// the key with a link to get a free one, the model, a switch "my key is paid" with the
+// month's spending limit and how much was spent so far, a connection test, the highest
+// level to make by itself (0 = simple pictures only), and deleting the saved pictures.
+// The key stays in this device's storage and goes only to Google.
 
 import { el } from '../reader/ui/sheet.js';
 import { settings } from '../reader/store/settings.js';
 import { t } from '../reader/i18n/i18n.js';
-import { offered, providerById, resolveProvider, testConnection, clearCache } from '../ai/generator.js';
+import { providerById, resolveProvider, testConnection, clearCache, spentThisMonth } from '../ai/generator.js';
 import { LEVEL_NAMES } from './strings.js';
 import { errorText } from './pictures.js';
 
-const label = (id) => t('prov_' + id.replace(/-/g, '_'));
-
 /** @param {() => void} redraw  draws the settings panel again (after a choice changes what is shown) */
 export function aiSettingsRows(redraw) {
-  const chosen = resolveProvider(settings.get('aiProvider'));
-  const choice = (value, text) => el('label', { class: 'choice' },
-    el('input', { type: 'radio', name: 'aiProvider', value, checked: chosen === value,
-      onchange: () => { settings.set('aiProvider', value); redraw(); } }),
-    el('span', { text }));
-
-  const rows = [
-    el('fieldset', { class: 'field' }, el('legend', { class: 'label', text: t('setAi') }),
-      el('div', { class: 'choices' }, choice('none', t('aiNone')), ...offered().map((p) => choice(p.id, label(p.id))))),
-  ];
-
-  const p = providerById(chosen);
-  if (p && p.needsKey) rows.push(...keyRows(p));
-  else if (p) rows.push(el('p', { class: 'ai-note', text: t('aiAccountNote') }), testRow(p));
+  const p = providerById(resolveProvider(settings.get('aiProvider')));
+  const rows = [el('h3', { class: 'label', text: t('setAi') })];
+  if (p.id === 'tryout') rows.push(el('p', { class: 'ai-note', text: t('aiTryoutNote') }), testRow(p));
+  else rows.push(...keyRows(p), ...paidRows(redraw));
 
   const lv = settings.get('maxLevel');
   rows.push(el('fieldset', { class: 'field' }, el('legend', { class: 'label', text: t('setMaxLevel') }),
@@ -57,10 +45,29 @@ function keyRows(p) {
   return [
     el('div', { class: 'field' }, el('span', { class: 'label', text: t('aiKey') }), key,
       el('a', { class: 'key-link', href: p.keyPage, target: '_blank', rel: 'noopener noreferrer', text: t('aiGetKey') })),
-    el('div', { class: 'field' }, el('span', { class: 'label', text: t('aiModel') }), model, el('p', { class: 'ai-note', text: t('aiModelHint') })),
     el('p', { class: 'ai-note', text: t('aiKeyNote') }),
     testRow(p),
+    el('div', { class: 'field' }, el('span', { class: 'label', text: t('aiModel') }), model, el('p', { class: 'ai-note', text: t('aiModelHint') })),
   ];
+}
+
+/** "My key is paid" and, when it is, the month's spending limit and what was spent so far. */
+function paidRows(redraw) {
+  const paid = !!settings.get('aiPaid');
+  const rows = [el('label', { class: 'choice ai-paid' },
+    el('input', { type: 'checkbox', role: 'switch', checked: paid, onchange: (e) => { settings.set('aiPaid', e.target.checked); redraw(); } }),
+    el('span', { text: t('aiPaid') }))];
+  if (!paid) {
+    rows.push(el('p', { class: 'ai-note', text: t('aiFreeNote') }));
+    return rows;
+  }
+  const limit = el('input', { class: 'text ai-limit', type: 'number', min: '0', step: '0.5', inputmode: 'decimal', dir: 'ltr',
+    value: String(settings.get('aiLimit')), 'aria-label': t('aiLimit'),
+    onchange: (e) => { const v = parseFloat(e.target.value); settings.set('aiLimit', Number.isFinite(v) && v >= 0 ? v : 0); redraw(); } });
+  rows.push(el('div', { class: 'field' }, el('span', { class: 'label', text: t('aiLimit') }), limit,
+    el('p', { class: 'ai-note', text: t('aiSpentMonth', '$' + spentThisMonth().toFixed(2)) }),
+    el('p', { class: 'ai-note', text: t('aiLimitNote') })));
+  return rows;
 }
 
 function testRow(p) {
@@ -71,10 +78,10 @@ function testRow(p) {
     try {
       const keys = settings.get('aiKeys') || {};
       const models = settings.get('aiModels') || {};
-      await testConnection({ provider: p.id, key: keys[p.id], model: models[p.id] });
+      await testConnection({ provider: p.id, key: keys[p.id], model: models[p.id], paid: !!settings.get('aiPaid') });
       out.textContent = t('aiTestOk');
     } catch (e) {
-      out.textContent = errorText(e, p.id);
+      out.textContent = errorText(e);
     }
     btn.disabled = false;
   } });

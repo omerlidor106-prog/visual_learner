@@ -8,6 +8,7 @@ const { initPrepare, moneyText } = await import('../js/app/prepare.js');
 
 function fakePictures({ count = 5, here = 2, ready = [], fail = [] } = {}) {
   const ai = new Set(ready);
+  const bad = new Set();
   const made = [];
   const batches = [];
   const notes = [];
@@ -21,8 +22,9 @@ function fakePictures({ count = 5, here = 2, ready = [], fail = [] } = {}) {
     here,
     has: (k) => ai.has(k),
     busy: () => false,
-    aiConfig: () => ({ provider: 'anthropic', key: 'x' }),
-    async make(k) { made.push(k); await new Promise((r) => setTimeout(r, 1)); if (!fail.includes(k)) ai.add(k); },
+    aiConfig: () => ({ provider: 'gemini', key: 'x', paid: true }),
+    failed: (k) => bad.has(k),
+    async make(k) { made.push(k); await new Promise((r) => setTimeout(r, 5)); if (!fail.includes(k)) ai.add(k); else bad.add(k); },
     preparing(on) { preparing = on; },
   };
   return { api, making: { batch: (b) => batches.push(b) }, note: (x) => notes.push(x), made, batches, notes, get preparing() { return preparing; } };

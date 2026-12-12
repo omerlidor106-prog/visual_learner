@@ -2,16 +2,15 @@
 // read-aloud voice, pictures that can't be drawn, the AI refusing or failing). A tap opens
 // a list that says, in plain words, what is wrong and what can be done. Other parts report
 // with set(code, text) and take it back with clear(code); nothing here decides on its own.
-// Under the list: a button to the "check pictures" window (js/app/diag-sheet.js).
 
 import { el, openSheet } from '../reader/ui/sheet.js';
 import { t } from '../reader/i18n/i18n.js';
 
 /**
- * @param {{ button: HTMLButtonElement, onCheck?: () => void }} o
+ * @param {{ button: HTMLButtonElement }} o
  * @returns {{ set(code: string, key: string, detail?: string): void, clear(code: string): void, list(): object[] }}
  */
-export function initProblems({ button, onCheck }) {
+export function initProblems({ button }) {
   const items = new Map(); // code → { key (its text in strings.js), detail }
   let open = null; // redraws the list while it is showing
 
@@ -34,8 +33,7 @@ export function initProblems({ button, onCheck }) {
     };
     fill();
     open = fill;
-    if (!onCheck) return box;
-    return el('div', {}, box, el('button', { class: 'btn', text: t('diagOpen'), onclick: onCheck }));
+    return box;
   }
 
   button.addEventListener('click', () => openSheet(t('problemsTitle'), body(), () => { open = null; }));

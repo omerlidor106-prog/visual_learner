@@ -2,14 +2,15 @@
 // with a stand-in page, forwards and backwards, to catch script errors. It checks that the
 // pictures run, not how they look (that needs a real browser: tests/browser-flow.cjs).
 // The last tests follow an AI picture the whole way: the AI's answer (through the
-// Claude-account adapter with a stand-in Claude) → reading and checking it → the picture
-// drawer (frame/host.js, the same code the frame and the Claude copy use) → "shown".
+// Gemini adapter with a stand-in Gemini) → reading and checking it → the picture
+// drawer (frame/host.js, the code the frame runs) → "shown".
 import { test } from 'node:test';
 import fs from 'fs'; import vm from 'vm';
 import { cleanPlan, visualAt } from '../js/visual/plan.js';
 import { makeScene } from '../js/ai/scene-maker.js';
 import { tryoutAnswer } from '../js/ai/live/tryout.js';
 import { AiError } from '../js/ai/live/providers.js';
+import { resetLimits } from '../js/ai/limits.js';
 const anyCtx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {})), set: (t, k, v) => { t[k] = v; return true; } });
 let nodes = 0;
 function mk(tag) {
@@ -114,16 +115,17 @@ function drawer() {
   const host = VL.host(root, (m) => posts.push(m));
   return { posts, root, host };
 }
-// The adapter keeps the page's Claude once it has it, so the stand-in reads `answer` each time.
+// A stand-in for Gemini: every request gets `answer` back, the way Gemini sends it.
 let answer = '';
-globalThis.window = { claude: { use: async () => async () => ({ text: answer, truncated: false }) } };
-const fakeClaude = (text) => { answer = text; };
+globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: answer }] } }] }) });
+const fakeGemini = (text) => { answer = text; resetLimits(); };
+const GEMINI = { provider: 'gemini', key: 'k', model: '' };
 
 test('an AI picture at every level goes from the answer to the drawn picture', async () => {
   for (const level of [1, 2, 3, 4]) {
-    fakeClaude('Sure, here it is:\n```json\n' + tryoutAnswer(level, 'Plates') + '\n```');
+    fakeGemini('Sure, here it is:\n```json\n' + tryoutAnswer(level, 'Plates') + '\n```');
     const section = { k: level, at: 0, title: 'Plates', text: 'Two metal plates hold charge. ' + Math.random() };
-    const { scene } = await makeScene({ section, request: { mode: 'upTo', level }, ai: { provider: 'claude-account' } });
+    const { scene } = await makeScene({ section, request: { mode: 'upTo', level }, ai: GEMINI });
     const { posts, host } = drawer();
     host.receive({ type: 'theme', theme: 'dark' });
     host.receive({ type: 'show', scene: scene.id, key: 'k' + level, level: scene.level, visual: visualAt(scene, -1) });
@@ -137,10 +139,10 @@ test('an AI picture at every level goes from the answer to the drawn picture', a
 });
 
 test('a broken AI answer or picture is reported, never a silent blank', async () => {
-  fakeClaude('I cannot draw that.');
+  fakeGemini('I cannot draw that.');
   const section = { k: 9, at: 0, title: 'x', text: 'Nothing. ' + Math.random() };
   let err = null;
-  try { await makeScene({ section, request: { mode: 'upTo', level: 2 }, ai: { provider: 'claude-account' } }); } catch (e) { err = e; }
+  try { await makeScene({ section, request: { mode: 'upTo', level: 2 }, ai: GEMINI }); } catch (e) { err = e; }
   if (!(err instanceof AiError) || err.kind !== 'bad') throw new Error('expected a "bad answer" error, got ' + err);
   const { posts, host } = drawer();
   host.receive({ type: 'show', scene: 's', key: 'a', level: 2, visual: { kind: 'video' } });

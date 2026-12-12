@@ -17,8 +17,11 @@ export const DEFAULTS = {
   dockPinned: false,
   // visual app only:
   split: 0.5, // the text's share of the screen
-  aiProvider: 'auto', // 'auto' (own Claude account inside a Claude page, else none) | 'none' | 'claude-account' | 'anthropic' | 'openai' | 'gemini'
-  aiKeys: {}, // { provider: the person's own key }, kept on this device only
+  aiProvider: 'auto', // 'auto' = Gemini (the try-out stand-in with ?tryout=1) | 'gemini' | 'tryout'
+  aiKeys: {}, // { gemini: the person's own key }, kept on this device only
+  aiPaid: false, // the person's Gemini key is on a paid plan (Google AI Studio billing)
+  aiLimit: 2, // with a paid key: the most to spend per calendar month, in US dollars
+  aiSpent: { month: '', dollars: 0 }, // about how much was spent this month (paid key only)
   aiModels: {}, // { provider: model name } (empty = the provider's suggested model)
   maxLevel: 3, // the highest picture level made without asking (0 simple only, no AI … 4 interactive)
   aiTimes: {}, // { level: seconds a picture took, on average }, for the time-left estimate

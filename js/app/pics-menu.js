@@ -1,8 +1,8 @@
 // The picture menu, a button in the top bar: everything about the pictures that used to sit
 // above the picture (so the picture half shows only the picture's name and the picture).
 // It shows where the current picture came from and its level with the Upgrade button, how
-// much to put into the pictures, "prepare all pictures ahead" with its time and cost, and
-// the progress while pictures are made. While pictures are being made, the button shows a
+// much to put into the pictures, the progress (with Stop) while pictures are made in the
+// background, and, after a Stop, an offer to make the rest with its time (and cost). While pictures are being made, the button shows a
 // small percentage so the person sees it without opening the menu.
 
 import { el, openSheet } from '../reader/ui/sheet.js';
@@ -19,9 +19,8 @@ import { levelChoices } from './start-levels.js';
  * @param {() => HTMLElement[]} o.prepare  "prepare all ahead" lines, or none
  * @param {() => void} o.openSettings
  * @param {() => void} [o.onLevel]       the amount to put into pictures changed
- * @param {() => void} [o.onCheck]       opens the "check pictures" window
  */
-export function initPicsMenu({ button, badge, hold, parts, progress, prepare, openSettings, onLevel, onCheck }) {
+export function initPicsMenu({ button, badge, hold, parts, progress, prepare, openSettings, onLevel }) {
   let redraw = null;
 
   function open() {
@@ -31,8 +30,7 @@ export function initPicsMenu({ button, badge, hold, parts, progress, prepare, op
       extra.textContent = '';
       extra.append(el('h3', { text: t('startLevelsTitle') }),
         ...levelChoices({ openSettings, name: 'menuLevel', onPick: () => { if (onLevel) onLevel(); setTimeout(fill, 0); } }).filter(Boolean),
-        ...prepare(),
-        onCheck ? el('button', { class: 'btn small-btn diag-link', text: t('diagOpen'), onclick: onCheck }) : null);
+        ...prepare());
     };
     box.append(...parts, extra);
     fill();

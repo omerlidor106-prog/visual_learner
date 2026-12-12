@@ -1,5 +1,8 @@
-// Adapter for Google Gemini with the person's own API key, straight from the browser.
-// generateContent, plain fetch, answer asked for as JSON.
+// Adapter for Google Gemini with the person's own API key (free or paid, from Google AI
+// Studio), straight from the browser: generateContent, plain fetch, answer asked for as JSON.
+// Gemini 3 models "think" before answering; a picture needs little of that, so thinking is
+// set to low, which makes answers much faster. If a model doesn't take that setting, the
+// request is sent once more without it.
 
 import { AiError, postJSON } from './http.js';
 
@@ -14,13 +17,21 @@ export const gemini = {
   async complete({ key, model, system, user, maxTokens = 8000, signal }) {
     if (!key) throw new AiError('key', 'no key');
     if (!/^[\w.-]+$/.test(model)) throw new AiError('bad', 'model name');
-    const body = {
+    const body = (think) => ({
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: user }] }],
-      generationConfig: { maxOutputTokens: maxTokens, responseMimeType: 'application/json' },
-    };
+      generationConfig: { maxOutputTokens: maxTokens, responseMimeType: 'application/json',
+        ...(think ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) },
+    });
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-    const r = await postJSON(url, { 'x-goog-api-key': key }, body, signal);
+    const think = /^gemini-3/.test(model);
+    let r;
+    try {
+      r = await postJSON(url, { 'x-goog-api-key': key }, body(think), signal);
+    } catch (e) {
+      if (!(think && e && e.kind === 'bad' && /think/i.test(e.message))) throw e;
+      r = await postJSON(url, { 'x-goog-api-key': key }, body(false), signal);
+    }
     if (r.promptFeedback && r.promptFeedback.blockReason) throw new AiError('refused', r.promptFeedback.blockReason);
     const cand = (r.candidates || [])[0];
     if (!cand) throw new AiError('bad', 'no answer');
