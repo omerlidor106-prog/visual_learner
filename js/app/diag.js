@@ -76,6 +76,7 @@ export function report(more) {
     facts.drawn = root ? root.childElementCount + ' element(s), ' + (root.querySelector('svg, canvas') ? 'has drawing' : 'no drawing') : 'no root';
   }
   if (window.__lastPictureCheck) facts.lastCheck = window.__lastPictureCheck();
+  if (page && page.shadowRoot && window.__deepCheck) facts.closerLookNow = '\n  ' + window.__deepCheck(page).join('\n  ');
   try { Object.assign(facts, more ? more() : {}); } catch (e) { facts.more = 'failed: ' + e.message; }
   const head = Object.entries(facts).map(([k, v]) => k + ': ' + v).join('\n');
   return 'Visual Learner check\n' + head + '\n---\n' + (lines.join('\n') || '(nothing logged yet)');

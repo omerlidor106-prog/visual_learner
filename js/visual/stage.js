@@ -14,6 +14,7 @@ import { t } from '../reader/i18n/i18n.js';
 import { frameDoc } from './frame-doc.js';
 import { startInPage } from './inpage.js';
 import { log } from '../app/diag.js';
+import { deepCheck } from './look-check.js';
 
 const DRAW_WAIT = 8000; // a picture sent but not drawn in this long counts as a failure
 const FRAME_WAIT = 5000; // how long the frame may take to say "ready" before drawing in the page instead
@@ -100,7 +101,7 @@ export class Stage {
   _watch(key) {
     clearTimeout(this.watch);
     this.watch = setTimeout(() => {
-      if (key !== this.shownKey || this.answered === key) return;
+      if (key !== this.shownKey || this.answered === key || document.body.dataset.view === 'text') return;
       const why = this.ready ? 'the drawer did not answer' : 'the drawer never started (' + this.mode + ')';
       log('stage', 'no picture after ' + DRAW_WAIT / 1000 + ' s: ' + why);
       this.onProblem({ code: 'drawer', detail: why });
@@ -154,7 +155,12 @@ export class Stage {
       this.onProblem({ clear: 'picture' });
       this.onProblem({ clear: 'drawer' });
       this._checkSize();
-      if (this.mode === 'page') { clearTimeout(this.probeTimer); const k = msg.key; this.probeTimer = setTimeout(() => this._probe(k), 1200); }
+      if (this.mode === 'page') {
+        clearTimeout(this.probeTimer); clearTimeout(this.probeTimer2);
+        const k = msg.key;
+        this.probeTimer = setTimeout(() => this._probe(k), 1200);
+        this.probeTimer2 = setTimeout(() => this._probe(k, true), 6000); // still there a while later?
+      }
     }
   }
 
@@ -163,7 +169,7 @@ export class Stage {
    * how see-through it is and what lies on top of its middle, and fixes what it can. This is
    * how a picture that is "drawn" but not seen (the Claude copy, Dec 12) gets explained.
    */
-  _probe(key) {
+  _probe(key, later) {
     if (key !== this.shownKey || !this.host || !this.host.inspect || document.body.dataset.view === 'text') return;
     let info;
     try { info = this.host.inspect(); } catch (e) { log('check', 'could not look at the picture: ' + e.message); return; }
@@ -186,9 +192,12 @@ export class Stage {
     if (top !== 'the picture' && !ours) bad.push('covered by ' + top);
     const line = 'picture ' + sz(info.picture) + ', ' + (info.drawingTag || '') + ' ' + sz(info.drawing) + ', opacity ' + info.opacity +
       ', on top: ' + top + (ours ? ' (an app window)' : '') + ', screen updates ' + info.frames + ', page ' + document.visibilityState;
-    this.lastCheck = line + (bad.length ? ' | PROBLEM: ' + bad.join('; ') : ' | ok');
+    const before = this.lastCheck;
+    this.lastCheck = (later ? '(6 s later) ' : '') + line + (bad.length ? ' | PROBLEM: ' + bad.join('; ') : ' | ok');
     this.checks = (this.checks || 0) + 1;
-    if (bad.length || this.checks <= 3) log('check', this.lastCheck);
+    if (bad.length || this.checks <= 3 || (later && before && before.replace(/^\(6 s later\) /, '').split(', screen')[0] !== line.split(', screen')[0])) log('check', this.lastCheck);
+    // The first pictures, and any problem: a closer look at what is inside and over the picture.
+    if (box && (bad.length || this.checks <= 2)) { this.deep = deepCheck(box); for (const l of this.deep) log('check', l); }
     if (bad.length) {
       if (bad.some((b) => b.startsWith('see-through'))) { this.host.reveal(); log('check', 'made the picture fully visible'); }
       this.onProblem({ code: 'drawer', detail: 'picture not seen: ' + bad.join('; ') });

@@ -23,9 +23,12 @@ export async function makeScene({ section, request, ai, signal, onRetry }) {
   if (!p) throw new AiError('key', 'no AI chosen');
   const simple = request.level <= 2;
   const model = modelFor(ai, request.level);
-  const ask = () => p.complete({
+  // The second request is worded differently on purpose: an identical request can come back
+  // as the very same answer straight away (seen in the Claude copy, Dec 12: the "asking once
+  // more" and the failure were logged at the same moment).
+  const ask = (again) => p.complete({
     key: ai.key, model, signal,
-    system: systemPrompt(), user: userPrompt(section, request),
+    system: systemPrompt(), user: userPrompt(section, request) + (again ? '\n\nYour previous answer could not be read as JSON (' + again + '). Answer again with one complete, valid JSON object only: escape every " inside a text as \\", no comments, and keep it short enough to finish.' : ''),
     maxTokens: MAX_TOKENS[request.level] || 8000,
     effort: 'low', tier: simple ? 'quick' : 'default',
   });
@@ -34,7 +37,7 @@ export async function makeScene({ section, request, ai, signal, onRetry }) {
   // An answer that can't be read even with small repairs is asked for once more.
   try { o = parseScene(r.text); } catch (e) {
     if (onRetry) onRetry(e.message);
-    r = await ask();
+    r = await ask(String(e.message).slice(0, 120));
     try { o = parseScene(r.text); } catch (e2) { throw new AiError('bad', e2.message); }
   }
   const scene = cleanPlan({ scenes: [toScene(o, section, request.level)] }).scenes[0];

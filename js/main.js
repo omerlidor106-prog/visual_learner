@@ -29,6 +29,8 @@ import { log } from './app/diag.js';
 import { inClaudePage } from './ai/live/claude-account.js';
 import { settings } from './reader/store/settings.js';
 import { speechSupported, loadVoices, onVoicesChanged, voicesFor } from './reader/speech/voices.js';
+import { deepCheck } from './visual/look-check.js';
+import { visualAt } from './visual/plan.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -140,6 +142,7 @@ menu = initPicsMenu({
 });
 diag = initDiagSheet({
   aiConfig: () => pictures.api.aiConfig(),
+  current: () => (stage.current ? { visual: visualAt(stage.current.scene, stage.current.step), level: stage.current.scene.level || 0 } : null),
   onAiOk: () => { if (pictures.api.aiConfig() && pictures.api.aiConfig().provider === 'claude-account') pictures.api.claudeAllowed(); },
   facts: () => ({
     drawing: stage.mode + (stage.ready ? ', ready' : ', not ready') + ', ' + stage.drawn + ' picture(s) drawn',
@@ -154,4 +157,5 @@ $('vProgress').querySelector('.v-prog-stop').addEventListener('click', () => pre
 
 // For tests and troubleshooting: a look at the moving parts.
 window.__lastPictureCheck = () => stage.lastCheck || 'none yet';
+window.__deepCheck = deepCheck;
 window.__app = { reading, stage, pictures, prepare, marks, problems, menu, start, diag };

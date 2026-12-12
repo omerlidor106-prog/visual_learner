@@ -16,18 +16,31 @@ import { testConnection } from '../ai/generator.js';
  * @param {() => object} o.facts         extra lines for the report (mode, level, problems...)
  * @param {() => object|null} o.aiConfig the connected AI, or null
  * @param {() => void} [o.onAiOk]        the AI answered (e.g. Claude allowed)
+ * @param {() => ({ visual: object, level: number }|null)} [o.current]  the picture the main view shows now
  */
-export function initDiagSheet({ facts, aiConfig, onAiOk }) {
+export function initDiagSheet({ facts, aiConfig, onAiOk, current }) {
   function testPictures(box, status) {
+    log('test', 'test picture: starting a drawer in the window');
+    drawHere(box, status, [1, 3].map((lv) => ({ lv, visual: JSON.parse(tryoutAnswer(lv, t('diagTestTitle'))).visual })));
+  }
+
+  // The very picture the main view should be showing, drawn here: if it shows here and not
+  // there, the picture is fine and the trouble is in the main view's place on the screen.
+  function testCurrent(box, status) {
+    const c = current && current();
+    if (!c || !c.visual) { status.textContent = t('diagNoCurrent'); log('test', 'no picture in the main view to copy'); return; }
+    log('test', 'drawing the main view\'s picture (' + c.visual.kind + ', level ' + c.level + ') in the window');
+    drawHere(box, status, [{ lv: c.level, visual: c.visual }], t('diagCurrentOk'));
+  }
+
+  function drawHere(box, status, pics, okText) {
     box.textContent = '';
     status.textContent = t('diagTesting');
-    log('test', 'test picture: starting a drawer in the window');
-    const pics = [1, 3].map((lv) => ({ lv, visual: JSON.parse(tryoutAnswer(lv, t('diagTestTitle'))).visual }));
     let i = 0;
     let timer = null;
     let send = null;
     const next = () => {
-      if (i >= pics.length) { status.textContent = t('diagTestOk'); log('test', 'both test pictures drawn'); return; }
+      if (i >= pics.length) { status.textContent = okText || t('diagTestOk'); log('test', 'all ' + pics.length + ' picture(s) drawn in the window'); return; }
       const p = pics[i];
       const key = 'test#' + i;
       log('test', 'sending test picture ' + (i + 1) + ' (' + p.visual.kind + ')');
@@ -90,6 +103,7 @@ export function initDiagSheet({ facts, aiConfig, onAiOk }) {
     const body = el('div', { class: 'diag-sheet' },
       el('p', { text: t('diagIntro') }),
       el('button', { class: 'btn primary', text: t('diagTestBtn'), onclick: () => testPictures(box, picStatus) }),
+      el('button', { class: 'btn', text: t('diagCurrentBtn'), onclick: () => testCurrent(box, picStatus) }),
       picStatus, box,
       el('button', { class: 'btn', text: t('diagAiBtn'), onclick: () => testAi(aiStatus) }),
       aiStatus,
