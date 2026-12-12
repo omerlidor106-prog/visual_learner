@@ -51,6 +51,7 @@ export function buildReport(app) {
     look: { theme: all.theme, interfaceLanguage: uiLang(), pageDirection: document.documentElement.dir, view: document.body.dataset.view },
     settings: safe,
     redSign: problems.list().map(({ code, key, detail }) => ({ code, text: t(key), detail })),
+    picturesThatCouldNotBeDrawn: (s.broken || []).map((b) => ({ part: b.part, message: b.message, picture: b.scene })),
     text: { parts: sections.length, partBeingRead: pictures.api ? pictures.api.here : null, framePictures: stage.drawn },
     parts,
     otherRequests: log.filter((e) => !parts.some((p) => p.requests.includes(e))).slice(-15),

@@ -332,5 +332,7 @@ export function initReading(hooks = {}) {
   if (shared) handleContent(shared);
   else drawRecent();
 
-  return { player, follower, state, handleContent, chooseFile, startFrom, openSettings: openSettingsPanel, fracOf: (ti) => progress.fracOf(ti) };
+  return { player, follower, state, handleContent, chooseFile, startFrom, openSettings: openSettingsPanel, fracOf: (ti) => progress.fracOf(ti),
+    /** About how many seconds of reading are left at the current speed. */
+    secsLeft: () => { const { duration, position } = progress.timing(player.pos); return Math.max(0, (duration - position) / (player.rate || 1)); } };
 }

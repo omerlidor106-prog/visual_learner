@@ -12,8 +12,9 @@
 //   → stage.js shows it in the sealed-off picture frame
 
 import './app/strings.js'; // adds the visual app's texts to the reader's
-import './app/strings-report.js'; // the texts of "save a report to send"
+import './app/strings-extra.js'; // texts of the report, the simple-picture fallback and the smart start
 import { reportButton } from './app/report.js';
+import { initWorking } from './app/working.js';
 import { initReading } from './app/reading.js';
 import { Stage } from './visual/stage.js';
 import { initPictures } from './app/pictures.js';
@@ -30,6 +31,9 @@ import { initPicsMenu } from './app/pics-menu.js';
 import { initStartScreen } from './app/start-screen.js';
 import { openKeyGuide, welcomeOnce } from './app/key-guide.js';
 import { settings } from './reader/store/settings.js';
+import { t } from './reader/i18n/i18n.js';
+import { toast } from './reader/ui/dialog.js';
+import { batchLeft } from './app/making.js';
 import { speechSupported, loadVoices, onVoicesChanged, voicesFor } from './reader/speech/voices.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,7 +60,8 @@ else {
 }
 checkAi();
 
-const stage = new Stage({ frame: $('frame'), title: $('vTitle'), note: $('vNote'), theme: () => settings.get('theme'), onProblem: report });
+const stage = new Stage({ frame: $('frame'), title: $('vTitle'), note: $('vNote'), theme: () => settings.get('theme'), onProblem: report,
+  onFailed: (scene, message) => pictures.dropAi(scene, message) });
 let reading = null;
 let prepare = null;
 let marks = null;
@@ -85,6 +90,17 @@ function drawMarks() {
     active: !!settings.get('maxLevel') && !!a.aiConfig() });
 }
 
+// "Enough ahead": the rest of the pictures will be made before the reading reaches them,
+// with a spare of a fifth of the reading time plus half a minute.
+const SPARE_SHARE = 0.2;
+const SPARE_SECS = 30;
+function enoughAhead({ total, done, level, atOnce, gap }) {
+  if (done >= total) return true;
+  const build = batchLeft(total - done, level, atOnce, 0, gap);
+  return build <= reading.secsLeft() * (1 - SPARE_SHARE) - SPARE_SECS;
+}
+function smartReady() { pictures.note(t('smartReady')); toast(t('smartReady'), 6000); }
+
 const AI_KEYS = ['aiProvider', 'aiKeys', 'aiModels', 'maxLevel', 'aiPaid', 'aiLimit'];
 let startLevels = null;
 const play = () => { const p = reading.player; if (p.ready && !p.playing) p.play(); };
@@ -98,8 +114,26 @@ const prepScreen = initPrepScreen({
 const canPrepare = () => settings.get('maxLevel') > 0 && aiReady();
 const start = initStartScreen({
   box: $('pasteBox'), zone: $('pasteZone'), peek: $('pastePeek'), goRow: $('goRow'),
-  btnNow: $('btnGo'), btnPrep: $('btnPrepGo'), canPrepare,
+  btnNow: $('btnGo'), btnPrep: $('btnPrepGo'), btnSmart: $('btnSmartGo'), canPrepare,
   onNow: (c) => reading.handleContent(c),
+  // The default (Omer, Dec 12): build first, and as soon as the rest can be made before the
+  // reading gets there, show the reading, paused, waiting for ▶.
+  onSmart: (c) => {
+    prepScreen.open('smart');
+    afterLoad = async () => {
+      let open = true;
+      const check = (s) => {
+        if (!open) return;
+        if (enoughAhead(s)) { open = false; prepScreen.close(); smartReady(); } else prepScreen.step(s);
+      };
+      const r = await prepare.start({ onStep: check });
+      if (!open) return;
+      open = false;
+      if (r.stopped || r.failed) prepScreen.done(r); // the screen says why and offers Start
+      else { prepScreen.close(); smartReady(); }
+    };
+    reading.handleContent(c, { hold: true });
+  },
   onPrep: (c) => {
     // a waiting screen covers the reading; the reading starts only when he presses Start (Omer, Dec 12)
     prepScreen.open();
@@ -143,6 +177,7 @@ menu = initPicsMenu({
   footer: () => reportButton(reportParts),
 });
 problems.setFooter(() => reportButton(reportParts));
+initWorking({ line: $('vWorking'), progress: $('vProgress') });
 $('vProgress').querySelector('.v-prog-stop').addEventListener('click', () => prepare.stop());
 
 // The first visit without a key: a friendly welcome with the steps (not the try-out, which needs none).
