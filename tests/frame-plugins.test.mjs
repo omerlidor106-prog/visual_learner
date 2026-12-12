@@ -148,3 +148,25 @@ test('a broken AI answer or picture is reported, never a silent blank', async ()
   host.receive({ type: 'show', scene: 's', key: 'b', level: 2, visual: { kind: 'diagram', items: 'not a list' } });
   if (!posts.some((m) => m.key === 'b')) throw new Error('every picture must report back');
 });
+
+test('light/dark follows the colour the page really gives its text, and every drawing has a panel', () => {
+  const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+  // Dec 12: inside the Claude copy the device said light but the page was drawn dark.
+  VL.theme = 'auto';
+  sandbox.getComputedStyle = () => ({ color: 'rgb(232, 235, 240)' }); // light text = a dark page
+  VL.darkAgain();
+  assert(VL.dark() === true, 'light text should mean dark colours for the pictures');
+  sandbox.getComputedStyle = () => ({ color: 'rgb(22, 24, 29)' });
+  VL.darkAgain();
+  assert(VL.dark() === false, 'dark text should mean light colours');
+  delete sandbox.getComputedStyle;
+  VL.darkAgain();
+  assert(VL.dark() === false, 'without a readable colour it follows the device');
+  // the diagram: a panel first, and the view grows to show a shape the AI put outside it
+  const el = mk('div');
+  VL.plugins.diagram.mount(el, { kind: 'diagram', view: [400, 300], items: [{ id: 'a', shape: 'circle', x: 500, y: 150, r: 20, fill: 'plus' }] });
+  const svg = el.childNodes[0];
+  assert(svg.childNodes[0].attrs.fill === VL.color('paper'), 'the panel should come first, in the paper colour');
+  const vb = svg.attrs.viewBox.split(' ').map(Number);
+  assert(vb[0] + vb[2] >= 520, 'the view should reach the circle at x = 500: ' + svg.attrs.viewBox);
+});

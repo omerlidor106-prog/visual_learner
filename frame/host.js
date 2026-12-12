@@ -18,6 +18,7 @@
    */
   VL.host = function (root, post, opts) {
     const schemeEl = (opts && opts.schemeEl) || document.documentElement;
+    VL.schemeEl = schemeEl; // VL.dark() reads the text colour the page really uses here
     let cur = null; // { scene, kind, el, inst, key, raw, vars, zoom }
     const MAXZ = 6;
 
@@ -165,6 +166,7 @@
       else if (m.type === 'theme') {
         VL.theme = m.theme === 'light' || m.theme === 'dark' ? m.theme : 'auto';
         schemeEl.style.colorScheme = VL.theme === 'auto' ? 'light dark' : VL.theme;
+        VL.darkAgain();
         dispatchEvent(new Event('vl-theme'));
       }
     }
