@@ -46,12 +46,20 @@
     box.append(eq, tri, legend, note);
     let shown = { tex: null, legend: null, tri: null };
 
+    // A formula wider than its space is made smaller until it fits (no scrollbars).
+    function fit() {
+      eq.style.fontSize = '';
+      let size = 26;
+      while (eq.scrollWidth > eq.clientWidth + 1 && size > 12) { size -= 2; eq.style.fontSize = size + 'px'; }
+    }
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(box);
+
     function draw(v) {
       if (v.tex !== shown.tex) {
         const first = shown.tex == null;
         shown.tex = v.tex;
-        if (first) VL.tex(eq, v.tex || '', true);
-        else { eq.classList.add('fade'); setTimeout(() => { VL.tex(eq, v.tex || '', true); eq.classList.remove('fade'); }, 250); }
+        if (first) { VL.tex(eq, v.tex || '', true); fit(); }
+        else { eq.classList.add('fade'); setTimeout(() => { VL.tex(eq, v.tex || '', true); fit(); eq.classList.remove('fade'); }, 250); }
       }
       eq.hidden = !v.tex;
       const triJson = JSON.stringify(v.triangle || null);
