@@ -113,12 +113,7 @@
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      // A plain panel in the picture's own light/dark colour, so the model always stands out,
-      // even where the page around it is drawn in the other theme (Dec 12).
-      ctx.fillStyle = VL.color('paper');
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(0, 0, W, H, 12); else ctx.rect(0, 0, W, H);
-      ctx.fill();
+      // No panel of its own: the model sits on the app's own background (Omer, Dec 12).
 
       const c = camNow(now);
       const idle = now - user.last > 5000 && !drag;

@@ -6,7 +6,7 @@ Wide screens: side by side (text on the reading side). Tall screens: picture on 
 text below. --text is the text's share. The reader's controls stay at the bottom edge,
 over both halves, tucked away under their handle.
 */
-:root { --stage: light-dark(#f7f8fb, #101318); }
+/* the picture half has the same background as the rest of the app (Omer, Dec 12) */
 html, body { height: 100%; }
 body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
 
@@ -41,7 +41,7 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
 .split.dragging iframe, .split.dragging .frame-page { pointer-events: none; }
 
 /* the picture half */
-.visual-pane { grid-area: visual; display: flex; flex-direction: column; overflow: hidden; background: var(--stage); }
+.visual-pane { grid-area: visual; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
 .v-head { display: flex; align-items: baseline; gap: 10px; padding: 10px 16px 0; }
 .v-head h2 { margin: 0; font-size: 17px; line-height: 1.3; }
 .v-source { color: var(--mute); font-size: 13px; margin: 0; }
@@ -59,12 +59,26 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
 .v-working { flex-shrink: 0; margin: 0; padding: 2px 16px 0; color: var(--mute); font-size: 13px; display: flex; align-items: center; gap: 8px; }
 .v-working[hidden] { display: none; }
 .v-working-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.v-working-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--acc); flex-shrink: 0; animation: vlPulse 1.1s ease-in-out infinite; }
+.v-working-dot { width: 14px; height: 14px; flex-shrink: 0; }
+/* the spinning ring (Omer, Dec 12: "a wheel or a round line turning, so the user sees it isn't
+   stuck"): next to the "AI working" line, the picture menu's progress, the waiting screen and
+   around the picture-menu button while pictures are being made */
+.v-working-dot, .v-prog-text::before, .prep-card:not(.done) .prep-count::before {
+  box-sizing: border-box; border-radius: 50%; border: 2.5px solid color-mix(in srgb, var(--acc) 22%, transparent);
+  border-top-color: var(--acc); animation: vlSpin .8s linear infinite; }
+.v-prog-text::before, .prep-card:not(.done) .prep-count::before {
+  content: ''; display: inline-block; width: 15px; height: 15px; margin-inline-end: 8px; vertical-align: -2px; }
+.prep-card:not(.done) .prep-count::before { width: 18px; height: 18px; border-width: 3px; vertical-align: -3px; }
+.pics-btn.busy::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; pointer-events: none;
+  border: 2.5px solid transparent; border-top-color: var(--acc); border-inline-end-color: var(--acc); animation: vlSpin 1s linear infinite; }
+@keyframes vlSpin { to { transform: rotate(360deg); } }
 @keyframes vlPulse { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
 /* a green tick when the key check passes (Settings, key steps) */
 .ok-check { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #1f9d55; color: #fff; font-size: 13px; font-weight: 700; vertical-align: -4px; }
 .busy-dots::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-start: 8px; border-radius: 50%; background: var(--acc); animation: vlPulse 1.1s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .v-working-dot, .busy-dots::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .busy-dots::after { animation: none; }
+  /* the ring keeps turning, slower: it is the only sign that the work goes on */
+  .v-working-dot, .v-prog-text::before, .prep-count::before, .pics-btn.busy::after { animation-duration: 2s; } }
 .v-note.info { color: var(--mute); }
 .v-levels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
 .v-levels[hidden] { display: none; }

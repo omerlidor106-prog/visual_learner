@@ -30,8 +30,8 @@ export function initPrepScreen({ onStart, onStop, onEarly }) {
       stop: el('button', { class: 'btn prep-stop', text: t('prepScreenStop'), onclick: () => { onStop(); done({ stopped: true }); } }),
     };
     parts.go.hidden = true;
-    box = el('div', { class: 'prep-screen', role: 'dialog', 'aria-modal': 'true' },
-      el('div', { class: 'prep-card' }, parts.title, parts.count, parts.bar, parts.left, parts.note, parts.go, parts.early, parts.stop));
+    parts.card = el('div', { class: 'prep-card' }, parts.title, parts.count, parts.bar, parts.left, parts.note, parts.go, parts.early, parts.stop);
+    box = el('div', { class: 'prep-screen', role: 'dialog', 'aria-modal': 'true' }, parts.card);
     document.body.appendChild(box);
   }
 
@@ -46,6 +46,7 @@ export function initPrepScreen({ onStart, onStop, onEarly }) {
   /** The making ended: all ready, or stopped, or some failed. */
   function done({ stopped = false, failed = 0 } = {}) {
     if (!parts) return;
+    parts.card.classList.add('done'); // the spinning ring stops (css/layout.css)
     parts.title.textContent = stopped ? t('prepScreenStopped') : t('prepScreenDone');
     parts.left.textContent = failed ? t('prepScreenFailed', failed) : '';
     parts.note.hidden = true;

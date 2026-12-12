@@ -1,13 +1,16 @@
 // Asks Gemini for one section's picture: first looks in the saved pictures, then sends the
 // request through the rate limits (limits.js), reads and checks the answer, counts what it
 // cost when the key is paid (cost.js), and saves it. Simple levels use the cheaper model.
+// When a model's daily allowance is used up, or Google says it is overloaded even after a
+// short wait, the same picture is asked of the other model (Omer's report, Dec 12: the main
+// model allows only 20 requests a day on a free key; the light one many more).
 // Every request and its raw answer go into the device's AI log (ai-log.js) for the report.
 
 import { providerById, AiError } from './live/providers.js';
 import { systemPrompt, userPrompt, parseScene, toScene } from './prompt.js';
 import { cleanPlan } from '../visual/plan.js';
 import { cacheKey, getCached, putCached } from './cache.js';
-import { limited } from './limits.js';
+import { limited, usedUp } from './limits.js';
 import { addSpent, overLimit } from './cost.js';
 import { startEntry, addTry, endEntry } from './ai-log.js';
 
@@ -26,7 +29,23 @@ export async function makeScene({ section, request, ai, signal, onRetry, onSend,
 
   const p = providerById(ai.provider);
   if (!p) throw new AiError('key', 'no AI chosen');
-  const model = modelFor(ai, request.level);
+  let last = null;
+  for (const model of modelsFor(ai, request.level)) {
+    if (usedUp(model)) { last = new AiError('daily', model + ': today\'s allowance is used up'); continue; }
+    try {
+      const made = await makeWith(model, { section, request, ai, signal, onRetry, onSend, onWait, p });
+      if (keep) await putCached(key, made.scene);
+      return made;
+    } catch (e) {
+      // this model can't now: the next one (if any) gets the same request
+      if (e && (e.kind === 'daily' || e.kind === 'busy')) { last = e; continue; }
+      throw e;
+    }
+  }
+  throw last || new AiError('net', 'no model');
+}
+
+async function makeWith(model, { section, request, ai, signal, onRetry, onSend, onWait, p }) {
   const log = startEntry({ section, request, model, provider: ai.provider }); // for the report to send (the key is never in it)
   // The second request is worded differently on purpose: an identical request can come back
   // as the very same answer straight away.
@@ -63,7 +82,6 @@ export async function makeScene({ section, request, ai, signal, onRetry, onSend,
     }
     const scene = cleanPlan({ scenes: [toScene(o, section, request.level)] }).scenes[0];
     if (!scene) throw new AiError('bad', 'picture not usable');
-    if (keep) await putCached(key, scene);
     if (log) endEntry(log, 'ok', { scene });
     return { scene, usage: r.usage, cached: false };
   } catch (e) {
@@ -78,6 +96,15 @@ export function modelFor(ai, level) {
   const p = providerById(ai.provider);
   if (!p) return '';
   return ai.model || (level <= 2 ? p.cheapModel : p.defaultModel) || p.defaultModel;
+}
+
+/** The models to try, in order: the one for this level, then the other one. */
+export function modelsFor(ai, level) {
+  const p = providerById(ai.provider);
+  const first = modelFor(ai, level);
+  if (!p) return [first];
+  const other = first === p.defaultModel ? p.cheapModel : p.defaultModel;
+  return other && other !== first ? [first, other] : [first];
 }
 
 /** The saved picture for this request, if one was made before (no AI is asked). */
