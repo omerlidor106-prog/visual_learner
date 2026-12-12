@@ -73,13 +73,15 @@
           r.dataset.id = row.id;
           const sym = VL.el('span', 'sym');
           VL.tex(sym, row.sym, false);
-          r.append(sym, VL.el('span', '', row.text));
+          const tx = VL.el('span', '');
+          VL.concept.rich(tx, row.text); // a formula written inside the words is drawn as one
+          r.append(sym, tx);
           legend.appendChild(r);
         }
       }
       legend.classList.toggle('has-active', v.active != null);
       for (const r of legend.children) r.classList.toggle('on', r.dataset.id === String(v.active));
-      note.textContent = v.note || '';
+      VL.concept.rich(note, v.note || '');
       note.hidden = !v.note;
     }
     draw(v);

@@ -7,6 +7,10 @@
 // It is offered only when the page address ends with ?tryout=1 (for testing).
 // With &tryformula=1 the level-3 answer puts a formula card with its legend beside the 3D
 // model in place of the graph (Omer's real part 2, Dec 12: C = κC0), to check that card.
+// With &tryshape=<type> or &tryshape=mix every part gets one of the general idea pictures
+// (process, timeline, compare, cycle, tree, cause, plot, labelled; ./tryout-shapes.js).
+
+import { shapeAnswer } from './tryout-shapes.js';
 
 export const tryoutOn = () => typeof location !== 'undefined' && /[?&]tryout=1\b/.test(location.search || '');
 
@@ -66,7 +70,8 @@ export const tryout = {
     const want = /level (\d)/.exec(user || '');
     await new Promise((r) => setTimeout(r, 600)); // a short wait, like a real answer
     const sec = /"""\n([\s\S]*?)\n"""/.exec(user || '');
-    const text = tryoutAnswer(want ? +want[1] : 3, '', sec ? sec[1] : '');
+    const shape = typeof location !== 'undefined' && /[?&]tryshape=([a-z]+)/.exec(location.search || '');
+    const text = shape ? shapeAnswer(shape[1], sec ? sec[1] : '') : tryoutAnswer(want ? +want[1] : 3, '', sec ? sec[1] : '');
     return { text, usage: { input: 0, output: 0 } };
   },
 };

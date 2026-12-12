@@ -7,7 +7,8 @@
 //   scenes: [{
 //     id, title, caption,
 //     from: 'first words of the part this picture goes with'   (or at: { block: n })
-//     visual: { kind: 'scene3d' | 'diagram' | 'graph' | 'cards' | 'formula', ...its own settings },
+//     visual: { kind: 'scene3d' | 'diagram' | 'graph' | 'cards' | 'formula' | 'pair' | one of the idea
+//              types in tidy-concept.js (process, timeline, compare, …), ...its own settings },
 //     steps: [{ from | at, caption?, visual: { ...only what changes } }]   (optional)
 //     section?: n (which section of the text, see js/ai/sections.js),
 //     level?: 1-4 (how rich the picture is: still, moving, 3D, a model to play with)
@@ -19,14 +20,15 @@
 // the same thing on screen, so it can move smoothly instead of being redrawn).
 
 import { tidyScene, finishVisual } from './tidy.js';
+import { CONCEPT_KINDS, fixKind } from './tidy-concept.js';
 
-export const KINDS = ['scene3d', 'diagram', 'graph', 'cards', 'formula', 'pair'];
+export const KINDS = ['scene3d', 'diagram', 'graph', 'cards', 'formula', 'pair', ...CONCEPT_KINDS];
 
 /** Keep only well-formed scenes, so a sloppy plan (say, from an AI) can't break the app. */
 export function cleanPlan(plan) {
   const scenes = [];
   for (const [i, s] of ((plan && plan.scenes) || []).entries()) {
-    if (!s || !s.visual || !KINDS.includes(s.visual.kind)) continue;
+    if (!s || !s.visual || !KINDS.includes(fixKind(s.visual.kind))) continue;
     if (scenes.length && !s.from && !s.at) continue; // only the first may start "at the top"
     scenes.push({
       id: String(s.id || 'scene' + i),

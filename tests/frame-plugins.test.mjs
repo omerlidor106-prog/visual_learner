@@ -5,51 +5,13 @@
 // Gemini adapter with a stand-in Gemini) → reading and checking it → the picture
 // drawer (frame/host.js, the code the frame runs) → "shown".
 import { test } from 'node:test';
-import fs from 'fs'; import vm from 'vm';
 import { cleanPlan, visualAt } from '../js/visual/plan.js';
 import { makeScene } from '../js/ai/scene-maker.js';
 import { tryoutAnswer } from '../js/ai/live/tryout.js';
 import { AiError } from '../js/ai/live/providers.js';
 import { resetLimits } from '../js/ai/limits.js';
-const anyCtx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {})), set: (t, k, v) => { t[k] = v; return true; } });
-let nodes = 0;
-function mk(tag) {
-  nodes++;
-  const n = { tagName: tag, childNodes: [], attrs: {}, style: { setProperty() {} }, dataset: {}, _cls: new Set(), parentNode: null, clientWidth: 400, clientHeight: 300, width: 0, height: 0,
-    get firstChild() { return this.childNodes[0] || null; }, get children() { return this.childNodes; },
-    setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; }, getAttribute(k) { return this.attrs[k]; },
-    appendChild(c) { if (c.parentNode) c.remove(); c.parentNode = this; this.childNodes.push(c); return c; },
-    append(...cs) { cs.forEach((c) => this.appendChild(c)); },
-    remove() { if (this.parentNode) { const a = this.parentNode.childNodes; a.splice(a.indexOf(this), 1); this.parentNode = null; } },
-    querySelector() { return null; }, addEventListener() {}, removeEventListener() {}, setPointerCapture() {}, getBoundingClientRect() { return { width: 400, height: 300, left: 0, top: 0 }; },
-    getContext() { return anyCtx; },
-    classList: null, _text: '',
-    get textContent() { return this._text; }, set textContent(v) { this._text = String(v); this.childNodes = []; },
-    set className(v) { this._cls = new Set(String(v).split(/\s+/).filter(Boolean)); },
-    set hidden(v) { this._hidden = v; },
-  };
-  n.classList = { add: (...c) => c.forEach((x) => n._cls.add(x)), remove: (...c) => c.forEach((x) => n._cls.delete(x)), toggle: (c, on) => { (on ?? !n._cls.has(c)) ? n._cls.add(c) : n._cls.delete(c); }, contains: (c) => n._cls.has(c) };
-  return n;
-}
-let rafQ = [];
-let timers = [];
-let timerId = 0;
-let now = 0;
-const sandbox = {
-  document: { createElement: mk, createElementNS: (ns, t) => mk(t), getElementById: () => mk('div'), documentElement: mk('html') },
-  Event: class { constructor(type) { this.type = type; } },
-  matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-  requestAnimationFrame: (f) => { rafQ.push(f); return rafQ.length; }, cancelAnimationFrame() {},
-  performance: { now: () => now }, devicePixelRatio: 1, setTimeout: (f, ms) => { timers.push({ due: now + (ms || 0), f, id: ++timerId }); return timerId; }, clearTimeout: (id) => { timers = timers.filter((t) => t.id !== id); }, Math, JSON, String, Number, Array, Object, Set, Map, console,
-  katex: { render(tex, el) { el.textContent = tex; } },
-  addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, parent: { postMessage() {} },
-};
-sandbox.window = sandbox;
-vm.createContext(sandbox);
-for (const f of ['kit', 'scene-fix', 'draw-report', 'scene3d-paint', 'plugins/diagram', 'plugins/graph', 'plugins/scene3d', 'plugins/cards', 'plugins/formula', 'plugins/pair', 'host'])
-  vm.runInContext(fs.readFileSync(new URL(`../frame/${f}.js`, import.meta.url), 'utf8'), sandbox, { filename: f });
-const VL = sandbox.VL;
-const run = (ms) => { for (let t = 0; t < ms; t += 50) { now += 50; const q = rafQ; rafQ = []; q.forEach((f) => f(now)); const due = timers.filter((x) => x.due <= now); timers = timers.filter((x) => x.due > now); due.forEach((x) => x.f()); } };
+import fs from 'fs';
+import { sandbox, VL, run, mk } from './frame-sandbox.mjs';
 test('every picture of the capacitors lesson runs, step by step and back', () => {
 const plan = cleanPlan(JSON.parse(fs.readFileSync(new URL('../extras/demo-capacitors/plan.json', import.meta.url), 'utf8')));
 let count = 0;

@@ -10,6 +10,8 @@
 // rest of a 3D answer is tidied in the frame by VL.fix3d). finishVisual(v) guesses the shape of
 // any flat item still without one, after the steps were applied. Neither ever throws.
 
+import { isConcept, fixKind, tidyConceptVisual, tidyConceptChange } from './tidy-concept.js';
+
 const SHAPE_2D = {
   rect: 'rect', rectangle: 'rect', box: 'rect', square: 'rect', plate: 'rect', bar: 'rect',
   circle: 'circle', ellipse: 'circle', dot: 'circle', point: 'circle', ball: 'circle', charge: 'circle',
@@ -24,7 +26,10 @@ const SHAPE_2D = {
 const FLAG_2D = ['rect', 'rectangle', 'circle', 'ellipse', 'line', 'arrow', 'polygon', 'path', 'text', 'label', 'tex', 'latex', 'formula'];
 const FLAG_3D = { box: 'box', cube: 'box', sphere: 'sphere', ball: 'sphere', line: 'line', arrow: 'arrow', vector: 'arrow', label: 'label', text: 'label', flow: 'flow' };
 // keys of a picture that are settings, not items written as a map of ids
-const TOP = ['kind', 'view', 'controls', 'title', 'caption', 'note', 'zoom', 'fit', 'camera', 'items', 'objects', 'a', 'b', 'level', 'remove'];
+const TOP = ['kind', 'view', 'controls', 'title', 'caption', 'note', 'zoom', 'fit', 'camera', 'items', 'objects', 'a', 'b', 'level', 'remove',
+  'active', 'reveal', 'nodes', 'links', 'sides', 'rows', 'curves', 'points', 'parts', 'center', 'tex', 'x', 'y', 'dir'];
+// what lights a node of an idea picture (process, timeline, …): sent to the idea half of a pair
+const LIGHT = ['active', 'highlight', 'focus', 'current', 'reveal'];
 
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 const word = (x) => String(x == null ? '' : x).toLowerCase().replace(/[\s_-]/g, '');
@@ -105,12 +110,15 @@ function asList(x) {
   return [];
 }
 
+const CONCEPT_LIST = { compare: 'rows', plot: 'curves', labelled: 'parts' };
 const listKey = (kind) => (kind === 'diagram' ? 'items' : kind === 'scene3d' ? 'objects' : '');
 const fixItem = (kind, it, guess) => (kind === 'diagram' ? item2d(it, guess) : object3d(it));
 
 /** A whole picture (the start of a scene). */
 export function tidyVisual(v) {
   if (!isObj(v)) return v;
+  if (typeof v.kind === 'string' && fixKind(v.kind) !== v.kind) v = { ...v, kind: fixKind(v.kind) };
+  if (isConcept(v.kind)) return tidyConceptVisual(v);
   if (v.kind === 'pair') return { ...v, ...(isObj(v.a) ? { a: tidyVisual(v.a) } : {}), ...(isObj(v.b) ? { b: tidyVisual(v.b) } : {}) };
   const key = listKey(v.kind);
   if (!key) return v;
@@ -130,6 +138,16 @@ export function tidyChange(change, base) {
       if ((k === 'a' || k === 'b') && isObj(val)) out[k] = tidyChange(val, base[k]);
       else if (k !== 'kind') rest[k] = val;
     }
+    // "light this node" written without saying which half: the idea half that has that node
+    for (const k of LIGHT) {
+      if (rest[k] == null) continue;
+      const ids = [].concat(rest[k]).map(String);
+      const half = ['a', 'b'].find((h) => isObj(base[h]) && isConcept(base[h].kind) && ids.some((id) => hasId(base[h], id)))
+        || ['a', 'b'].find((h) => isObj(base[h]) && isConcept(base[h].kind));
+      if (!half) continue;
+      out[half] = tidyChange({ ...(out[half] || {}), [k]: rest[k] }, base[half]);
+      delete rest[k];
+    }
     // changes written without saying which half: each goes to the half that has that id
     const loose = isObj(rest.items) || Array.isArray(rest.items) ? asList(rest.items)
       : isObj(rest.objects) || Array.isArray(rest.objects) ? asList(rest.objects)
@@ -143,6 +161,7 @@ export function tidyChange(change, base) {
     }
     return out;
   }
+  if (isConcept(base.kind)) return tidyConceptChange(change, base);
   const key = listKey(base.kind);
   if (!key) return change;
   if (change.kind && change.kind !== base.kind) return tidyVisual(change); // a new picture altogether
@@ -162,7 +181,7 @@ export function tidyChange(change, base) {
 }
 
 function hasId(v, id) {
-  const key = listKey(v.kind);
+  const key = isConcept(v.kind) ? CONCEPT_LIST[v.kind] || 'nodes' : listKey(v.kind);
   return !!key && Array.isArray(v[key]) && v[key].some((it) => it && String(it.id) === String(id));
 }
 
@@ -196,8 +215,48 @@ export function finishVisual(v) {
   const mid = (Array.isArray(v.view) && +v.view[0] > 0 ? +v.view[0] : 400) / 2;
   return { ...v, items: v.items.map((it) => {
     if (!isObj(it)) return it;
-    const out = it.shape ? it : item2d(it, true);
+    let out = it.shape ? it : item2d(it, true);
     // a text placed only by its height ("y") is centred across the picture
-    return out.shape === 'text' && out.x == null ? { ...out, x: mid, anchor: out.anchor || 'middle' } : out;
+    if (out.shape === 'text' && out.x == null) out = { ...out, x: mid, anchor: out.anchor || 'middle' };
+    return out.shape === 'text' ? texText(out) : out;
   }) };
+}
+
+/**
+ * A text that is really a formula ("W = U_f - U_i", "$\Delta U$") is drawn as one (Omer's
+ * screenshot, Dec 12: such texts showed as raw LaTeX). A text that only has a formula inside it
+ * keeps being a text, with the common LaTeX words turned into their signs (\Delta → Δ).
+ * A text showing a slider's value ("{d}") stays a text, so the value is still filled in.
+ */
+export function texText(it) {
+  const t = String(it.text == null ? '' : it.text).trim();
+  const whole = /^\$([^$]+)\$$/.exec(t) || /^\\\((.+)\\\)$/.exec(t);
+  const live = /\{[A-Za-z_]\w*(:\d+)?\}/.test(t);
+  if (!live && (whole || looksTex(t))) {
+    const tex = whole ? whole[1] : t;
+    const size = +it.size || 18;
+    const w = Math.max(50, tex.replace(/\\[A-Za-z]+/g, 'x').replace(/[{}_^]/g, '').length * size * 0.62 + 24);
+    const h = size * 2.3;
+    const a = it.anchor === 'start' ? 1 : it.anchor === 'end' ? -1 : 0;
+    const x = +it.x + (a * w) / 2;
+    const out = { ...it, shape: 'tex', tex, x, y: +it.y || 0, w, h, size };
+    delete out.text; delete out.anchor; delete out.weight;
+    return out;
+  }
+  if (/\$|\\[A-Za-z]/.test(t)) return { ...it, text: plainTex(t) };
+  return it;
+}
+const SIGNS = { Delta: 'Δ', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', sigma: 'σ',
+  Sigma: 'Σ', omega: 'ω', Omega: 'Ω', varepsilon: 'ε', epsilon: 'ε', rho: 'ρ', phi: 'φ', tau: 'τ', eta: 'η', cdot: '·', times: '×',
+  to: '→', rightarrow: '→', Rightarrow: '⇒', leftarrow: '←', approx: '≈', le: '≤', leq: '≤', ge: '≥', geq: '≥', neq: '≠', ne: '≠',
+  infty: '∞', sqrt: '√', pm: '±', degree: '°', circ: '°', propto: '∝', partial: '∂', nabla: '∇', int: '∫', sum: 'Σ' };
+const plainTex = (t) => t.replace(/\{([A-Za-z_]\w*(?::\d+)?)\}/g, '\u0001$1\u0002').replace(/\$/g, '').replace(/\\(?:mathrm|text|mathbf|operatorname)\{([^}]*)\}/g, '$1')
+  .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)').replace(/\\([A-Za-z]+)/g, (m, w) => SIGNS[w] || w)
+  .replace(/[{}]/g, '').replace(/\\[,;! ]/g, ' ').replace(/\u0001/g, '{').replace(/\u0002/g, '}');
+
+/** True when a short text with no Hebrew is really a formula (the same test as VL.looksTex in the frame). */
+export function looksTex(s) {
+  s = String(s == null ? '' : s).trim();
+  if (!s || s.length > 90 || /[\u0590-\u05FF]/.test(s) || /[.!?]\s+[A-Z]/.test(s)) return false;
+  return /\\[A-Za-z]{2,}|\\[,;{}]|[A-Za-z0-9)}][_^][A-Za-z0-9{\\]|\\frac|\\sqrt/.test(s);
 }

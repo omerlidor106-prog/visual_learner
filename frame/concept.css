@@ -1,0 +1,152 @@
+/* The look of the eight general "idea" pictures (concept-kit.js and plugins/process, timeline,
+   compare, cycle, tree, cause, plot, labelled). Cards carry their colour in --c (a colour by
+   meaning or by order). States: "now" (the reading is here: lit), "on" (already shown),
+   "ghost" (comes later: faint), "new" (just added: fades in). */
+.vl-cx { position: absolute; inset: 0; box-sizing: border-box; padding: 14px; overflow: hidden; }
+.vl-cx .vl-m { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* ---- a card ---- */
+.vl-node { --c: var(--acc); position: relative; z-index: 1; box-sizing: border-box; min-width: 0;
+  display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--c) 11%, var(--card));
+  border: 2px solid color-mix(in srgb, var(--c) 50%, var(--line));
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 8%, transparent);
+  transition: opacity .45s ease, scale .35s ease, box-shadow .35s ease, border-color .35s, filter .45s; }
+.vl-node .ic { flex: none; font-size: 24px; line-height: 1; }
+.vl-node .bd { min-width: 0; flex: 1; }
+.vl-node .tt { font-weight: 700; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.vl-node .nt { color: var(--mute); font-size: 12.5px; line-height: 1.35; margin-top: 2px; overflow-wrap: anywhere; }
+.vl-node .dt { color: var(--c); font-size: 12px; font-weight: 800; }
+.vl-node .fx { margin-top: 4px; direction: ltr; font-size: 14px; color: var(--ink); }
+.vl-node.small { padding: 6px 10px; gap: 7px; }
+.vl-node.small .tt { font-size: 13.5px; }
+.vl-node.small .ic { font-size: 13px; font-weight: 800; min-width: 1.5em; height: 1.5em; border-radius: 50%;
+  display: grid; place-items: center; background: var(--c); color: var(--card); }
+
+.vl-node.ghost, .ev.ghost, .cell.ghost, .lab.ghost { opacity: .15; filter: grayscale(.7); }
+.vl-node.now, .ev.now .vl-node { border-color: var(--c); scale: 1.06; z-index: 2;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent), 0 10px 26px color-mix(in srgb, var(--c) 28%, transparent);
+  animation: vl-glow 2.2s ease-in-out infinite; }
+.vl-node.new, .ev.new { opacity: 0 !important; scale: .88; }
+.vl-node.path { border-color: var(--c); }
+@keyframes vl-glow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 18%, transparent), 0 10px 26px color-mix(in srgb, var(--c) 28%, transparent); } }
+
+/* ---- arrows ---- */
+.vl-links { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: visible; }
+.vl-links .lk { --c: var(--mute); transition: opacity .45s ease; }
+.vl-links .lk path { fill: none; stroke: color-mix(in srgb, var(--c) 70%, var(--line)); stroke-width: 2.2; stroke-linecap: round; }
+.vl-links .lk polygon { fill: color-mix(in srgb, var(--c) 70%, var(--line)); }
+.vl-links .lk circle { fill: var(--acc); }
+.vl-links .lk.ghost { opacity: .16; }
+.vl-links .lk.now { --c: var(--acc); }
+.vl-links .lk.now path { stroke: var(--c); stroke-width: 3.2; }
+.vl-links .lk.now polygon { fill: var(--c); }
+.vl-links .lk-t { font-size: 12px; font-weight: 600; fill: var(--mute); text-anchor: middle; dominant-baseline: central;
+  paint-order: stroke; stroke: Canvas; stroke-width: 4px; stroke-linejoin: round; }
+.vl-links .lk.now .lk-t { fill: var(--ink); }
+
+/* ---- process: steps in a row (or a column) with arrows ---- */
+.vl-process .flow { position: relative; z-index: 1; height: 100%; box-sizing: border-box; display: flex; flex-wrap: wrap;
+  align-items: center; align-content: center; justify-content: center; gap: 22px clamp(28px, 5%, 54px); }
+.vl-process .flow .vl-node { flex: 0 1 calc((100% - (var(--n) - 1) * 40px) / var(--n)); min-width: 112px; max-width: 230px;
+  flex-direction: column; text-align: center; align-self: stretch; justify-content: center; }
+.vl-process .flow .vl-node .ic { font-size: 30px; }
+.vl-process.col .flow { flex-direction: column; flex-wrap: nowrap; gap: 26px; }
+.vl-process.col .flow .vl-node { flex: 0 1 auto; width: min(100%, 380px); max-width: none; flex-direction: row; text-align: start; align-self: auto; }
+.vl-process.col .flow .vl-node .ic { font-size: 26px; }
+
+/* ---- timeline ---- */
+.vl-timeline .axis, .vl-timeline .axis-fill { position: absolute; z-index: 0; border-radius: 3px; height: 5px; translate: 0 -50%; }
+.vl-timeline .axis { background: var(--line); }
+.vl-timeline .axis-fill { background: var(--acc); transition: width .7s ease, height .7s ease, left .7s ease; }
+.vl-timeline .events { position: relative; z-index: 1; height: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.vl-timeline .ev { --c: var(--acc); display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); justify-items: center; min-width: 0;
+  transition: opacity .45s ease, filter .45s; }
+.vl-timeline .ev .slot { display: flex; justify-content: center; min-width: 0; max-width: 100%; padding: 10px 0; }
+.vl-timeline .ev .slot.a { align-items: flex-end; }
+.vl-timeline .ev .slot.b { align-items: flex-start; }
+.vl-timeline .ev .vl-node { flex-direction: column; text-align: center; max-width: 100%; padding: 7px 9px; }
+.vl-timeline .ev .vl-node .tt { font-size: 14px; }
+.vl-timeline .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); z-index: 2;
+  box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--c); transition: scale .35s; }
+.vl-timeline .ev.now .dot { scale: 1.4; }
+.vl-timeline .when { font-weight: 800; color: var(--c); font-size: 15px; white-space: nowrap; }
+.vl-timeline.vert { overflow-y: auto; }
+.vl-timeline.vert .axis, .vl-timeline.vert .axis-fill { width: 5px; height: auto; translate: -50% 0; }
+.vl-timeline.vert .events { height: auto; min-height: 100%; grid-auto-flow: row; grid-auto-rows: auto; grid-auto-columns: auto; align-content: center; }
+.vl-timeline.vert .ev { grid-template-rows: auto; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; justify-items: stretch; }
+.vl-timeline.vert .ev .slot { padding: 0 12px; align-items: center; }
+.vl-timeline.vert .ev .slot.a { justify-content: flex-end; }
+.vl-timeline.vert .ev .slot.b { justify-content: flex-start; }
+.vl-timeline.vert .ev .vl-node { flex-direction: row; text-align: start; }
+
+/* ---- compare: a table of sides with lit rows ---- */
+.vl-compare { display: flex; align-items: center; justify-content: center; overflow: auto; }
+.vl-compare .grid { width: 100%; max-width: 780px; max-height: 100%; display: grid; gap: 6px;
+  grid-template-columns: minmax(70px, .8fr) repeat(var(--sides), minmax(0, 1fr)); }
+.vl-compare .grid.no-label { grid-template-columns: repeat(var(--sides), minmax(0, 1fr)); }
+.vl-compare .side { --c: var(--acc); display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
+  padding: 9px 10px; border-radius: 12px; font-size: 15px; background: color-mix(in srgb, var(--c) 18%, var(--card));
+  border-bottom: 4px solid var(--c); }
+.vl-compare .side .ic { font-size: 24px; }
+.vl-compare .side .tt { font-weight: 800; }
+.vl-compare .side .nt { color: var(--mute); font-size: 12px; }
+.vl-compare .lab { display: flex; align-items: center; font-weight: 700; font-size: 13.5px; color: var(--mute); padding: 4px 6px;
+  border-radius: 10px; transition: opacity .45s, background .35s, color .35s; }
+.vl-compare .cell { --c: var(--acc); padding: 8px 10px; border-radius: 10px; font-size: 14px; line-height: 1.35;
+  background: color-mix(in srgb, var(--c) 7%, var(--card)); border: 1px solid color-mix(in srgb, var(--c) 25%, var(--line));
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  transition: opacity .45s ease var(--d, 0s), background .35s, border-color .35s, filter .45s; }
+.vl-compare .lab.now { color: var(--ink); background: var(--hl); }
+.vl-compare .cell.now { background: color-mix(in srgb, var(--c) 20%, var(--card)); border-color: var(--c); font-weight: 650; }
+
+/* ---- cycle, tree, cause: cards placed by their centre ---- */
+.vl-cycle .ring, .vl-tree .nodes, .vl-cause .nodes { position: absolute; inset: 0; z-index: 1; }
+.vl-cycle .ring .vl-node, .vl-tree .nodes .vl-node, .vl-cause .nodes .vl-node { position: absolute; width: var(--cw, 150px);
+  translate: -50% -50%; flex-direction: column; text-align: center; gap: 4px; padding: 7px 9px; }
+.vl-cycle .ring .vl-node .tt, .vl-tree .nodes .vl-node .tt, .vl-cause .nodes .vl-node .tt { font-size: 14px; }
+.vl-cycle .mid { position: absolute; left: 50%; top: 50%; translate: -50% -50%; max-width: 34%; z-index: 1; text-align: center;
+  font-weight: 800; font-size: 17px; color: var(--mute); }
+.vl-cycle .mid:empty, .vl-plot .fx[hidden] { display: none; }
+.vl-tree.side .nodes .vl-node { flex-direction: row; text-align: start; }
+
+/* ---- plot: a graph of formulas ---- */
+.vl-plot { display: flex; flex-direction: column; gap: 4px; }
+.vl-plot .fx { flex: none; direction: ltr; text-align: center; font-size: 20px; }
+.vl-plot .fx .katex-display { margin: 0; }
+.vl-plot .chart { position: relative; flex: 1; min-height: 0; }
+.vl-plot .vl-svg { position: absolute; inset: 0; }
+.vl-plot .grid line { stroke: var(--line); stroke-width: 1; opacity: .6; }
+.vl-plot .axes text { fill: var(--mute); font-size: 11.5px; }
+.vl-plot .axes .ax { stroke: var(--mute); stroke-width: 1.6; }
+.vl-plot .axes .lab { fill: var(--ink); font-size: 13px; font-weight: 700; }
+.vl-plot .curve { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transition: opacity .4s, stroke-width .3s; }
+.vl-plot.has-active .curve:not(.now) { opacity: .35; }
+.vl-plot .curve.now { stroke-width: 4.2; }
+.vl-plot .clab { font-size: 13px; font-weight: 700; paint-order: stroke; stroke: Canvas; stroke-width: 4px; }
+.vl-plot .guide { stroke: var(--mute); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.vl-plot .pt { stroke: var(--card); stroke-width: 2; }
+.vl-plot .plab { fill: var(--ink); font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: Canvas; stroke-width: 4px; }
+
+/* ---- labelled: a drawing with its parts named ---- */
+.vl-labelled { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: center; }
+.vl-labelled .figure { position: relative; height: 100%; min-height: 0; z-index: 1; }
+.vl-labelled .figure .vl-svg { position: absolute; inset: 0; }
+.vl-labelled .labels { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; height: 100%; min-width: 0; }
+.vl-labelled .part { --c: var(--acc); stroke: color-mix(in srgb, var(--c) 60%, var(--ink)); stroke-width: 1.5; fill-opacity: .55;
+  transition: opacity .45s, fill-opacity .35s, filter .35s; }
+.vl-labelled .part.ghost { opacity: .25; }
+.vl-labelled.has-active .part:not(.lit) { fill-opacity: .35; }
+.vl-labelled .part.lit { fill-opacity: .9; stroke-width: 3; filter: drop-shadow(0 0 6px var(--c)); }
+.vl-labelled .badge { display: none; }
+.vl-labelled .badge circle { fill: var(--ink); opacity: .85; }
+.vl-labelled .badge text { fill: var(--card); font-weight: 800; }
+.vl-labelled .badge.ghost { opacity: .2; }
+.vl-labelled.narrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+.vl-labelled.narrow .badge { display: inline; }
+.vl-labelled.narrow .figure { grid-row: 1; grid-column: 1 / -1; }
+.vl-labelled.narrow .labels { grid-row: 2; height: auto; justify-content: flex-start; gap: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vl-node.now, .ev.now .vl-node { animation: none; }
+}
