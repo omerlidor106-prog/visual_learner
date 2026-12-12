@@ -58,7 +58,10 @@
         if (!Number.isFinite(y1)) y1 = hi + (hi - y0) * 0.08;
       }
       if (y1 <= y0) y1 = y0 + 1;
-      const L = 46, R = 14, T = 12, B = 38;
+      // room for the y axis name above the plot (SVG text is anchored by its left edge here,
+      // also for Hebrew, so `side` turns 'left'/'right' into the anchor for that text)
+      const L = 46, R = 14, T = ys.label ? 30 : 14, B = 38;
+      const side = (txt, edge) => ((edge === 'left') !== VL.isHeb(txt) ? 'start' : 'end');
       const px = (x) => L + ((x - x0) / (x1 - x0)) * (W - L - R);
       const py = (y) => H - B - ((y - y0) / (y1 - y0)) * (H - T - B);
       const g = (cls) => svg.appendChild(set(svgEl('g'), { class: cls }));
@@ -75,8 +78,8 @@
       axes.appendChild(set(svgEl('line'), { class: 'ax', x1: L, x2: W - R, y1: zy, y2: zy }));
       axes.appendChild(set(svgEl('line'), { class: 'ax', x1: zx, x2: zx, y1: T, y2: H - B }));
       const lab = (txt, a) => { if (!txt) return; const t = set(svgEl('text'), { class: 'lab', ...a }); t.textContent = txt; t.setAttribute('direction', VL.isHeb(txt) ? 'rtl' : 'ltr'); axes.appendChild(t); };
-      lab(xs.label, { x: W - R, y: H - 6, 'text-anchor': 'end' });
-      lab(ys.label, { x: 4, y: T + 2, 'text-anchor': 'start', 'dominant-baseline': 'hanging' });
+      lab(xs.label, { x: W - R, y: H - 6, 'text-anchor': side(xs.label, 'right') });
+      lab(ys.label, { x: 4, y: 6, 'text-anchor': side(ys.label, 'left'), 'dominant-baseline': 'hanging' });
       const act = new Set(C.active(nv));
       box.classList.toggle('has-active', act.size > 0);
       const tracers = [];
@@ -101,7 +104,7 @@
             setTimeout(() => { path.style.strokeDasharray = c.dash ? '7 6' : ''; }, 1100); } catch (e) { /* drawn at once */ }
         }
         seen.add(id);
-        if (c.label && last) { const t = set(svgEl('text'), { class: 'clab', x: Math.min(last[0], W - R - 4), y: last[1] - 8, 'text-anchor': 'end', fill: col }); t.textContent = c.label; t.setAttribute('direction', VL.isHeb(c.label) ? 'rtl' : 'ltr'); plots.appendChild(t); }
+        if (c.label && last) { const t = set(svgEl('text'), { class: 'clab', x: Math.min(last[0], W - R - 4), y: Math.max(T + 12, last[1] - 8), 'text-anchor': side(c.label, 'right'), fill: col }); t.textContent = c.label; t.setAttribute('direction', VL.isHeb(c.label) ? 'rtl' : 'ltr'); plots.appendChild(t); }
         if (act.has(id) && pts.length > 1) tracers.push({ pts, col });
       });
       const first = curves[0];
@@ -116,7 +119,8 @@
           dots.appendChild(set(svgEl('line'), { class: 'guide', x1: zx, x2: px(x), y1: py(y), y2: py(y) }));
         }
         dots.appendChild(set(svgEl('circle'), { cx: px(x), cy: py(y), r: act.has(id) ? 7 : 5, fill: col, class: 'pt' + (act.has(id) ? ' now' : '') }));
-        if (p.label) { const t = set(svgEl('text'), { class: 'plab', x: px(x) + 9, y: py(y) - 9 }); t.textContent = p.label; t.setAttribute('direction', VL.isHeb(p.label) ? 'rtl' : 'ltr'); dots.appendChild(t); }
+        const onLeft = px(x) > (L + W - R) / 2; // a label near the right edge goes on the dot's left
+        if (p.label) { const t = set(svgEl('text'), { class: 'plab', x: px(x) + (onLeft ? -9 : 9), y: py(y) - 9, 'text-anchor': side(p.label, onLeft ? 'right' : 'left') }); t.textContent = p.label; t.setAttribute('direction', VL.isHeb(p.label) ? 'rtl' : 'ltr'); dots.appendChild(t); }
       });
       // a dot that keeps running along each lit curve
       if (stop) { stop(); stop = null; }
