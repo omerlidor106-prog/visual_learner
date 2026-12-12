@@ -145,7 +145,7 @@
     return Number.isFinite(v) ? v : 0;
   };
 
-  const TEX_KEYS = new Set(['tex', 'sym', 'latex', 'formula']);
+  const TEX_KEYS = new Set(['tex', 'sym', 'latex', 'formula', 'f']);
   /** A copy of a picture with every "=expression" and {name} filled in from `vars`. */
   VL.resolve = (x, vars) => {
     if (typeof x === 'string') {

@@ -16,7 +16,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
 - Paid AI services or keys: never add one without Omer's yes. Explain the options first.
 - Verify every change on the live site yourself (cloud browser, `?tryout=1`) before reporting;
   no fix that only Omer can check (Omer, Dec 12).
-- Tests: `npm test` (plans, text sync, every picture type and level run step by step, the Gemini
+- Tests: `npm test` (the stand-in page for frame scripts is `tests/frame-sandbox.mjs`; `concept-plugins.test.mjs` runs
+  the eight idea types on history/biology/civics answers wide, narrow and dark; plans, text sync, every picture type and level run step by step, the Gemini
   adapter and Google's limits with a fake network, the background builder, the built-in
   maker, and `gemini-answers.test.mjs`: Gemini's real answers from Omer's reports of Dec 12 in
   `tests/fixtures/gemini-answers.json`, every Hebrew word replaced by a placeholder, which must
@@ -84,7 +85,10 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   flags (`arrow: true`), nested objects (`rect: {...}`), other field names (width, radius, from/to,
   latex), and step changes written as one item, a list or a map of ids (in a pair, sent to the half
   that has that id); after the merge, missing shapes are guessed and text with no x is centred.
-  It also fixes pictures saved on the device before the change. `sync.js` — where each scene starts in the text
+  It also fixes pictures saved on the device before the change. `tidy-concept.js` does the same for the eight idea
+  types (other type words such as flowchart/hierarchy/pros_cons, field names, a nested tree or `root`, compare built
+  from each side's own list, cause arrows written inside nodes, steps as {highlight: id}). `texText` (in tidy.js):
+  a diagram text that is really a formula ("W = \\Delta U") becomes a `tex` item; mixed text gets readable symbols. `sync.js` — where each scene starts in the text
   and which picture goes with a word. `stage.js` — the only file that talks to the sealed
   frame (show / clear / theme); if the frame doesn't start in 8 s it says so under the red sign.
 - `frame/` — the sealed-off picture frame (`sandbox="allow-scripts"`, no same-origin): it
@@ -100,7 +104,16 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   `scene3d-paint.js` (`VL.scene3d`: how far a 3D scene reaches, light and shade, drawing each object back
   to front; split from `plugins/scene3d.js` on Dec 12 with Omer's yes, which keeps motion, camera, turning by hand);
   `host.js` the drawer (show/clear, sliders, zoom); `frame.js` the message loop;
-  `plugins/` one file per picture type: `scene3d`, `diagram`, `graph`, `cards`, `formula`, and
+  `concept-kit.js` (`VL.concept`: shared parts of the eight idea types: a card (`fillNode`: icon, title, note,
+  date), colour by meaning (`tone`: good/bad/warn/info/neutral or a colour), which nodes are lit / shown / faint
+  (`states`: the picture builds up with the reading), arrows that draw in with a travelling dot (`links`), and
+  `rich` (texts with $...$ drawn as formulas, also used by `cards` and `formula`)); `concept.css` their look.
+  The eight general "idea" types (Omer, Dec 12: the tool must suit ANY study text, not only physics), one file
+  each in `plugins/`: `process` (steps in order), `timeline` (dated events), `compare` (sides × rows table),
+  `cycle` (a loop round a centre), `tree` (hierarchy, `parent` ids), `cause` (causes → effects with labelled
+  arrows), `plot` (curves from a formula `f` in x, sliders allowed, points with guides), `labelled` (a drawing
+  of an object from simple shapes with numbered parts and label cards; narrow screen: labels under it).
+  `plugins/` also has the older types: `scene3d`, `diagram`, `graph`, `cards`, `formula`, and
   `pair` (two pictures side by side, e.g. a graph beside a 3D model; a half that fails is left out and
   the other takes the whole space). Drawings have no panel of their
   own: they sit on the app's general background (Omer, Dec 12); colours follow light/dark. New type = new file + a `<script>` line in
@@ -115,7 +128,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   - `scene-maker.js` asks Gemini for one section's picture through `limits.js`, counts the cost
     of a paid key (`cost.js`), and stops at the spending limit; an unreadable answer is asked for
     once more, worded differently. Every request and its raw answer go to `ai-log.js` (last 40, on the
-    device, never the key) for the report. `prompt.js` the instructions and the checks on the answer
+    device, never the key) for the report. `prompt.js` the instructions (the picture language itself, with a guide
+    for choosing the type by what the text explains, is in `prompt-language.js`) and the checks on the answer
     (`readJson`: plain JSON first, then the Hebrew short-form quote fix, then `lenient`, a forgiving
     reader for missing commas, missing closing braces, wrong brackets and LaTeX with single
     backslashes; all 33 answers in Omer's reports read). The instructions show the exact item and
@@ -138,7 +152,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
     fixed picture per level (never saved), written the way Gemini really writes (type, flags, nested
     objects, steps as id maps), with two steps tied to words of the section — to test the whole AI path without a key.
     `?tryout=1&pace=free` makes the stand-in keep the free key's spacing (12 s), to see the pacing.
-    `&tryformula=1` puts a formula card beside the 3D model at level 3. A formula card never scrolls: a wide formula is made smaller to fit (`formula.js`, Omer Dec 12).
+    `&tryshape=<type>` (or `mix`: each part the next type) answers with the idea pictures of `live/tryout-shapes.js`
+    (history, biology, civics), written partly the way an AI slips. `&tryformula=1` puts a formula card beside the 3D model at level 3. A formula card never scrolls: a wide formula is made smaller to fit (`formula.js`, Omer Dec 12).
   - `cost.js` Gemini prices (checked Dec 11 2026; Gemini 3.8 Flash price doubles on Jan 1 2027), the
     expected answer length per level (learned in `aiOut`), and the month's spending (`aiSpent`)
     against the limit `aiLimit` (only when `aiPaid` is on).
@@ -146,6 +161,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
 ## Picture levels and the AI
 - Levels: 1 still 2D, 2 moving 2D, 3 3D, 4 a model to play with (sliders, zoom).
   The AI picks a level per section up to the Settings maximum; "upgrade" asks for one more.
+  Since Dec 12 the AI is told to use 3D only for things with a real shape in space; other texts get a rich
+  level-2 idea picture (Omer: "the visuals are too basic to help learning").
   Levels 1–2 use Gemini's lighter model, 3–4 its main one (`cheapModel`/`defaultModel`).
 - Gemini only (Omer, Dec 12), free key by default. The app is standalone: the key stays in the
   person's browser and goes only to Google. Nothing goes through Omer or us. A public version

@@ -1,0 +1,125 @@
+// Picture type "labelled": an object drawn flat with its parts named, like a textbook figure
+// (a plant cell, the heart, a volcano, a castle, an eye). Each part is a simple shape with a
+// label card beside the drawing and a line to it (a numbered badge on a narrow screen). The
+// part being read glows and its label is lit; the others dim.
+//
+// visual = { kind: 'labelled', view?: [w, h] (default [300, 300]),
+//   parts: [{ id, shape: 'rect'|'circle'|'ellipse'|'polygon'|'path'|'line', (rect x,y,w,h,r?;
+//     circle x,y,r; ellipse x,y,rx,ry; polygon points; path d; line x1,y1,x2,y2),
+//     tone? (fill colour), text?, note?, at?: [x, y] (where the label line ends) }],
+//   active?: id, reveal?: n }
+// A part without a text is only drawn (an outline, a background); a part with one is labelled.
+(function () {
+  const C = VL.concept;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (t) => document.createElementNS(NS, t);
+  const set = (n, a) => { for (const k in a) if (a[k] != null) n.setAttribute(k, a[k]); return n; };
+  const n0 = (x, d) => (Number.isFinite(+x) ? +x : d);
+
+  function shapeOf(p) {
+    switch (p.shape) {
+      case 'rect': return set(svgEl('rect'), { x: n0(p.x, 0), y: n0(p.y, 0), width: Math.max(0, n0(p.w, 10)), height: Math.max(0, n0(p.h, 10)), rx: n0(p.r, 6) });
+      case 'circle': return set(svgEl('circle'), { cx: n0(p.x, 0), cy: n0(p.y, 0), r: Math.max(0, n0(p.r, 10)) });
+      case 'ellipse': return set(svgEl('ellipse'), { cx: n0(p.x, 0), cy: n0(p.y, 0), rx: Math.max(0, n0(p.rx, n0(p.r, 10))), ry: Math.max(0, n0(p.ry, n0(p.r, 10))) });
+      case 'polygon': return set(svgEl('polygon'), { points: (Array.isArray(p.points) ? p.points : []).filter(Array.isArray).map((q) => q.join(',')).join(' ') });
+      case 'path': return set(svgEl('path'), { d: String(p.d || '') });
+      case 'line': return set(svgEl('line'), { x1: n0(p.x1, 0), y1: n0(p.y1, 0), x2: n0(p.x2, 0), y2: n0(p.y2, 0) });
+      default: return null;
+    }
+  }
+  /** Where a part's label line ends: as given, or the middle of its shape. */
+  function anchor(p) {
+    if (Array.isArray(p.at) && p.at.length >= 2) return [n0(p.at[0], 0), n0(p.at[1], 0)];
+    if (p.shape === 'rect') return [n0(p.x, 0) + n0(p.w, 0) / 2, n0(p.y, 0) + n0(p.h, 0) / 2];
+    if (p.shape === 'line') return [(n0(p.x1, 0) + n0(p.x2, 0)) / 2, (n0(p.y1, 0) + n0(p.y2, 0)) / 2];
+    if (p.shape === 'polygon' && Array.isArray(p.points) && p.points.length) {
+      const q = p.points.filter(Array.isArray);
+      return [q.reduce((s, a) => s + n0(a[0], 0), 0) / q.length, q.reduce((s, a) => s + n0(a[1], 0), 0) / q.length];
+    }
+    if (p.shape === 'path') { const m = /(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(String(p.d || '')); return m ? [+m[1], +m[2]] : [0, 0]; }
+    return [n0(p.x, 0), n0(p.y, 0)];
+  }
+
+  function mount(el, v) {
+    const box = VL.el('div', 'vl-cx vl-labelled');
+    el.appendChild(box);
+    const colA = VL.el('div', 'labels a'), mid = VL.el('div', 'figure'), colB = VL.el('div', 'labels b');
+    box.append(colA, mid, colB);
+    const svg = set(svgEl('svg'), { class: 'vl-svg', preserveAspectRatio: 'xMidYMid meet' });
+    mid.appendChild(svg);
+    const links = C.links(box);
+    let cur = v, labels = [];
+
+    function lines() {
+      if (box.classList.contains('narrow')) { links.draw([]); return; }
+      const [vw, vh] = view(cur);
+      const f = C.pos(mid, box);
+      const s = Math.min(f.w / vw, f.h / vh) || 1;
+      const ox = f.x + (f.w - vw * s) / 2, oy = f.y + (f.h - vh * s) / 2;
+      links.draw(labels.map((l) => {
+        const r = C.pos(l.el, box);
+        const a = [ox + l.at[0] * s, oy + l.at[1] * s];
+        const leftSide = r.cx < a[0];
+        const start = [leftSide ? r.x + r.w + 2 : r.x - 2, r.cy];
+        return { id: l.id, d: `M${start[0]},${start[1]} L${a[0]},${a[1]}`, end: a, dir: [0, 0], head: false, state: l.state };
+      }));
+    }
+
+    function draw(nv) {
+      cur = nv;
+      const parts = (Array.isArray(nv.parts) ? nv.parts : []).filter((p) => p && typeof p === 'object');
+      const [vw, vh] = view(nv);
+      set(svg, { viewBox: `0 0 ${vw} ${vh}` });
+      const named = parts.map((p, i) => ({ p, i, id: C.idOf(p, i) })).filter((x) => x.p.text);
+      const st = C.states(nv, named.map((x) => x.id));
+      const stOf = new Map(named.map((x, k) => [x.id, st[k]]));
+      const act = new Set(C.active(nv));
+      box.setAttribute('dir', C.rtl(parts) ? 'rtl' : 'ltr');
+      box.classList.toggle('has-active', act.size > 0);
+      box.classList.toggle('narrow', (el.clientWidth || 400) < 520 || (el.clientHeight || 300) > (el.clientWidth || 400) * 1.15);
+      svg.textContent = '';
+      parts.forEach((p, i) => {
+        const node = shapeOf(p);
+        if (!node) return;
+        const id = C.idOf(p, i);
+        const col = C.tone(p.tone, i);
+        const lineish = p.shape === 'line' || (p.shape === 'path' && p.fill === 'none');
+        set(node, { class: 'part ' + (stOf.get(id) || 'on') + (act.has(id) ? ' lit' : ''), fill: lineish ? 'none' : col, stroke: lineish ? col : null });
+        node.style.setProperty('--c', col);
+        svg.appendChild(node);
+      });
+      // numbered badges on the drawing (used on a narrow screen, where no lines are drawn)
+      named.forEach((x, k) => {
+        const [ax, ay] = anchor(x.p);
+        const g = set(svgEl('g'), { class: 'badge ' + st[k] });
+        const num = set(svgEl('text'), { x: ax, y: ay, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': Math.max(8, vw / 30) });
+        num.textContent = String(k + 1);
+        g.append(set(svgEl('circle'), { cx: ax, cy: ay, r: Math.max(7, vw / 32) }), num);
+        svg.appendChild(g);
+      });
+      // label cards: on the side of the drawing nearer each part, from top to bottom
+      colA.textContent = ''; colB.textContent = '';
+      labels = named.map((x, k) => ({ ...x, k, at: anchor(x.p), state: st[k] }))
+        .sort((a, b) => a.at[1] - b.at[1]);
+      const rtl = box.getAttribute('dir') === 'rtl';
+      for (const l of labels) {
+        const card = VL.el('div', 'vl-node small');
+        C.fillNode(card, { text: l.p.text, note: l.p.note, icon: String(l.k + 1), tone: l.p.tone }, l.i);
+        C.setState(card, l.state);
+        l.el = card;
+        const left = l.at[0] < vw / 2;
+        (left !== rtl ? colA : colB).appendChild(card); // colA is the left column on screen
+      }
+      watch.soon();
+    }
+    const view = (nv) => (Array.isArray(nv.view) && +nv.view[0] > 0 && +nv.view[1] > 0 ? [+nv.view[0], +nv.view[1]] : [300, 300]);
+    const watch = C.watch(box, lines);
+    draw(v);
+    return {
+      update: draw,
+      report: () => ({ parts: (cur.parts || []).length, active: C.active(cur) }),
+      destroy() { watch.stop(); links.destroy(); },
+    };
+  }
+  VL.register('labelled', { mount });
+})();

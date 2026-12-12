@@ -4,47 +4,11 @@
 // The same words go to every AI company, so pictures look alike whichever one is used.
 
 import { KINDS } from '../visual/plan.js';
+import { fixKind, CONCEPT_KINDS } from '../visual/tidy-concept.js';
+import { LANGUAGE, LEVEL_RULES } from './prompt-language.js';
 import { normalize } from '../visual/sync.js';
 
 export const LEVELS = [1, 2, 3, 4];
-
-const LANGUAGE = `Picture types (field "kind"):
-- "diagram": flat drawing. {kind:"diagram", view:[w,h] (default [400,300]), items:[...]}. Every item is one flat object with a unique "id"
-  and a "shape" field naming what it is, with its numbers beside it (never nested), e.g.
-  {"id":"plate1","shape":"rect","x":120,"y":60,"w":20,"h":180,"fill":"metal"} or {"id":"t1","shape":"text","x":200,"y":30,"text":"..."}.
-  Shapes: rect {x,y,w,h,r?} (x,y = top-left corner); circle {x,y,r}; line|arrow {x1,y1,x2,y2}; polygon {points:[[x,y],...]}; path {d};
-  text {x,y,text,size?,weight?,anchor?:"middle"|"start"(left edge at x)|"end"}; tex {x,y,w,h,tex} (a LaTeX formula centred in its box).
-  Style on any item: fill, stroke, sw (line width), opacity, dash:true. Movement (level 2+ only): flow:true (dashes travel along a line),
-  blink:true, glow:true, along:[[x,y],...] + dur (seconds): the shape keeps travelling through these points.
-- "graph": chart of lines through zero. {kind:"graph", x:{label,max}, y:{label,max}, lines:[{id,slope,label?,color?}],
-  points:[{id,x,y,label?,guides?:true}], note?}
-- "cards": a few cards side by side. {kind:"cards", columns?, active?:id, cards:[{id,big,tex?:true (big is LaTeX),title?,sub?,color?}]}
-- "formula": one big formula with a legend. {kind:"formula", tex, note?, legend?:[{id,sym,text}], active?:id,
-  triangle?:{top,left,right,hide?:"top"|"left"|"right"}}
-- "scene3d": 3D scene the reader can turn. {kind:"scene3d", fit? (scene radius), camera?:{yaw,pitch,dist}, objects:[...]}. Every object
-  has an "id" and a "shape" field, e.g. {"id":"p1","shape":"box","at":[-1,0,0],"size":[0.1,2,2],"color":"metal"}. Shapes:
-  box {at:[x,y,z],size:[w,h,d],color,opacity?,label?}; sphere {at,r,color,text?}; line|arrow {from:[x,y,z],to,color,dash?};
-  label {at,text,color?,size?}; flow {path:[[x,y,z],...],count,r?,color,text?,speed?} (balls travelling along a path).
-  Axes: x right, y up, z toward the viewer. Keep the scene within about 3 units of the centre.
-- "pair": two pictures side by side (one above the other on a tall screen). {kind:"pair", a:{...any picture above}, b:{...}}.
-  Use it to show the same idea two ways, e.g. a graph beside a 3D model, or a diagram beside its formula. A step changes a half
-  with {"a":{...only what changes}} or {"b":{...}}.
-A step's "visual" uses the same layout as the picture: {"items":[{"id":"plate1","x":140},{"id":"t2","shape":"text","x":200,"y":260,"text":"..."}]}
-(an item already on screen needs only its id and what changes; a new item needs its shape), {"objects":[...]} in a scene3d,
-{"a":{"items":[...]}} in a pair.
-Colours: ink, mute, line, acc, plus, minus, field, metal, insulator, water, green, battery, paper, hl, or any CSS colour.
-Level 4 adds "controls":[{id,label,min,max,step,value,unit?}] (1 to 4 sliders) on the picture. Any number in the picture may then be
-the text "=expression" using the slider ids (e.g. "x":"=40+30*V"; + - * / ^, sin cos sqrt abs min max pow log exp, pi), and any text
-may contain "{id}" or "{id:2}" to show a slider's value. Use this so moving a slider changes the picture in a way that teaches.
-A number that follows a slider must start with "=" ("r":"=0.5+V/10"), never a bare name. Never put "{id}" inside a LaTeX formula (tex, sym, big with tex:true):
-write formulas with plain letters, and show values in a separate text such as "d = {d} mm".
-In scene3d use exactly the field names above (at, size, r, from, to, path) with plain numbers, so every object can be drawn.`
-
-const LEVEL_RULES = `Levels:
-1 = still 2D picture (no flow, blink, glow or along).
-2 = 2D picture with movement that shows what happens (flow, along, blink, glow).
-3 = 3D scene ("scene3d"), for things that have a shape in space.
-4 = a model to play with: level 2 or 3 picture plus "controls" sliders that change it.`;
 
 export function systemPrompt() {
   return `You draw teaching pictures for a study app. A student reads a text aloud; beside it, your picture shows what the current part is about, and changes step by step as the reading moves on.
@@ -64,7 +28,7 @@ export function userPrompt(section, request) {
   const ask = request.mode === 'exactly'
     ? `Make a level ${request.level} picture.`
     : `The student chose level ${request.level}: make a level ${request.level} picture.` +
-      (request.level >= 3 ? ' When a chart or a flat diagram explains the idea well, use "pair" to show it beside a 3D model of the same thing.' : '') +
+      (request.level >= 3 ? ' Use 3D only when the subject has a real shape in space; then a "pair" of an idea picture beside the 3D model often teaches best. Otherwise make a rich level 2 idea picture.' : '') +
       ' Go lower only when the part has truly nothing that can be shown that way.';
   return `${ask}\nSection text:\n"""\n${section.text}\n"""`;
 }
@@ -78,7 +42,7 @@ export function parseScene(text) {
   const b = s.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('no JSON in the answer');
   const o = readJson(s.slice(a, b + 1));
-  if (!o || !o.visual || !KINDS.includes(o.visual.kind)) throw new Error('no usable picture in the answer');
+  if (!o || !o.visual || !KINDS.includes(fixKind(o.visual.kind))) throw new Error('no usable picture in the answer');
   return o;
 }
 
@@ -189,6 +153,7 @@ export function guessLevel(v) {
   if (Array.isArray(v.controls) && v.controls.length) return 4;
   if (v.kind === 'scene3d') return 3;
   if (v.kind === 'pair') return Math.max(guessLevel(v.a), guessLevel(v.b));
+  if (CONCEPT_KINDS.includes(fixKind(v.kind))) return 2;
   const items = v.items || [];
   if (items.some((it) => it && (it.flow || it.blink || it.along))) return 2;
   return 1;
