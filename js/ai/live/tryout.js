@@ -5,6 +5,8 @@
 // "box": true, a step's changes as a map of ids), with two steps that start at words of the
 // section. Its answer then goes through the same reading, checking and drawing as a real one.
 // It is offered only when the page address ends with ?tryout=1 (for testing).
+// With &tryformula=1 the level-3 answer puts a formula card with its legend beside the 3D
+// model in place of the graph (Omer's real part 2, Dec 12: C = κC0), to check that card.
 
 export const tryoutOn = () => typeof location !== 'undefined' && /[?&]tryout=1\b/.test(location.search || '');
 
@@ -34,8 +36,11 @@ export function tryoutAnswer(level, title, text) {
       visual.controls = [{ id: 'd', label: 'מרחק', min: 0.6, max: 2, step: 0.1, value: 1.2 }];
       visual.objects = visual.objects.map((o) => (o.box || o.type === 'box' ? { ...o, at: [o.at[0], o.at[1] > 0 ? '=d/2+0.3' : '=-d/2-0.3', 0] } : o));
     } else {
-      // level 3: a graph beside the 3D model, the way the AI is asked to do it
-      visual = { kind: 'pair', a: { kind: 'graph', x: { label: 'V', max: 10 }, y: { label: 'q', max: 10 },
+      // level 3: a graph (or a formula card) beside the 3D model, the way the AI is asked to do it
+      const formula = typeof location !== 'undefined' && /[?&]tryformula=1\b/.test(location.search || '');
+      if (formula) visual = { kind: 'pair', b: visual, a: { kind: 'formula', tex: 'C = \\kappa C_0', legend: [
+        { id: 'k', sym: '\\kappa', text: 'מקדם דיאלקטרי' }, { id: 'c0', sym: 'C_0', text: 'קיבול בלי חומר' }] } };
+      else visual = { kind: 'pair', a: { kind: 'graph', x: { label: 'V', max: 10 }, y: { label: 'q', max: 10 },
         lines: [{ id: 'c', slope: 0.8, label: 'C' }], points: [{ id: 'p', x: 6, y: 4.8, guides: true }] }, b: visual };
     }
   }

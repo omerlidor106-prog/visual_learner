@@ -138,6 +138,7 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
     fixed picture per level (never saved), written the way Gemini really writes (type, flags, nested
     objects, steps as id maps), with two steps tied to words of the section — to test the whole AI path without a key.
     `?tryout=1&pace=free` makes the stand-in keep the free key's spacing (12 s), to see the pacing.
+    `&tryformula=1` puts a formula card beside the 3D model at level 3. A formula card never scrolls: a wide formula is made smaller to fit (`formula.js`, Omer Dec 12).
   - `cost.js` Gemini prices (checked Dec 11 2026; Gemini 3.8 Flash price doubles on Jan 1 2027), the
     expected answer length per level (learned in `aiOut`), and the month's spending (`aiSpent`)
     against the limit `aiLimit` (only when `aiPaid` is on).
