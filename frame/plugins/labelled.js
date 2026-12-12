@@ -39,6 +39,35 @@
     if (p.shape === 'path') { const m = /(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(String(p.d || '')); return m ? [+m[1], +m[2]] : [0, 0]; }
     return [n0(p.x, 0), n0(p.y, 0)];
   }
+  /** Other places inside a part for its badge and line end, nearest the middle first. */
+  function spots(p) {
+    const out = [anchor(p)];
+    if (Array.isArray(p.at)) return out;
+    let cx, cy, rx, ry;
+    if (p.shape === 'circle' || p.shape === 'ellipse') {
+      cx = n0(p.x, 0); cy = n0(p.y, 0);
+      rx = n0(p.rx, n0(p.r, 10)); ry = n0(p.ry, n0(p.r, 10));
+    } else if (p.shape === 'rect') {
+      rx = n0(p.w, 0) / 2; ry = n0(p.h, 0) / 2; cx = n0(p.x, 0) + rx; cy = n0(p.y, 0) + ry;
+    } else return out;
+    for (const f of [0.45, 0.7, 0.85]) {
+      for (let a = 0; a < 8; a++) {
+        const t = (a * Math.PI) / 4 - Math.PI / 4; // start upper right
+        out.push([cx + Math.cos(t) * rx * f, cy + Math.sin(t) * ry * f]);
+      }
+    }
+    return out;
+  }
+  /** One place per named part, so that no two badges sit on each other (a cell and its nucleus). */
+  function placeAll(named, gap) {
+    const placed = [];
+    return named.map((x) => {
+      const cand = spots(x.p);
+      const ok = cand.find((q) => placed.every((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) >= gap)) || cand[0];
+      placed.push(ok);
+      return ok;
+    });
+  }
 
   function mount(el, v) {
     const box = VL.el('div', 'vl-cx vl-labelled');
@@ -89,18 +118,21 @@
         svg.appendChild(node);
       });
       // numbered badges on the drawing (used on a narrow screen, where no lines are drawn)
+      const br = Math.max(7, vw / 32);
+      const at = placeAll(named, br * 2.6);
       named.forEach((x, k) => {
-        const [ax, ay] = anchor(x.p);
+        const [ax, ay] = at[k];
         const g = set(svgEl('g'), { class: 'badge ' + st[k] });
         const num = set(svgEl('text'), { x: ax, y: ay, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': Math.max(8, vw / 30) });
         num.textContent = String(k + 1);
-        g.append(set(svgEl('circle'), { cx: ax, cy: ay, r: Math.max(7, vw / 32) }), num);
+        g.append(set(svgEl('circle'), { cx: ax, cy: ay, r: br }), num);
         svg.appendChild(g);
       });
       // label cards: on the side of the drawing nearer each part, from top to bottom
       colA.textContent = ''; colB.textContent = '';
-      labels = named.map((x, k) => ({ ...x, k, at: anchor(x.p), state: st[k] }))
-        .sort((a, b) => a.at[1] - b.at[1]);
+      const narrow = box.classList.contains('narrow');
+      labels = named.map((x, k) => ({ ...x, k, at: at[k], state: st[k] }))
+        .sort((a, b) => (narrow ? a.k - b.k : a.at[1] - b.at[1]));
       const rtl = box.getAttribute('dir') === 'rtl';
       for (const l of labels) {
         const card = VL.el('div', 'vl-node small');
@@ -108,7 +140,8 @@
         C.setState(card, l.state);
         l.el = card;
         const left = l.at[0] < vw / 2;
-        (left !== rtl ? colA : colB).appendChild(card); // colA is the left column on screen
+        // colA is the left column on screen; on a narrow screen all cards go in one list by number
+        (narrow || left !== rtl ? colA : colB).appendChild(card);
       }
       watch.soon();
     }

@@ -23,7 +23,7 @@
 .vl-node.small .ic { font-size: 13px; font-weight: 800; min-width: 1.5em; height: 1.5em; border-radius: 50%;
   display: grid; place-items: center; background: var(--c); color: var(--card); }
 
-.vl-node.ghost, .ev.ghost, .cell.ghost, .lab.ghost { opacity: .15; filter: grayscale(.7); }
+.vl-node.ghost, .ev.ghost, .cell.ghost, .lab.ghost { opacity: .22; filter: grayscale(.7); }
 .vl-node.now, .ev.now .vl-node { border-color: var(--c); scale: 1.06; z-index: 2;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent), 0 10px 26px color-mix(in srgb, var(--c) 28%, transparent);
   animation: vl-glow 2.2s ease-in-out infinite; }
@@ -146,6 +146,8 @@
 .vl-labelled.narrow .badge { display: inline; }
 .vl-labelled.narrow .figure { grid-row: 1; grid-column: 1 / -1; }
 .vl-labelled.narrow .labels { grid-row: 2; height: auto; justify-content: flex-start; gap: 6px; }
+.vl-labelled.narrow .labels.a { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.vl-labelled.narrow .labels.b { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .vl-node.now, .ev.now .vl-node { animation: none; }
