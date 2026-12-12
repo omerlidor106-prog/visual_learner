@@ -34,6 +34,7 @@ export class Stage {
     this.current = null; // { scene, step }
     this.drawn = 0; // pictures the frame said it drew
     this.log = []; // what the frame reported, for tests
+    this.draws = []; // what the frame says it really drew (frame/draw-report.js), for the report to send
     this.watch = null;
     addEventListener('message', (e) => {
       if (e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object') return;
@@ -94,6 +95,11 @@ export class Stage {
   _post(msg) { this.frame.contentWindow.postMessage(msg, '*'); }
 
   _fromFrame(msg) {
+    if (msg.type === 'drawInfo') {
+      this.draws.push({ key: msg.key, at: new Date().toISOString(), info: msg.info });
+      if (this.draws.length > 60) this.draws.shift();
+      return;
+    }
     this.log.push(msg);
     if (this.log.length > 200) this.log.shift();
     if (msg.type === 'ready') {

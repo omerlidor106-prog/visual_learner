@@ -84,7 +84,17 @@
   };
 
   /** Draw a formula into an element (KaTeX), or show it as plain text if that fails. */
+  // The AI sometimes wraps a formula in $…$, \(…\) or \[…\], or doubles every backslash.
+  VL.cleanTex = (tex) => {
+    let s = String(tex == null ? '' : tex).trim();
+    for (const [a, b] of [['$$', '$$'], ['$', '$'], ['\\[', '\\]'], ['\\(', '\\)']]) {
+      if (s.startsWith(a) && s.endsWith(b) && s.length > a.length + b.length) { s = s.slice(a.length, -b.length).trim(); break; }
+    }
+    if (/\\\\[A-Za-z]/.test(s) && !/(^|[^\\])\\[A-Za-z]/.test(s)) s = s.replace(/\\\\(?=[A-Za-z{}])/g, '\\');
+    return s;
+  };
   VL.tex = (el, tex, display = true) => {
+    tex = VL.cleanTex(tex);
     try { katex.render(String(tex), el, { displayMode: display, throwOnError: false, strict: 'ignore', trust: false }); }
     catch (e) { el.textContent = tex; }
   };
@@ -135,6 +145,7 @@
     return Number.isFinite(v) ? v : 0;
   };
 
+  const TEX_KEYS = new Set(['tex', 'sym', 'latex', 'formula']);
   /** A copy of a picture with every "=expression" and {name} filled in from `vars`. */
   VL.resolve = (x, vars) => {
     if (typeof x === 'string') {
@@ -147,7 +158,9 @@
       });
     }
     if (Array.isArray(x)) return x.map((y) => VL.resolve(y, vars));
-    if (x && typeof x === 'object') { const o = {}; for (const k in x) o[k] = VL.resolve(x[k], vars); return o; }
+    // LaTeX keeps its own braces: in \frac{A}{d} the {d} is LaTeX, not the slider d (Omer's
+    // screenshot, Dec 12: C = εA/d came out as C = εA/1 .5). Slider values go in plain texts only.
+    if (x && typeof x === 'object') { const o = {}; for (const k in x) o[k] = TEX_KEYS.has(k) || (k === 'big' && x.tex === true) ? x[k] : VL.resolve(x[k], vars); return o; }
     return x;
   };
 

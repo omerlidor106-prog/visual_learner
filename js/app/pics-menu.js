@@ -19,8 +19,9 @@ import { levelChoices } from './start-levels.js';
  * @param {() => HTMLElement[]} o.prepare  "prepare all ahead" lines, or none
  * @param {() => void} o.connectKey
  * @param {() => void} [o.onLevel]       the amount to put into pictures changed
+ * @param {() => HTMLElement} [o.footer] shown last ("save a report to send")
  */
-export function initPicsMenu({ button, badge, hold, parts, progress, prepare, connectKey, onLevel }) {
+export function initPicsMenu({ button, badge, hold, parts, progress, prepare, connectKey, onLevel, footer }) {
   let redraw = null;
 
   function open() {
@@ -31,6 +32,7 @@ export function initPicsMenu({ button, badge, hold, parts, progress, prepare, co
       extra.append(el('h3', { text: t('startLevelsTitle') }),
         ...levelChoices({ connectKey, name: 'menuLevel', onPick: () => { if (onLevel) onLevel(); setTimeout(fill, 0); } }).filter(Boolean),
         ...prepare());
+      if (footer) extra.append(footer());
     };
     box.append(...parts, extra);
     fill();

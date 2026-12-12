@@ -36,9 +36,11 @@ export const gemini = {
     const cand = (r.candidates || [])[0];
     if (!cand) throw new AiError('bad', 'no answer');
     if (cand.finishReason === 'SAFETY' || cand.finishReason === 'PROHIBITED_CONTENT') throw new AiError('refused', cand.finishReason);
-    if (cand.finishReason === 'MAX_TOKENS') throw new AiError('cut', 'answer too long');
     const text = ((cand.content && cand.content.parts) || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
     const u = r.usageMetadata || {};
-    return { text, usage: { input: u.promptTokenCount || 0, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) } };
+    const usage = { input: u.promptTokenCount || 0, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), thoughts: u.thoughtsTokenCount || 0 };
+    // the cut answer goes with the error, for the report (js/ai/ai-log.js)
+    if (cand.finishReason === 'MAX_TOKENS') { const e = new AiError('cut', 'answer too long'); e.raw = text; e.usage = usage; throw e; }
+    return { text, usage, finish: cand.finishReason || '' };
   },
 };

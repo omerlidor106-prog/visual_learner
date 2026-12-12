@@ -46,7 +46,7 @@ const sandbox = {
 };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
-for (const f of ['kit', 'plugins/diagram', 'plugins/graph', 'plugins/scene3d', 'plugins/cards', 'plugins/formula', 'plugins/pair', 'host'])
+for (const f of ['kit', 'scene-fix', 'draw-report', 'plugins/diagram', 'plugins/graph', 'plugins/scene3d', 'plugins/cards', 'plugins/formula', 'plugins/pair', 'host'])
   vm.runInContext(fs.readFileSync(new URL(`../frame/${f}.js`, import.meta.url), 'utf8'), sandbox, { filename: f });
 const VL = sandbox.VL;
 const run = (ms) => { for (let t = 0; t < ms; t += 50) { now += 50; const q = rafQ; rafQ = []; q.forEach((f) => f(now)); const due = timers.filter((x) => x.due <= now); timers = timers.filter((x) => x.due > now); due.forEach((x) => x.f()); } };

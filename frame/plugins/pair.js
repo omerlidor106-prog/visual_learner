@@ -31,12 +31,21 @@
         if (h.inst && h.inst.destroy) h.inst.destroy();
         h.node.textContent = '';
         h.kind = part.kind;
-        h.inst = VL.plugins[part.kind].mount(h.node, part) || {};
+        // A half that can't be drawn (a 3D scene with nothing usable in it) is left out and the
+        // other half takes the whole width, so no empty panel stays on screen (Omer, Dec 12).
+        try { h.inst = VL.plugins[part.kind].mount(h.node, part) || {}; h.error = ''; }
+        catch (err) { h.inst = null; h.kind = ''; h.node.textContent = ''; h.error = String((err && err.message) || err); }
       }
+      for (const h of halves) h.node.classList.toggle('empty', !h.inst);
+      box.classList.toggle('single', halves.filter((h) => h.inst).length === 1);
+      if (!halves.some((h) => h.inst)) throw new Error('neither half could be drawn: ' + halves.map((h) => h.error).filter(Boolean).join('; '));
     }
     draw(v);
     return {
       update: draw,
+      report: () => Object.fromEntries(halves.map((h) => [h.k, h.inst
+        ? { kind: h.kind, ...(h.inst.report ? h.inst.report() : {}), seen: VL.describe ? VL.describe(h.node) : null }
+        : { left_out: h.error || 'no picture' }])),
       zoom(z) { for (const h of halves) if (h.inst && h.inst.zoom) h.inst.zoom(z); },
       destroy() { if (ro) ro.disconnect(); for (const h of halves) if (h.inst && h.inst.destroy) h.inst.destroy(); },
     };

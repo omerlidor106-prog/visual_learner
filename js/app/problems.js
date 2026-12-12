@@ -14,6 +14,7 @@ import { t } from '../reader/i18n/i18n.js';
 export function initProblems({ button }) {
   const items = new Map(); // code → { key (its text in strings.js), detail, fix }
   let open = null; // redraws the list while it is showing
+  let footer = null; // always at the bottom of the list ("save a report to send")
 
   function draw() {
     button.hidden = items.size === 0;
@@ -25,13 +26,14 @@ export function initProblems({ button }) {
     const box = el('div', { class: 'problems-sheet' });
     const fill = () => {
       box.textContent = '';
-      if (!items.size) { box.append(el('p', { text: t('problemsNone') })); return; }
+      if (!items.size) box.append(el('p', { text: t('problemsNone') }));
       for (const { key, detail, fix } of items.values()) {
         const li = el('div', { class: 'problem' }, el('p', { class: 'p-text', text: t(key) }));
         if (detail) li.append(el('p', { class: 'p-detail', text: detail }));
         if (fix) li.append(el('button', { class: 'btn primary p-fix', type: 'button', text: t(fix.key), onclick: () => { open = null; fix.run(); } }));
         box.append(li);
       }
+      if (footer) box.append(footer());
     };
     fill();
     open = fill;
@@ -49,6 +51,8 @@ export function initProblems({ button }) {
     },
     clear(code) { if (items.delete(code)) draw(); },
     relabel: () => { if (open) open(); },
+    /** Something shown at the bottom of the list every time (the report button). */
+    setFooter(make) { footer = make; },
     list: () => [...items.entries()].map(([code, v]) => ({ code, ...v })),
   };
 }
