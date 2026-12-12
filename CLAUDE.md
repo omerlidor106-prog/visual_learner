@@ -51,7 +51,9 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   `vendor/pdfjs`, loaded only when a PDF is chosen; joins wrapped lines into paragraphs),
   `prepare.js` ("prepare all pictures ahead" in the picture menu, with time and cost; nothing
   pops up after a paste (Omer, Dec 11); makes the missing parts nearest-first, 1 at a time with the Claude account, 2 with
-  a key), `section-marks.js` (the strip under the progress bar: which parts have an AI
+  a key; `start({ onStep })` resolves with `{ failed, stopped }`), `prep-screen.js` (the waiting screen
+  for "prepare all, then start" from the start screen: progress, Stop, then a big Start button; the
+  reading starts only when he presses it, Omer Dec 12), `section-marks.js` (the strip under the progress bar: which parts have an AI
   picture, which are being made),
   `install.js` (registers `sw.js`, only on the real site, never in a frame; the install button is
   gone from the start screen, installing is parked, Omer Dec 12),
@@ -74,33 +76,45 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   `cleanPlan` drops anything malformed. `sync.js` — where each scene starts in the text
   and which picture goes with a word. `stage.js` — the only file that talks to the picture drawer;
   it draws in the sealed frame, or in the page (`inpage.js`, a shadow box) inside the Claude copy
-  or when the frame hasn't answered after 5 s, and reports every failure (onProblem);
+  or when the frame hasn't answered after 5 s, and reports every failure (onProblem). In the page the
+  picture sits in `.pic-slot` with the same geometry as the check window's box (absolute, inset 0).
+  About 1.2 s after each picture (page mode) `_probe` checks it: size, see-through, what lies on top
+  of its middle (the app's own windows don't count), screen-update count; it makes a see-through
+  picture visible (`host.reveal()`), logs the result and keeps the last one as `lastCheck`, which
+  the copyable report shows (Dec 12: in the Claude copy the check window drew but the main view
+  stayed blank; cause not confirmed from here);
   `frame-doc.js` builds the frame page as one `srcdoc` (scripts, CSS, KaTeX fonts inlined),
   because inside claude.ai the sealed frame can't load its own files (white picture, Dec 11);
   if that fails it falls back to `frame/frame.html`.
 - `frame/` — the sealed-off picture frame (`sandbox="allow-scripts"`, no same-origin): it
   can't touch the text, the reading, saved data or keys; a broken picture only breaks
   itself. `kit.js` shared tools (colours, smooth movement, formulas, `VL.still`, the safe
-  calculator `VL.calc` / `VL.resolve` for sliders); `host.js` the drawer (show/clear, sliders,
-  zoom), used by the frame and by `js/visual/inpage.js`; `frame.js` only the message loop;
-  `plugins/` one file per picture type: `scene3d`, `diagram`, `graph`, `cards`, `formula`.
-  New type = new file + a `<script>` line in `frame/frame.html` + its name in `KINDS`.
+  calculator `VL.calc` / `VL.resolve` for sliders; `VL.raf` = the next screen update with a 34 ms
+  timer as a back-up, used for every fade-in and movement, so pictures never stay see-through if
+  screen updates stall); `host.js` the drawer (show/clear, sliders,
+  zoom, `inspect()` / `reveal()` for the check), used by the frame and by `js/visual/inpage.js`; `frame.js` only the message loop;
+  `plugins/` one file per picture type: `scene3d`, `diagram`, `graph`, `cards`, `formula`, and
+  `pair` (two pictures side by side, e.g. a graph beside a 3D model; stacked when the half is tall).
+  New type = new file + a `<script>` line in `frame/frame.html` and in `index.html` + its name in
+  the list in `js/visual/inpage.js` + its name in `KINDS` (`js/visual/plan.js`).
 - `js/ai/generator.js` — the one door for pictures. `makePlan`: hand-made lesson
   (`providers/prepared.js`, `lessons/index.json`, empty since Dec 12) or the simple no-AI picture per section
   (`providers/basic.js`). Also re-exports the AI parts:
   - `sections.js` cuts the text into sections (a heading starts one; any part is cut at the next
-    paragraph once it has about 50 words, so the capacitors text gets 11 parts like the hand-made
-    lesson; Omer wants at least that many pictures, Dec 12). The AI is asked for about one step
-    per 25 words (`prompt.js`).
+    paragraph once it has about 30 words (`WORDS`); Omer: no dead time, more pictures, Dec 12). The AI
+    is asked for about one step per sentence (one per 15 words, usually 3 to 6), for a general picture
+    of the topic even for an introduction, for exactly the level he chose (lower only when nothing
+    can be shown that way), and at level 3+ for a `pair` (a graph or diagram beside a 3D model).
     Section k is the same part for the simple picture and the AI picture.
-  - `scene-maker.js` asks the AI for one section's picture; `prompt.js` the instructions
-    and the checks on the answer; `cache.js` saves every answer on the device (IndexedDB; gives up after 2.5 s, since storage can hang inside a framed page),
+  - `scene-maker.js` asks the AI for one section's picture (an unreadable answer is asked for once
+    more, `onRetry`); `prompt.js` the instructions and the checks on the answer (`readJson` repairs
+    small JSON mistakes: a " inside a Hebrew short form, missing or extra commas, a cut-off end); `cache.js` saves every answer on the device (IndexedDB; gives up after 2.5 s, since storage can hang inside a framed page),
     so nothing is paid for twice.
   - `live/` one adapter per AI company, all with `fetch` only: `anthropic.js`, `openai.js`,
     `gemini.js` (the person's own key) and `claude-account.js` (inside a claude.ai page,
     `window.claude.sample`, billed to the person's own Claude plan). `providers.js` lists them.
     `tryout.js`: a free stand-in AI, only with `?tryout=1` in the address, that answers with
-    a fixed picture per level (never saved) — to test the whole AI path without an account.
+    a fixed picture per level (level 3 is a `pair`; never saved) — to test the whole AI path without an account.
     `?frame=off` / `?frame=on` forces drawing in the page / in the frame.
 
   - `cost.js` the cost estimate: prices per model (checked on the companies' pages Dec 11
