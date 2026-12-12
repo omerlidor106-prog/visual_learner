@@ -28,6 +28,14 @@ addEventListener('error', (e) => {
 }, true);
 addEventListener('unhandledrejection', (e) => log('error', 'unhandled: ' + errText(e.reason)));
 
+// How many screen updates the page gets per second (about 60 when all is well). If this is
+// near 0 while the page is on screen, pictures that fade in or move can stay invisible.
+let ticks = 0;
+let rate = 'not measured yet';
+const count = () => { ticks++; requestAnimationFrame(count); };
+requestAnimationFrame(count);
+setInterval(() => { rate = Math.round(ticks / 5) + ' per second (' + document.visibilityState + ')'; ticks = 0; }, 5000);
+
 function storage() {
   const out = [];
   try { localStorage.setItem('vl-probe', '1'); localStorage.removeItem('vl-probe'); out.push('localStorage ok'); }
@@ -58,6 +66,7 @@ export function report(more) {
     storage: storage(),
     browser: navigator.userAgent,
     window: innerWidth + 'x' + innerHeight,
+    screenUpdates: rate,
     visualPane: box(document.getElementById('visualPane')),
     pictureBox: box(document.getElementById('framePage') || document.getElementById('frame')),
   };
@@ -66,6 +75,7 @@ export function report(more) {
     const root = page.shadowRoot.getElementById('root');
     facts.drawn = root ? root.childElementCount + ' element(s), ' + (root.querySelector('svg, canvas') ? 'has drawing' : 'no drawing') : 'no root';
   }
+  if (window.__lastPictureCheck) facts.lastCheck = window.__lastPictureCheck();
   try { Object.assign(facts, more ? more() : {}); } catch (e) { facts.more = 'failed: ' + e.message; }
   const head = Object.entries(facts).map(([k, v]) => k + ': ' + v).join('\n');
   return 'Visual Learner check\n' + head + '\n---\n' + (lines.join('\n') || '(nothing logged yet)');

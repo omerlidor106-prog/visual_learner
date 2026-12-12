@@ -142,7 +142,8 @@
           const inst = plugin.mount(el, pic) || {};
           const old = cur;
           cur = { scene: m.scene, kind: v.kind, el, inst, key: m.key, raw, vars, zoom: 1 };
-          requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('entering')));
+          VL.raf(() => VL.raf(() => el.classList.remove('entering')));
+          setTimeout(() => el.classList.remove('entering'), 300); // never stays see-through
           if (old) {
             old.el.classList.add('leaving');
             setTimeout(() => { try { old.inst.destroy && old.inst.destroy(); } catch (e) { /* ignore */ } old.el.remove(); }, 450);
@@ -169,6 +170,26 @@
     }
     // A picture that breaks later (while moving) is reported through fail().
     const fail = (err) => { if (cur) failed(cur.key, err); };
-    return { receive, fail };
+
+    /** What is on screen right now, for the troubleshooting log: sizes and see-through-ness. */
+    function inspect() {
+      const size = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), x: r.left, y: r.top }; };
+      const rootBox = size(root);
+      if (!cur) return { root: rootBox, picture: null };
+      const draw = cur.el.querySelector('svg, canvas, .vl-cards, .vl-formula');
+      const cs = getComputedStyle(cur.el);
+      return {
+        key: cur.key, kind: cur.kind, root: rootBox, picture: size(cur.el), drawing: draw ? size(draw) : null,
+        drawingTag: draw ? draw.tagName.toLowerCase() : 'none', opacity: cs.opacity, visibility: cs.visibility,
+        entering: cur.el.classList.contains('entering'), frames: VL.frames,
+      };
+    }
+    /** Make the current picture fully visible (used if a check finds it see-through). */
+    function reveal() {
+      if (!cur) return;
+      cur.el.classList.remove('entering', 'leaving');
+      for (const n of cur.el.querySelectorAll('.new')) n.classList.remove('new');
+    }
+    return { receive, fail, inspect, reveal };
   };
 })();

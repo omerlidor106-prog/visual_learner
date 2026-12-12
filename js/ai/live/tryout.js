@@ -1,6 +1,6 @@
 // A stand-in "AI" for checking the whole picture path without any account, key or cost:
 // it answers every section with a ready-made picture (two capacitor plates in 3D, a
-// diagram, or a model with a slider, by the level asked), written exactly the way a real
+// diagram, a graph beside a 3D model, or a model with a slider, by the level asked), written exactly the way a real
 // AI answers. Its answer then goes through the same reading, checking and drawing as a
 // real one. It is offered only when the page address ends with ?tryout=1 (for testing).
 
@@ -30,6 +30,10 @@ export function tryoutAnswer(level, title) {
     if (lv === 4) {
       visual.controls = [{ id: 'd', label: 'מרחק', min: 0.6, max: 2, step: 0.1, value: 1.2 }];
       visual.objects = visual.objects.map((o) => (o.shape === 'box' ? { ...o, at: [o.at[0], o.at[1] > 0 ? '=d/2+0.3' : '=-d/2-0.3', 0] } : o));
+    } else {
+      // level 3: a graph beside the 3D model, the way the AI is asked to do it
+      visual = { kind: 'pair', a: { kind: 'graph', x: { label: 'V', max: 10 }, y: { label: 'q', max: 10 },
+        lines: [{ id: 'c', slope: 0.8, label: 'C' }], points: [{ id: 'p', x: 6, y: 4.8, guides: true }] }, b: visual };
     }
   }
   return JSON.stringify({ level: lv, title: title || 'חיבור קבלים במקביל', caption: 'שני קבלים, כל אחד עם לוחות טעונים.', visual, steps: [] });

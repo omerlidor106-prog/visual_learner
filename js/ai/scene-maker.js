@@ -10,10 +10,10 @@ import { cacheKey, getCached, putCached } from './cache.js';
 const MAX_TOKENS = { 1: 4000, 2: 5000, 3: 7000, 4: 9000 };
 
 /**
- * @param {{ section, request: { mode: 'upTo' | 'exactly', level }, ai: { provider, key, model }, signal }} o
+ * @param {{ section, request: { mode: 'upTo' | 'exactly', level }, ai: { provider, key, model }, signal, onRetry?: (why: string) => void }} o
  * @returns {Promise<{ scene, usage, cached }>}
  */
-export async function makeScene({ section, request, ai, signal }) {
+export async function makeScene({ section, request, ai, signal, onRetry }) {
   const keep = ai.provider !== 'tryout'; // the try-out's stand-in pictures are never kept
   const key = await cacheKey(request, section.text);
   const saved = keep && await getCached(key);
@@ -23,14 +23,20 @@ export async function makeScene({ section, request, ai, signal }) {
   if (!p) throw new AiError('key', 'no AI chosen');
   const simple = request.level <= 2;
   const model = modelFor(ai, request.level);
-  const r = await p.complete({
+  const ask = () => p.complete({
     key: ai.key, model, signal,
     system: systemPrompt(), user: userPrompt(section, request),
     maxTokens: MAX_TOKENS[request.level] || 8000,
     effort: 'low', tier: simple ? 'quick' : 'default',
   });
+  let r = await ask();
   let o;
-  try { o = parseScene(r.text); } catch (e) { throw new AiError('bad', e.message); }
+  // An answer that can't be read even with small repairs is asked for once more.
+  try { o = parseScene(r.text); } catch (e) {
+    if (onRetry) onRetry(e.message);
+    r = await ask();
+    try { o = parseScene(r.text); } catch (e2) { throw new AiError('bad', e2.message); }
+  }
   const scene = cleanPlan({ scenes: [toScene(o, section, request.level)] }).scenes[0];
   if (!scene) throw new AiError('bad', 'picture not usable');
   if (keep) await putCached(key, scene);

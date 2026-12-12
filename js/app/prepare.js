@@ -5,7 +5,8 @@
 // before are free and not counted. Nothing pops up by itself when a text opens. While it
 // runs, the menu shows how many are done, the time left and a Stop button, and the menu
 // button shows the percentage; the reading can start at any time. Parts start from the one
-// being read. pictures.js does the actual making (its `api`).
+// being read. pictures.js does the actual making (its `api`). When chosen on the start screen,
+// the waiting screen (prep-screen.js) shows the progress instead, and the reading waits for Start.
 
 import { el, openSheet, closeSheet } from '../reader/ui/sheet.js';
 import { settings } from '../reader/store/settings.js';
@@ -61,11 +62,13 @@ export function initPrepare({ pictures, openSettings }) {
         el('button', { class: 'btn', text: t('prepLater'), onclick: closeSheet }))];
   }
 
-  async function start() {
+  /** Make every missing picture. opts.onStep({ total, done, level, atOnce }) after each one.
+   *  Resolves with { failed, stopped } when the batch ends (at once when nothing is missing). */
+  async function start(opts = {}) {
     const ai = api.aiConfig();
-    if (!ai || (run && run.id === api.id)) return;
+    if (!ai || (run && run.id === api.id)) return { failed: 0, stopped: false };
     const list = todo();
-    if (!list.length) return;
+    if (!list.length) return { failed: 0, stopped: false };
     const lvl = level();
     // nearest first: from the part being read to the end, then the parts before it
     const here = api.here;
@@ -73,7 +76,12 @@ export function initPrepare({ pictures, openSettings }) {
     const me = { id: api.id, total: list.length, done: 0, failed: 0, stop: false };
     run = me;
     api.preparing(true);
-    const show = () => { if (run === me) pictures.making.batch({ total: me.total, done: me.done, level: lvl, atOnce: atOnce(ai) }); };
+    const show = () => {
+      if (run !== me) return;
+      const now = { total: me.total, done: me.done, level: lvl, atOnce: atOnce(ai) };
+      pictures.making.batch(now);
+      if (opts.onStep) opts.onStep(now);
+    };
     show();
     const next = async () => {
       while (!me.stop && me.id === api.id && list.length && !api.stopped) {
@@ -87,13 +95,14 @@ export function initPrepare({ pictures, openSettings }) {
       }
     };
     await Promise.all(Array.from({ length: atOnce(ai) }, next));
-    if (run !== me) return;
+    if (run !== me) return { failed: me.failed, stopped: true };
     run = null;
     pictures.making.batch(null);
     if (me.id === api.id) {
       api.preparing(false);
       if (me.failed) pictures.note(t('prepSomeFailed', me.failed));
     }
+    return { failed: me.failed, stopped: false };
   }
 
   function stop() {

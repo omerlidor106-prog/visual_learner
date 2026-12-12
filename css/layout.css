@@ -50,9 +50,11 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
 .v-head, .v-note { flex-shrink: 0; }
 .pics-hold { display: none; }
 /* the picture: in the sealed-off frame, or drawn in the page (#framePage, js/visual/inpage.js) */
-#frame, .frame-page { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: transparent; }
+#frame, .pic-slot { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: transparent; }
+.pic-slot { position: relative; }
+.pic-slot > .frame-page { position: absolute; inset: 0; height: 100%; margin: 0; }
 #frame[hidden] { display: none; }
-#frame, .frame-page { margin-bottom: calc(36px + var(--safe-b)); }
+#frame, .pic-slot { margin-bottom: calc(36px + var(--safe-b)); }
 .v-note { margin: 0; padding: 4px 16px 0; color: var(--danger); font-size: 14px; }
 .v-note[hidden] { display: none; }
 .v-note.info { color: var(--mute); }
@@ -73,7 +75,7 @@ body, body.has-doc, body.dock-open { overflow: hidden; padding-bottom: 0; }
   .split.dragging { cursor: row-resize; }
   .text-pane.page { padding-bottom: 35vh; }
   /* the controls cover the bottom of the text here, not the picture */
-  #frame, .frame-page { margin-bottom: 0; }
+  #frame, .pic-slot { margin-bottom: 0; }
   /* the picture half is short here: a smaller name line above the picture */
   .v-head { padding-top: 8px; }
   .v-head h2 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -91,7 +93,7 @@ body.has-doc[data-view="pics"] .split {
 body:not(.has-doc) .divider, body:not(.has-doc) .visual-pane,
 body.has-doc[data-view="text"] .divider, body.has-doc[data-view="text"] .visual-pane,
 body.has-doc[data-view="pics"] .divider, body.has-doc[data-view="pics"] .text-wrap { display: none; }
-body.has-doc[data-view="pics"] #frame, body.has-doc[data-view="pics"] .frame-page { margin-bottom: calc(36px + var(--safe-b)); }
+body.has-doc[data-view="pics"] #frame, body.has-doc[data-view="pics"] .pic-slot { margin-bottom: calc(36px + var(--safe-b)); }
 
 /* the logo goes back to the start screen: on the start screen itself it is only the logo */
 body:not(.has-doc) .brand { visibility: hidden; pointer-events: none; }
@@ -226,3 +228,16 @@ body.dock-open .back-to-reading { bottom: calc(150px + var(--safe-b)); }
   .ctl.play { width: 50px; height: 50px; }
   .ctl.small { width: 34px; height: 34px; }
 }
+
+/* "Prepare all, then start": the waiting screen over the reading (js/app/prep-screen.js) */
+.prep-screen { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(6px); padding: 20px; }
+.prep-card { width: min(440px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 22px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.prep-card h2 { margin: 0; font-size: 1.25rem; }
+.prep-card p { margin: 0; }
+.prep-count { font-size: 1.1rem; font-weight: 650; }
+.prep-bar { height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.prep-bar > i { display: block; height: 100%; width: 0; background: var(--acc); transition: width .4s; }
+.prep-left { color: var(--mute); min-height: 1.2em; }
+.prep-go { font-size: 1.15rem; padding: 14px 18px; }

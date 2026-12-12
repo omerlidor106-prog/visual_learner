@@ -31,22 +31,24 @@ function mk(tag) {
   return n;
 }
 let rafQ = [];
+let timers = [];
+let timerId = 0;
 let now = 0;
 const sandbox = {
   document: { createElement: mk, createElementNS: (ns, t) => mk(t), getElementById: () => mk('div'), documentElement: mk('html') },
   Event: class { constructor(type) { this.type = type; } },
   matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
   requestAnimationFrame: (f) => { rafQ.push(f); return rafQ.length; }, cancelAnimationFrame() {},
-  performance: { now: () => now }, devicePixelRatio: 1, setTimeout: (f) => f(), Math, JSON, String, Number, Array, Object, Set, Map, console,
+  performance: { now: () => now }, devicePixelRatio: 1, setTimeout: (f, ms) => { timers.push({ due: now + (ms || 0), f, id: ++timerId }); return timerId; }, clearTimeout: (id) => { timers = timers.filter((t) => t.id !== id); }, Math, JSON, String, Number, Array, Object, Set, Map, console,
   katex: { render(tex, el) { el.textContent = tex; } },
   addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, parent: { postMessage() {} },
 };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
-for (const f of ['kit', 'plugins/diagram', 'plugins/graph', 'plugins/scene3d', 'plugins/cards', 'plugins/formula', 'host'])
+for (const f of ['kit', 'plugins/diagram', 'plugins/graph', 'plugins/scene3d', 'plugins/cards', 'plugins/formula', 'plugins/pair', 'host'])
   vm.runInContext(fs.readFileSync(new URL(`../frame/${f}.js`, import.meta.url), 'utf8'), sandbox, { filename: f });
 const VL = sandbox.VL;
-const run = (ms) => { for (let t = 0; t < ms; t += 50) { now += 50; const q = rafQ; rafQ = []; q.forEach((f) => f(now)); } };
+const run = (ms) => { for (let t = 0; t < ms; t += 50) { now += 50; const q = rafQ; rafQ = []; q.forEach((f) => f(now)); const due = timers.filter((x) => x.due <= now); timers = timers.filter((x) => x.due > now); due.forEach((x) => x.f()); } };
 test('every picture of the capacitors lesson runs, step by step and back', () => {
 const plan = cleanPlan(JSON.parse(fs.readFileSync(new URL('../extras/demo-capacitors/plan.json', import.meta.url), 'utf8')));
 let count = 0;

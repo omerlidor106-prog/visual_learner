@@ -6,7 +6,7 @@
 // Shared by the simple maker (providers/basic.js) and the AI maker (scene-maker.js),
 // so section k means the same part of the text for both.
 
-const WORDS = 50; // a section is cut at the next paragraph once it has this many words (the capacitors text: 11 parts, like the hand-made lesson)
+const WORDS = 30; // a section is cut at the next paragraph once it has this many words (Omer, Dec 12: no dead time; a paragraph of 30+ words gets its own picture)
 
 export const inlineText = (inlines) => (inlines || []).map((x) => (x.t === 'text' ? x.text : x.t === 'math' ? '$' + x.tex + '$' : x.t === 'br' ? '\n' : '')).join('');
 

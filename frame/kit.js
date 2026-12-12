@@ -34,18 +34,30 @@
     return u < 1 ? a : b;
   };
 
+  // The next screen update, like requestAnimationFrame, but with a timer as a back-up: if the
+  // page's screen updates stall (seen as a blank picture inside the Claude copy, Dec 12), the
+  // picture still fades in and moves, at about 30 steps a second. VL.frames counts real ones.
+  VL.frames = 0;
+  VL.raf = (f) => {
+    let done = false, timer = 0, id = 0;
+    const run = (now) => { if (done) return; done = true; clearTimeout(timer); cancelAnimationFrame(id); f(typeof now === 'number' ? now : performance.now()); };
+    id = requestAnimationFrame((now) => { VL.frames++; run(now); });
+    if (!done) timer = setTimeout(() => run(performance.now()), 34);
+    return () => { done = true; clearTimeout(timer); cancelAnimationFrame(id); };
+  };
+
   /** Run step(u) for u from 0 to 1 over `ms`, smoothly. Returns a function that stops it. */
   VL.tween = (ms, step, done) => {
     const t0 = performance.now();
-    let id = 0;
+    let stop = null;
     const tick = (now) => {
       const u = Math.min(1, (now - t0) / ms);
       step(VL.ease(u));
-      if (u < 1) id = requestAnimationFrame(tick);
+      if (u < 1) stop = VL.raf(tick);
       else if (done) done();
     };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
+    stop = VL.raf(tick);
+    return () => stop && stop();
   };
 
   /** Draw a formula into an element (KaTeX), or show it as plain text if that fails. */

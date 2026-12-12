@@ -171,7 +171,7 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
     making.start(k, request.level, s.sections.length);
     log('ai', 'part ' + (k + 1) + ': asking ' + ai.provider + ' for level ' + (request.mode === 'exactly' ? '' : 'up to ') + request.level + (auto ? '' : ' (by hand)'));
     const started = Date.now();
-    const job = makeScene({ section: s.sections[k], request, ai, signal: s.abort.signal })
+    const job = makeScene({ section: s.sections[k], request, ai, signal: s.abort.signal, onRetry: (why) => log('ai', 'part ' + (k + 1) + ': answer unreadable (' + why + '), asking once more') })
       .then(({ scene, usage, cached }) => {
         if (id !== s.id) return;
         log('ai', 'part ' + (k + 1) + ': ' + (cached ? 'saved picture' : 'answer after ' + Math.round((Date.now() - started) / 1000) + ' s') + ', level ' + (scene.level || '?') + ', ' + scene.visual.kind + ', ' + (scene.steps || []).length + ' steps');

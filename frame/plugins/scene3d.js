@@ -103,7 +103,7 @@
     // ---- drawing ----
     function frame(now) {
       if (!alive) return;
-      requestAnimationFrame(frame);
+      VL.raf(frame);
       const dpr = devicePixelRatio || 1;
       const W = canvas.clientWidth, H = canvas.clientHeight;
       if (!W || !H) return;
@@ -258,7 +258,7 @@
     }
 
     setSpec(visual, true);
-    requestAnimationFrame(frame);
+    VL.raf(frame);
     return {
       update: (v, opt) => setSpec(v, false, !!(opt && opt.instant)),
       zoom(z) { zoomZ = z; },
