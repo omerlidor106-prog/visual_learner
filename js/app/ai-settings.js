@@ -16,7 +16,9 @@ import { openKeyGuide } from './key-guide.js';
 export function aiSettingsRows(redraw) {
   const p = providerById(resolveProvider(settings.get('aiProvider')));
   const rows = [el('h3', { class: 'label', text: t('setAi') })];
-  if (p.id === 'tryout') rows.push(el('p', { class: 'ai-note', text: t('aiTryoutNote') }), testRow(p));
+  // in the try-out the steps' "connect" is answered by the stand-in, so they can be tried end to end
+  if (p.id === 'tryout') rows.push(el('p', { class: 'ai-note', text: t('aiTryoutNote') }), testRow(p),
+    el('button', { class: 'btn key-link', type: 'button', text: t('probFix'), onclick: () => openKeyGuide() }));
   else rows.push(...keyRows(p), ...paidRows(redraw));
 
   const lv = settings.get('maxLevel');
