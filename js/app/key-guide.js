@@ -9,7 +9,7 @@
 import { el, openSheet, closeSheet } from '../reader/ui/sheet.js';
 import { settings } from '../reader/store/settings.js';
 import { t } from '../reader/i18n/i18n.js';
-import { providerById, testConnection } from '../ai/generator.js';
+import { providerById, resolveProvider, testConnection } from '../ai/generator.js';
 import { errorText } from './pictures.js';
 
 const SEEN = 'visual-learner.key-welcome.v1';
@@ -39,15 +39,15 @@ export function keyGuide({ welcome = false, onDone } = {}) {
     connect.disabled = true;
     out.textContent = t('aiTesting');
     try {
-      await testConnection({ provider: 'gemini', key, paid: !!settings.get('aiPaid') });
+      // Gemini itself; with ?tryout=1 the stand-in answers instead, so the whole path can be tried without a key
+      await testConnection({ provider: resolveProvider(settings.get('aiProvider')), key, paid: !!settings.get('aiPaid') });
       settings.set('aiKeys', { ...settings.get('aiKeys'), gemini: key });
-      if (settings.get('aiProvider') === 'tryout') settings.set('aiProvider', 'auto');
       out.textContent = '';
       done.hidden = false;
       form.hidden = true;
     } catch (e) {
       // a key that Google refused is not saved; a busy minute or a network hiccup may be worth one more try
-      out.textContent = errorText(e) || t('aiErrBad');
+      out.textContent = e && e.kind === 'key' ? t('kgBadKey') : errorText(e) || t('aiErrBad');
       out.classList.add('bad');
     }
     connect.disabled = false;
