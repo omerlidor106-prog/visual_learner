@@ -5,13 +5,17 @@
 // in time), straight in the page (inpage.js). This file is the only one that talks to the
 // drawer: it sends "show this picture" (with its level), the light/dark look and a few button
 // texts, and listens for "drawn" or "failed". Every failure is reported through onProblem,
-// so a picture area never stays blank without a word.
+// so a picture area never stays blank without a word. Every step also goes to the
+// troubleshooting log (js/app/diag.js), and a picture that was sent but never drawn, or
+// drawn in a box with no size, is reported too.
 
 import { visualAt } from './plan.js';
 import { t } from '../reader/i18n/i18n.js';
 import { frameDoc } from './frame-doc.js';
 import { startInPage } from './inpage.js';
+import { log } from '../app/diag.js';
 
+const DRAW_WAIT = 8000; // a picture sent but not drawn in this long counts as a failure
 const FRAME_WAIT = 5000; // how long the frame may take to say "ready" before drawing in the page instead
 
 export class Stage {
@@ -37,6 +41,9 @@ export class Stage {
     this.current = null; // { scene, step }
     this.log = []; // what the drawer reported, for tests and troubleshooting
     this.sendPage = null;
+    this.drawn = 0; // pictures the drawer said it drew
+    this.watch = null;
+    log('stage', 'starting, ' + (inPage ? 'drawing in the page' : 'trying the sealed frame first'));
     if (inPage) { this._toPage('chosen'); return; }
     addEventListener('message', (e) => {
       if (this.mode !== 'frame' || e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object') return;
@@ -45,7 +52,8 @@ export class Stage {
     // The frame's page comes with everything written inside it (frame-doc.js). If that fails,
     // load the page the plain way; if the frame still hasn't answered, draw in the page.
     const plain = () => { if (this.ready || this.plain || this.mode !== 'frame') return; this.plain = true; frame.removeAttribute('srcdoc'); frame.src = 'frame/frame.html'; };
-    frameDoc().then((doc) => { if (!this.plain) frame.srcdoc = doc; }, plain);
+    frameDoc().then((doc) => { if (!this.plain) { frame.srcdoc = doc; log('stage', 'frame page built (' + doc.length + ' characters)'); } },
+      (e) => { log('stage', 'frame page could not be built: ' + ((e && e.message) || e)); plain(); });
     setTimeout(plain, FRAME_WAIT / 2);
     setTimeout(() => { if (!this.ready) this._toPage('no answer from the frame'); }, FRAME_WAIT);
   }
@@ -55,6 +63,7 @@ export class Stage {
     this.mode = 'page';
     this.ready = false;
     this.log.push({ type: 'mode', mode: 'page', why });
+    log('stage', 'drawing in the page (' + why + ')');
     try {
       this.sendPage = await startInPage(this.frame, (m) => this._fromDrawer(m));
       this.frame.removeAttribute('srcdoc');
@@ -63,6 +72,7 @@ export class Stage {
     } catch (err) {
       const detail = String((err && err.message) || err);
       this.log.push({ type: 'failed-start', message: detail });
+      log('stage', 'the drawer could not start: ' + detail);
       this.noteEl.textContent = t('visualCantStart');
       this.noteEl.hidden = false;
       this.onProblem({ code: 'drawer', detail });
@@ -78,7 +88,21 @@ export class Stage {
     this.shownKey = key;
     this.titleEl.textContent = scene.title;
     if (this.ready) this.noteEl.hidden = true;
-    this._send({ type: 'show', scene: id, key, level: scene.level || 0, visual: visualAt(scene, step) });
+    const visual = visualAt(scene, step);
+    log('stage', 'show "' + String(scene.title).slice(0, 40) + '" level ' + (scene.level || 0) + ' step ' + step + ' (' + (visual && visual.kind) + ')' + (this.ready ? '' : ', waiting for the drawer'));
+    this._send({ type: 'show', scene: id, key, level: scene.level || 0, visual });
+    this._watch(key);
+  }
+
+  // A picture that was sent must come back as drawn or failed; silence is a failure too.
+  _watch(key) {
+    clearTimeout(this.watch);
+    this.watch = setTimeout(() => {
+      if (key !== this.shownKey || this.answered === key) return;
+      const why = this.ready ? 'the drawer did not answer' : 'the drawer never started (' + this.mode + ')';
+      log('stage', 'no picture after ' + DRAW_WAIT / 1000 + ' s: ' + why);
+      this.onProblem({ code: 'drawer', detail: why });
+    }, DRAW_WAIT);
   }
 
   clear() {
@@ -110,17 +134,35 @@ export class Stage {
   _fromDrawer(msg) {
     this.log.push(msg);
     if (this.log.length > 200) this.log.shift();
+    if (msg.type !== 'shown' || msg.key !== this.lastShownLog) log('stage', 'drawer says ' + msg.type + (msg.message ? ': ' + msg.message : ''));
+    if (msg.type === 'shown') this.lastShownLog = msg.key;
     if (msg.type === 'ready') {
       this.ready = true;
       this.restyle();
       if (this.pending) { const m = this.pending; this.pending = null; this._send(m); }
     } else if (msg.type === 'failed' && msg.key === this.shownKey) {
+      this.answered = msg.key;
       this.noteEl.textContent = t('visualFailed');
       this.noteEl.hidden = false;
       const scene = this.current && this.current.scene;
       this.onProblem({ code: 'picture', detail: (scene ? scene.title + ': ' : '') + (msg.message || '') });
     } else if (msg.type === 'shown' && msg.key === this.shownKey) {
+      this.answered = msg.key;
+      this.drawn++;
       this.onProblem({ clear: 'picture' });
+      this.onProblem({ clear: 'drawer' });
+      this._checkSize();
+    }
+  }
+
+  /** A picture drawn in a box with no room is as good as none: say so. */
+  _checkSize() {
+    const box = this.mode === 'page' ? document.getElementById('framePage') : this.frame;
+    if (!box || document.body.dataset.view === 'text') return;
+    const r = box.getBoundingClientRect();
+    if (r.width < 20 || r.height < 20) {
+      log('stage', 'picture drawn but its box is ' + Math.round(r.width) + 'x' + Math.round(r.height));
+      this.onProblem({ code: 'drawer', detail: 'picture box ' + Math.round(r.width) + 'x' + Math.round(r.height) });
     }
   }
 }

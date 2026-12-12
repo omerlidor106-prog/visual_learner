@@ -15,7 +15,7 @@ Copied from: commit `722de9c` (Dec 5, "Calmer color for the 'back to the reading
 | `reader/follow.js` | scrolls the text pane (half the screen), not the whole page |
 | `ui/text-size.js` | keeps the text in place by scrolling the text pane, not the page |
 | `store/settings.js` | its own storage name, plus the visual app's settings (divider, AI key) |
-| `store/history.js` | its own saved-texts database, separate from the reader app's |
+| `store/history.js` | its own saved-texts database, separate from the reader app's; gives up on a storage that never answers (2.5 s) |
 | `ui/settings-panel.js` | no offer to download the reader's Android app; room for the visual app's own rows |
 | `import/markdown-to-doc.js` | the path to `vendor/` is one folder deeper |
 

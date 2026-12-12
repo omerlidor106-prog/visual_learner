@@ -19,8 +19,9 @@ import { levelChoices } from './start-levels.js';
  * @param {() => HTMLElement[]} o.prepare  "prepare all ahead" lines, or none
  * @param {() => void} o.openSettings
  * @param {() => void} [o.onLevel]       the amount to put into pictures changed
+ * @param {() => void} [o.onCheck]       opens the "check pictures" window
  */
-export function initPicsMenu({ button, badge, hold, parts, progress, prepare, openSettings, onLevel }) {
+export function initPicsMenu({ button, badge, hold, parts, progress, prepare, openSettings, onLevel, onCheck }) {
   let redraw = null;
 
   function open() {
@@ -30,7 +31,8 @@ export function initPicsMenu({ button, badge, hold, parts, progress, prepare, op
       extra.textContent = '';
       extra.append(el('h3', { text: t('startLevelsTitle') }),
         ...levelChoices({ openSettings, name: 'menuLevel', onPick: () => { if (onLevel) onLevel(); setTimeout(fill, 0); } }).filter(Boolean),
-        ...prepare());
+        ...prepare(),
+        onCheck ? el('button', { class: 'btn small-btn diag-link', text: t('diagOpen'), onclick: onCheck }) : null);
     };
     box.append(...parts, extra);
     fill();

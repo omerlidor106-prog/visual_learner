@@ -39,7 +39,7 @@ export function systemPrompt() {
 Answer with JSON only, no prose and no code fences:
 {"level":n,"title":"...","caption":"...","visual":{...},"steps":[{"from":"...","caption":"...","visual":{...only what changes}}]}
 - "visual" is the picture at the start of the section. Each step changes it when the reading reaches the step's "from" words; a step's visual lists only what changes. Items with the same id are the same thing on screen and move smoothly; {"id":"x","remove":true} removes one.
-- "from" must copy 3 to 8 consecutive words exactly as they appear in the section text. Use 0 to 6 steps, in reading order.
+- "from" must copy 3 to 8 consecutive words exactly as they appear in the section text. Use about one step for every 25 words of the section text (usually 2 to 5), in reading order, so the picture keeps changing with the reading.
 - Write titles, captions and labels in the language of the section text, short (a caption is one sentence).
 - Draw only what the text says; make it clear and uncluttered, with labels on the important parts. Prefer showing the idea over decorating it.
 ${LEVEL_RULES}

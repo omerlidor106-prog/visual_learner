@@ -7,6 +7,7 @@
 //   onWord(ti)              the word being read (or jumped to) changed
 //   onShown(result, tokens) a new text is on screen (result.doc, result.text)
 //   onHome()                back to the start screen
+//   onPending(c, result)    a text arrived on the start screen (js/app/start-screen.js holds it)
 //   settingsExtra()         extra rows for the settings panel
 
 import { importContent, isOnlyLink } from '../reader/import/import.js';
@@ -134,7 +135,8 @@ export function initReading(hooks = {}) {
     }
   }
 
-  async function handleContent(c) {
+  /** Open a text. opts.hold: don't start reading yet (pictures are being prepared first). */
+  async function handleContent(c, opts = {}) {
     if (!c.html && isOnlyLink(c.text)) { toast(t('toastLinkOnly'), 7000); return; }
     const result = importContent(c);
     if (!result) { toast(t('toastPasteEmpty')); return; }
@@ -143,7 +145,7 @@ export function initReading(hooks = {}) {
     try { rec = await history.add({ title: result.title, html: c.html, raw: c.text, text: result.text }); } catch (e) { /* history unavailable */ }
     if (rec) { rec.pos = 0; history.update(rec.id, { pos: 0 }); }
     showDoc(result, rec);
-    if (settings.get('autoStart') && speechSupported() && state.tokens.length) player.play(0);
+    if (!opts.hold && settings.get('autoStart') && speechSupported() && state.tokens.length) player.play(0);
     else if (state.tokens.length) dock.open();
   }
 
@@ -202,27 +204,15 @@ export function initReading(hooks = {}) {
     else toast(t('toastPasteEmpty'));
   }
 
-  // On the start screen a pasted (or chosen) text waits: a note says it was received,
-  // and the reading opens only with "Let's start learning", after the choices below
-  // (Omer asked for this, Dec 12). With a text already open, a new one opens at once.
-  let pending = null;
-  function clearPending() {
-    pending = null;
-    $('pasteGot').hidden = true;
-    $('goRow').hidden = true;
-  }
+  // On the start screen a pasted (or chosen) text waits (js/app/start-screen.js shows it,
+  // with the two start buttons); with a text already open, a new one opens at once.
   function intake(c) {
-    if (!$('doc').hidden) { handleContent(c); return; }
+    if (!$('doc').hidden || !hooks.onPending) { handleContent(c); return; }
     if (!c.html && isOnlyLink(c.text)) { toast(t('toastLinkOnly'), 7000); return; }
     const result = importContent(c);
     if (!result) { toast(t('toastPasteEmpty')); return; }
     closeSheet();
-    pending = c;
-    const got = $('pasteGot');
-    got.textContent = t('pasteGot', result.title || t('untitled'));
-    got.hidden = false;
-    $('goRow').hidden = false;
-    got.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    hooks.onPending(c, result);
   }
 
   async function chooseFile() {
@@ -293,7 +283,6 @@ export function initReading(hooks = {}) {
 
   attachPasteZone($('pasteZone'), intake);
   attachGlobalPaste(intake);
-  $('btnGo').addEventListener('click', () => { const c = pending; clearPending(); if (c) handleContent(c); });
   $('btnPaste').addEventListener('click', pasteButton);
   $('btnFile').addEventListener('click', chooseFile);
   $('btnHistory').addEventListener('click', () => openHistory({

@@ -10,6 +10,8 @@ let dbp = null;
 function db() {
   if (!dbp) {
     dbp = new Promise((resolve, reject) => {
+      // ADAPTED (visual learner): a storage that never answers counts as an error after 2.5 s.
+      setTimeout(() => reject(new Error('storage did not answer')), 2500);
       const req = indexedDB.open(DB, 1);
       req.onupgradeneeded = () => {
         const s = req.result.createObjectStore(STORE, { keyPath: 'id' });

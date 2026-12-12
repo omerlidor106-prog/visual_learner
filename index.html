@@ -23,6 +23,14 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/layout.css">
 <script src="vendor/katex/katex.min.js" defer></script>
+<!-- the picture drawer, loaded by the page itself: used where the sealed-off frame can't start (the Claude copy) -->
+<script src="frame/kit.js" defer></script>
+<script src="frame/plugins/diagram.js" defer></script>
+<script src="frame/plugins/graph.js" defer></script>
+<script src="frame/plugins/scene3d.js" defer></script>
+<script src="frame/plugins/cards.js" defer></script>
+<script src="frame/plugins/formula.js" defer></script>
+<script src="frame/host.js" defer></script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -61,16 +69,19 @@
   <div class="text-wrap">
     <section class="page text-pane" id="textPane">
     <section class="empty" id="empty">
-        <h1 data-i18n="emptyTitle">הדבק חומר לימוד, ואני אקריא ואמחיש אותו</h1>
-        <div class="paste-zone big" id="pasteZone" contenteditable="true" role="textbox" aria-label="אזור הדבקה" data-ph="לחיצה ארוכה כאן ← הדבק" data-i18n-ph="pasteHere"></div>
-        <p class="note" id="pasteGot" role="status" hidden></p>
+        <h1 data-i18n="emptyTitle">הדבק חומר לימוד</h1>
+        <!-- after a paste: a thin "paste another text" strip on top, the start of the text fading below (js/app/start-screen.js) -->
+        <div class="paste-box" id="pasteBox">
+          <div class="paste-zone big" id="pasteZone" contenteditable="true" role="textbox" aria-label="אזור הדבקה" data-ph="לחיצה ארוכה כאן ← הדבק" data-i18n-ph="pasteHere"></div>
+          <div class="paste-peek" id="pastePeek" dir="auto" hidden></div>
+        </div>
         <div class="start-row">
-          <button class="btn" id="btnFile" data-i18n="pickFile">בחר קובץ</button>
-          <button class="btn" id="btnInstall" data-i18n="installApp" hidden>התקן כאפליקציה</button>
+          <button class="btn" id="btnFile" data-i18n="pickFile">בחר קובץ (PDF או טקסט)</button>
         </div>
         <section class="start-levels settings" id="startLevels"></section>
-        <div class="start-row" id="goRow" hidden>
-          <button class="btn primary big" id="btnGo" data-i18n="startGo">בוא נתחיל ללמוד</button>
+        <div class="start-row go-row" id="goRow" hidden>
+          <button class="btn primary big" id="btnGo" data-i18n="startNow">להתחיל עכשיו</button>
+          <button class="btn big" id="btnPrepGo" data-i18n="startPrepare" hidden>להכין את כל ההמחשות ואז להתחיל</button>
         </div>
         <p class="warn" id="noSpeech" data-i18n="noSpeech" hidden>הדפדפן הזה לא תומך בהקראה. נסה לפתוח את האפליקציה ב־Chrome או ב־Edge.</p>
         <div class="recent" id="recent"></div>
@@ -90,6 +101,11 @@
       <h2 id="vTitle"></h2>
     </div>
     <p class="v-note" id="vNote" hidden></p>
+    <!-- the Claude copy: Claude's permission to make pictures, its own button (not Upgrade) -->
+    <div class="v-allow" id="vAllow" hidden>
+      <p data-i18n="allowText">כדי ליצור המחשות דרך החשבון שלך, Claude צריך את האישור שלך פעם אחת.</p>
+      <button class="btn primary" type="button" data-i18n="allowBtn">לאשר ל־Claude ליצור המחשות</button>
+    </div>
     <!-- what the picture menu (top bar) shows: where the picture came from, its level and
          upgrade, and the progress while pictures are made. Kept here while the menu is closed. -->
     <div class="pics-hold" id="picsHold" hidden>

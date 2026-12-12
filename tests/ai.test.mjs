@@ -95,7 +95,7 @@ test('reading the AI\'s answer: fences tolerated, wrong steps dropped, level kep
   assert.match(userPrompt(sec, { mode: 'exactly', level: 4 }), /level 4/);
 });
 
-test('sections: headings start sections, long stretches are cut, text keeps formulas', () => {
+test('sections: headings start sections, long parts are cut by words, text keeps formulas', () => {
   const p = (text) => ({ type: 'para', inlines: [{ t: 'text', text }] });
   const doc = { blocks: [{ type: 'heading', level: 2, inlines: [{ t: 'text', text: 'A' }] }, p('one'), { type: 'math', tex: 'q=CV' },
     { type: 'heading', level: 2, inlines: [{ t: 'text', text: 'B' }] }, p('two')] };
@@ -103,8 +103,13 @@ test('sections: headings start sections, long stretches are cut, text keeps form
   assert.equal(s.length, 2);
   assert.deepEqual([s[0].at, s[0].end, s[1].at], [0, 3, 3]);
   assert.match(s[0].text, /\$\$q=CV\$\$/);
-  const flat = sections({ blocks: Array.from({ length: 14 }, (_, i) => p('p' + i)) });
-  assert.equal(flat.length, 3);
+  const words30 = (i) => p(Array.from({ length: 30 }, (_, w) => 'w' + i + '_' + w).join(' '));
+  const flat = sections({ blocks: Array.from({ length: 14 }, (_, i) => words30(i)) });
+  assert.equal(flat.length, 7); // cut every 2 paragraphs (60 words)
+  const shortOnes = sections({ blocks: Array.from({ length: 14 }, (_, i) => p('p' + i)) });
+  assert.equal(shortOnes.length, 1); // few words: one picture is enough
+  const kept = sections({ blocks: [words30(0), words30(1), { type: 'math', tex: 'x' }, words30(2)] });
+  assert.deepEqual(kept.map((x) => x.at), [0, 3]); // the formula stays with what came before
 });
 
 test('a picture already made is not paid for twice', async () => {

@@ -109,7 +109,21 @@ body.has-doc .view-switch { display: inline-flex; }
   .top .btn { padding: 0 10px; }
 }
 
-/* the start screen: a file, installing, and how much to put into the pictures */
+/* anything marked hidden stays hidden, even where a rule here sets display */
+[hidden] { display: none !important; }
+
+/* the start screen: a file, how much to put into the pictures, and the two start buttons.
+   After a paste the paste area shrinks to a strip ("paste another text") and the start of
+   the received text shows under it, fading out (Omer, Dec 12). */
+.paste-box.got .paste-zone.big { min-height: 48px; padding: 8px 14px; font-size: 16px; }
+.paste-peek {
+  margin: 10px 0 0; padding: 10px 14px; max-height: 7.5em; overflow: hidden; white-space: pre-wrap;
+  color: var(--mute); font-size: 15px; line-height: 1.5; border-radius: 12px; background: var(--card);
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent);
+}
+.go-row { margin-top: 14px; }
+.go-row .btn { flex: 1 1 220px; }
 .start-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
 .start-levels { margin: 18px 0 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
 .start-levels h2 { margin: 0 0 10px; font-size: 18px; }
@@ -135,6 +149,19 @@ body.has-doc .view-switch { display: inline-flex; }
 
 /* the paste panel: a file chooser under the paste area */
 .paste-sheet .paste-zone + .note { margin-top: 14px; }
+
+/* the picture half inside the Claude copy: Claude has to be allowed once to make pictures */
+.v-allow { flex-shrink: 0; margin: 10px 16px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--card); text-align: center; }
+.v-allow p { margin: 0 0 10px; line-height: 1.5; }
+
+/* "check pictures": a test picture box and the copyable troubleshooting report */
+.diag-link { margin-top: 12px; }
+.diag-sheet p { margin: 0 0 10px; line-height: 1.5; }
+.diag-box { position: relative; height: 220px; margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--stage, var(--card)); }
+.diag-box .frame-page { position: absolute; inset: 0; height: 100%; margin: 0; }
+.diag-log { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 8px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); resize: vertical; }
 
 /* "prepare all pictures": the window that offers it, and Stop under the batch's bar */
 .prep-sheet p { margin: 0 0 10px; line-height: 1.5; }
