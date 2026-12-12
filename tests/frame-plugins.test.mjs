@@ -48,7 +48,7 @@ for (const f of ['kit', 'plugins/diagram', 'plugins/graph', 'plugins/scene3d', '
 const VL = sandbox.VL;
 const run = (ms) => { for (let t = 0; t < ms; t += 50) { now += 50; const q = rafQ; rafQ = []; q.forEach((f) => f(now)); } };
 test('every picture of the capacitors lesson runs, step by step and back', () => {
-const plan = cleanPlan(JSON.parse(fs.readFileSync(new URL('../lessons/capacitors-1/plan.json', import.meta.url), 'utf8')));
+const plan = cleanPlan(JSON.parse(fs.readFileSync(new URL('../extras/demo-capacitors/plan.json', import.meta.url), 'utf8')));
 let count = 0;
 for (const s of plan.scenes) {
   const el = mk('div');

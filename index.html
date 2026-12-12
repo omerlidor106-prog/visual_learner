@@ -63,17 +63,16 @@
     <section class="empty" id="empty">
         <h1 data-i18n="emptyTitle">הדבק חומר לימוד, ואני אקריא ואמחיש אותו</h1>
         <p class="lead" data-i18n="emptyLead"></p>
-        <button class="btn primary big" id="btnSample" data-i18n="trySample">נסה את הדוגמה: הרצאה על קבלים</button>
         <div class="paste-zone big" id="pasteZone" contenteditable="true" role="textbox" aria-label="אזור הדבקה" data-ph="לחיצה ארוכה כאן ← הדבק" data-i18n-ph="pasteHere"></div>
+        <p class="note" id="pasteGot" role="status" hidden></p>
         <div class="start-row">
           <button class="btn" id="btnFile" data-i18n="pickFile">בחר קובץ</button>
           <button class="btn" id="btnInstall" data-i18n="installApp" hidden>התקן כאפליקציה</button>
         </div>
         <section class="start-levels settings" id="startLevels"></section>
-        <ol class="steps">
-          <li data-i18n="step1">בצ'אט, לחץ על <b>כפתור ההעתקה</b> שמתחת לתשובה.</li>
-          <li data-i18n="step2">כאן, לחץ על <b>הדבק</b> למעלה, או לחיצה ארוכה במסגרת ואז <b>"הדבק"</b>.</li>
-        </ol>
+        <div class="start-row" id="goRow" hidden>
+          <button class="btn primary big" id="btnGo" data-i18n="startGo">בוא נתחיל ללמוד</button>
+        </div>
         <p class="warn" id="noSpeech" data-i18n="noSpeech" hidden>הדפדפן הזה לא תומך בהקראה. נסה לפתוח את האפליקציה ב־Chrome או ב־Edge.</p>
         <div class="recent" id="recent"></div>
       </section>

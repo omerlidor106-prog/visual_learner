@@ -44,8 +44,8 @@ test('a missing step anchor keeps the other steps in place', () => {
 });
 
 test('the capacitors lesson: every picture finds its place, in reading order', () => {
-  const text = fs.readFileSync(new URL('../lessons/capacitors-1/text.md', import.meta.url), 'utf8');
-  const plan = cleanPlan(JSON.parse(fs.readFileSync(new URL('../lessons/capacitors-1/plan.json', import.meta.url), 'utf8')));
+  const text = fs.readFileSync(new URL('../extras/demo-capacitors/text.md', import.meta.url), 'utf8');
+  const plan = cleanPlan(JSON.parse(fs.readFileSync(new URL('../extras/demo-capacitors/plan.json', import.meta.url), 'utf8')));
   assert.ok(plan.scenes.length >= 10);
   const a = anchorPlan(plan, words(text));
   assert.deepEqual(a.missing, []);
