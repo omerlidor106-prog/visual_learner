@@ -29,7 +29,7 @@ function loadDrawer() {
   if (!loading) {
     loading = (async () => {
       log('drawer', 'loading the scripts one by one');
-      const list = ['kit.js', 'plugins/diagram.js', 'plugins/graph.js', 'plugins/scene3d.js', 'plugins/cards.js', 'plugins/formula.js', 'host.js'];
+      const list = ['kit.js', 'plugins/diagram.js', 'plugins/graph.js', 'plugins/scene3d.js', 'plugins/cards.js', 'plugins/formula.js', 'plugins/pair.js', 'host.js'];
       if (!window.katex) await addScript(new URL('../vendor/katex/katex.min.js', BASE).href).catch(() => {});
       for (const f of list) await addScript(new URL(f, BASE).href);
       if (!window.VL || !window.VL.host) throw new Error('picture drawer missing');
@@ -46,7 +46,7 @@ async function drawerCss() {
     if (!r.ok) throw new Error(String(r.status));
     const css = await r.text();
     log('drawer', 'look rules read (' + css.length + ' characters)');
-    return { text: css.replace(/:root\s*\{/, ':host {').replace(/html,\s*body\s*\{/, ':host {') + '\n:host { display: block; position: relative; }' };
+    return { text: css.replace(/:root\s*\{/, ':host {').replace(/html,\s*body\s*\{/, ':host {') + '\n:host { display: block; position: relative; }\n#root { position: absolute; inset: 0; height: auto; }' };
   } catch (e) {
     log('drawer', 'look rules could not be read (' + e.message + '), using a link');
     return { link: new URL('frame.css', BASE).href }; // older look rules only; still draws
@@ -88,20 +88,24 @@ export async function drawerIn(place, post) {
 }
 
 /**
- * Put a picture area in place of `frame` and start the drawer in it.
+ * Put a picture area in place of `frame` and start the drawer in it. The box sits inside a
+ * holder of its own and fills it edge to edge (the same way as the test picture in the
+ * "check pictures" window, which drew fine inside Claude when the main picture didn't).
  * @param {HTMLElement} frame  the iframe it replaces (hidden, kept for its place)
  * @param {(m: object) => void} post  receives "shown" / "failed" like the frame sends
- * @returns {Promise<(m: object) => void>} send: hands the drawer a message
+ * @returns {Promise<{ send: (m: object) => void, host: object }>}
  */
 export async function startInPage(frame, post) {
-  const holder = document.createDocumentFragment();
-  const { box, host, send } = await drawerIn(holder, post);
+  const slot = document.createElement('div');
+  slot.className = 'pic-slot';
+  slot.id = 'picSlot';
+  const { box, host, send } = await drawerIn(slot, post);
   box.id = 'framePage';
   frame.hidden = true;
-  frame.after(box);
+  frame.after(slot);
   const r = box.getBoundingClientRect();
   log('drawer', 'started in the page, picture box ' + Math.round(r.width) + 'x' + Math.round(r.height));
   // A picture that breaks later (while moving) still reports itself.
   addEventListener('error', (e) => { if (e.filename && e.filename.includes('/frame/')) host.fail(e.error || e.message); });
-  return send;
+  return { send, host };
 }

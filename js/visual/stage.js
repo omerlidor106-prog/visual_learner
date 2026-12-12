@@ -65,7 +65,9 @@ export class Stage {
     this.log.push({ type: 'mode', mode: 'page', why });
     log('stage', 'drawing in the page (' + why + ')');
     try {
-      this.sendPage = await startInPage(this.frame, (m) => this._fromDrawer(m));
+      const d = await startInPage(this.frame, (m) => this._fromDrawer(m));
+      this.sendPage = d.send;
+      this.host = d.host;
       this.frame.removeAttribute('srcdoc');
       this.frame.removeAttribute('src');
       this._fromDrawer({ type: 'ready' });
@@ -152,6 +154,41 @@ export class Stage {
       this.onProblem({ clear: 'picture' });
       this.onProblem({ clear: 'drawer' });
       this._checkSize();
+      if (this.mode === 'page') { clearTimeout(this.probeTimer); const k = msg.key; this.probeTimer = setTimeout(() => this._probe(k), 1200); }
+    }
+  }
+
+  /**
+   * A moment after a picture was drawn in the page: is it really to be seen? Logs its size,
+   * how see-through it is and what lies on top of its middle, and fixes what it can. This is
+   * how a picture that is "drawn" but not seen (the Claude copy, Dec 12) gets explained.
+   */
+  _probe(key) {
+    if (key !== this.shownKey || !this.host || !this.host.inspect || document.body.dataset.view === 'text') return;
+    let info;
+    try { info = this.host.inspect(); } catch (e) { log('check', 'could not look at the picture: ' + e.message); return; }
+    const box = document.getElementById('framePage');
+    const r = box ? box.getBoundingClientRect() : null;
+    let top = 'none';
+    if (r && r.width && r.height) {
+      const n = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      top = !n ? 'nothing' : (n === box || box.contains(n)) ? 'the picture' : (n.id ? '#' + n.id : n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ')[0] : ''));
+    }
+    const sz = (b) => (b ? b.w + 'x' + b.h : 'none');
+    const bad = [];
+    if (!info.picture || info.picture.w < 20 || info.picture.h < 20) bad.push('picture ' + sz(info.picture));
+    if (info.drawing && (info.drawing.w < 20 || info.drawing.h < 20)) bad.push('drawing ' + sz(info.drawing));
+    if (+info.opacity < 0.5 || info.entering) bad.push('see-through (' + info.opacity + ')');
+    if (info.visibility === 'hidden') bad.push('hidden');
+    if (top !== 'the picture') bad.push('covered by ' + top);
+    const line = 'picture ' + sz(info.picture) + ', ' + (info.drawingTag || '') + ' ' + sz(info.drawing) + ', opacity ' + info.opacity +
+      ', on top: ' + top + ', screen updates ' + info.frames + ', page ' + document.visibilityState;
+    this.lastCheck = line + (bad.length ? ' | PROBLEM: ' + bad.join('; ') : ' | ok');
+    this.checks = (this.checks || 0) + 1;
+    if (bad.length || this.checks <= 3) log('check', this.lastCheck);
+    if (bad.length) {
+      if (bad.some((b) => b.startsWith('see-through'))) { this.host.reveal(); log('check', 'made the picture fully visible'); }
+      this.onProblem({ code: 'drawer', detail: 'picture not seen: ' + bad.join('; ') });
     }
   }
 

@@ -32,7 +32,8 @@
         if (!rec) {
           rec = { node: VL.el('div', 'vl-card new'), json: '' };
           cards.set(id, rec);
-          requestAnimationFrame(() => requestAnimationFrame(() => rec.node.classList.remove('new')));
+          VL.raf(() => VL.raf(() => rec.node.classList.remove('new')));
+          setTimeout(() => rec.node.classList.remove('new'), 300);
         }
         if (rec.json !== json) { fill(rec.node, c); rec.json = json; }
         rec.node.classList.toggle('on', active.includes(id));

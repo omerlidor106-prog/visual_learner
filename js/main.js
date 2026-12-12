@@ -19,13 +19,13 @@ import { initView } from './app/view.js';
 import { initStartLevels, aiReady } from './app/start-levels.js';
 import { initInstall } from './app/install.js';
 import { initPrepare } from './app/prepare.js';
+import { initPrepScreen } from './app/prep-screen.js';
 import { initSectionMarks } from './app/section-marks.js';
 import { initProblems } from './app/problems.js';
 import { initPicsMenu } from './app/pics-menu.js';
 import { initStartScreen } from './app/start-screen.js';
 import { initDiagSheet } from './app/diag-sheet.js';
 import { log } from './app/diag.js';
-import { closeSheet, isSheetOpen } from './reader/ui/sheet.js';
 import { inClaudePage } from './ai/live/claude-account.js';
 import { settings } from './reader/store/settings.js';
 import { speechSupported, loadVoices, onVoicesChanged, voicesFor } from './reader/speech/voices.js';
@@ -86,6 +86,10 @@ function drawMarks() {
 const AI_KEYS = ['aiProvider', 'aiKeys', 'aiModels', 'maxLevel'];
 let startLevels = null;
 let afterLoad = null; // what to do once a text's pictures are ready ("prepare all, then start")
+const prepScreen = initPrepScreen({
+  onStart: () => { const p = reading.player; if (p.ready && !p.playing) p.play(); },
+  onStop: () => prepare.stop(),
+});
 
 // The start screen after a paste: start now, or prepare every picture first and then read.
 const canPrepare = () => settings.get('maxLevel') > 0 && aiReady();
@@ -95,12 +99,11 @@ const start = initStartScreen({
   onNow: (c) => reading.handleContent(c),
   onPrep: (c) => {
     log('app', 'prepare all pictures, then start');
+    // a waiting screen covers the reading; the reading starts only when he presses Start (Omer, Dec 12)
+    prepScreen.open();
     afterLoad = async () => {
-      if (menu) menu.open();
-      await prepare.start();
-      if (isSheetOpen()) closeSheet(); // the picture menu showed the progress; now the picture shows
-      const r = reading;
-      if (r.player.ready && !r.player.playing) r.player.play();
+      const r = await prepare.start({ onStep: (s) => prepScreen.step(s) });
+      prepScreen.done(r);
     };
     reading.handleContent(c, { hold: true });
   },
@@ -109,7 +112,7 @@ const start = initStartScreen({
 reading = initReading({
   onWord: (ti) => pictures.at(ti),
   onShown: (result, tokens, pos) => pictures.load(result, tokens, pos),
-  onHome: () => { prepare.reset(); pictures.clear(); start.clear(); afterLoad = null; },
+  onHome: () => { prepare.reset(); prepScreen.close(); pictures.clear(); start.clear(); afterLoad = null; },
   onPending: (c, result) => start.take(c, result),
   settingsExtra: () => aiSettingsRows(() => reading.openSettings()),
   onSetting: (k) => {
@@ -150,4 +153,5 @@ diag = initDiagSheet({
 $('vProgress').querySelector('.v-prog-stop').addEventListener('click', () => prepare.stop());
 
 // For tests and troubleshooting: a look at the moving parts.
+window.__lastPictureCheck = () => stage.lastCheck || 'none yet';
 window.__app = { reading, stage, pictures, prepare, marks, problems, menu, start, diag };

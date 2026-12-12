@@ -7,7 +7,7 @@ import { anthropic } from '../js/ai/live/anthropic.js';
 import { openai } from '../js/ai/live/openai.js';
 import { gemini } from '../js/ai/live/gemini.js';
 import { claudeAccount } from '../js/ai/live/claude-account.js';
-import { parseScene, toScene, guessLevel, systemPrompt, userPrompt } from '../js/ai/prompt.js';
+import { parseScene, toScene, guessLevel, systemPrompt, userPrompt, readJson } from '../js/ai/prompt.js';
 import { sections } from '../js/ai/sections.js';
 import { cacheKey } from '../js/ai/cache.js';
 import { makeScene } from '../js/ai/scene-maker.js';
@@ -105,11 +105,11 @@ test('sections: headings start sections, long parts are cut by words, text keeps
   assert.match(s[0].text, /\$\$q=CV\$\$/);
   const words30 = (i) => p(Array.from({ length: 30 }, (_, w) => 'w' + i + '_' + w).join(' '));
   const flat = sections({ blocks: Array.from({ length: 14 }, (_, i) => words30(i)) });
-  assert.equal(flat.length, 7); // cut every 2 paragraphs (60 words)
+  assert.equal(flat.length, 14); // each 30-word paragraph is a part of its own
   const shortOnes = sections({ blocks: Array.from({ length: 14 }, (_, i) => p('p' + i)) });
   assert.equal(shortOnes.length, 1); // few words: one picture is enough
   const kept = sections({ blocks: [words30(0), words30(1), { type: 'math', tex: 'x' }, words30(2)] });
-  assert.deepEqual(kept.map((x) => x.at), [0, 3]); // the formula stays with what came before
+  assert.deepEqual(kept.map((x) => x.at), [0, 1, 3]); // the formula stays with what came before
 });
 
 test('a picture already made is not paid for twice', async () => {
@@ -124,4 +124,29 @@ test('a picture already made is not paid for twice', async () => {
   assert.equal(seen.length, 1);
   assert.equal(seen[0].body.model, 'claude-haiku-5-5'); // simple levels use the cheaper model
   assert.notEqual(await cacheKey({ mode: 'upTo', level: 3 }, 'x'), await cacheKey({ mode: 'exactly', level: 3 }, 'x'));
+});
+
+test('a slightly broken AI answer is repaired, a wrong one still fails', () => {
+  // a Hebrew short form with a plain " inside a string, a missing comma, a trailing comma, cut off at the end
+  const text = '{"title": "צה"ל", "level": 3 "visual": {"kind": "cards", "cards": [{"id": "a", "text": "x"},], "steps": [';
+  const v = readJson(text);
+  assert.equal(v.title, 'צה"ל');
+  assert.equal(v.level, 3);
+  assert.equal(v.visual.cards.length, 1);
+  assert.throws(() => readJson('no picture here'));
+});
+
+test('an unreadable answer is asked for once more', async () => {
+  const good = JSON.stringify(SCENE);
+  let calls = 0, retried = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    const text = calls === 1 ? '{"title": oops' + '}}}}' : good;
+    return { ok: true, status: 200, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1, output_tokens: 1 } }) };
+  };
+  const section = { k: 1, at: 0, title: '', text: 'Retry me. ' + Math.random() };
+  const r = await makeScene({ section, request: { mode: 'upTo', level: 2 }, ai: { provider: 'anthropic', key: 'k', model: '' }, onRetry: () => retried++ });
+  assert.equal(calls, 2);
+  assert.equal(retried, 1);
+  assert.ok(r.scene);
 });

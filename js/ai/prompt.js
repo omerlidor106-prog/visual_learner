@@ -23,6 +23,9 @@ const LANGUAGE = `Picture types (field "kind"):
   box {id,at:[x,y,z],size:[w,h,d],color,opacity?,label?}; sphere {id,at,r,color,text?}; line|arrow {id,from:[x,y,z],to,color,dash?};
   label {id,at,text,color?,size?}; flow {id,path:[[x,y,z],...],count,r?,color,text?,speed?} (balls travelling along a path)]}
   Axes: x right, y up, z toward the viewer. Keep the scene within about 3 units of the centre.
+- "pair": two pictures side by side (one above the other on a tall screen). {kind:"pair", a:{...any picture above}, b:{...}}.
+  Use it to show the same idea two ways, e.g. a graph beside a 3D model, or a diagram beside its formula. A step changes a half
+  with {"a":{...only what changes}} or {"b":{...}}.
 Colours: ink, mute, line, acc, plus, minus, field, metal, insulator, water, green, battery, paper, hl, or any CSS colour.
 Level 4 adds "controls":[{id,label,min,max,step,value,unit?}] (1 to 4 sliders) on the picture. Any number in the picture may then be
 the text "=expression" using the slider ids (e.g. "x":"=40+30*V"; + - * / ^, sin cos sqrt abs min max pow log exp, pi), and any text
@@ -39,8 +42,9 @@ export function systemPrompt() {
 Answer with JSON only, no prose and no code fences:
 {"level":n,"title":"...","caption":"...","visual":{...},"steps":[{"from":"...","caption":"...","visual":{...only what changes}}]}
 - "visual" is the picture at the start of the section. Each step changes it when the reading reaches the step's "from" words; a step's visual lists only what changes. Items with the same id are the same thing on screen and move smoothly; {"id":"x","remove":true} removes one.
-- "from" must copy 3 to 8 consecutive words exactly as they appear in the section text. Use about one step for every 25 words of the section text (usually 2 to 5), in reading order, so the picture keeps changing with the reading.
-- Write titles, captions and labels in the language of the section text, short (a caption is one sentence).
+- "from" must copy 3 to 8 consecutive words exactly as they appear in the section text. Use one step for about every sentence (about one step per 15 words, usually 3 to 6), in reading order, so the picture changes every few seconds with the reading and never stands still for long.
+- There is no part without a picture: an introduction, opening words or a heading still gets a picture of the topic as a whole (the main object, where it is used, what the lesson will show).
+- Write titles, captions and labels in the language of the section text, short (a caption is one sentence). Inside JSON texts write Hebrew short forms with ״ (not a plain " mark), e.g. ק״ג.
 - Draw only what the text says; make it clear and uncluttered, with labels on the important parts. Prefer showing the idea over decorating it.
 ${LEVEL_RULES}
 ${LANGUAGE}`;
@@ -50,7 +54,9 @@ ${LANGUAGE}`;
 export function userPrompt(section, request) {
   const ask = request.mode === 'exactly'
     ? `Make a level ${request.level} picture.`
-    : `Choose the level that teaches this part best, at most level ${request.level}. A simple level is fine when it is enough.`;
+    : `The student chose level ${request.level}: make a level ${request.level} picture.` +
+      (request.level >= 3 ? ' When a chart or a flat diagram explains the idea well, use "pair" to show it beside a 3D model of the same thing.' : '') +
+      ' Go lower only when the part has truly nothing that can be shown that way.';
   return `${ask}\nSection text:\n"""\n${section.text}\n"""`;
 }
 
@@ -62,9 +68,42 @@ export function parseScene(text) {
   const a = s.indexOf('{');
   const b = s.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('no JSON in the answer');
-  const o = JSON.parse(s.slice(a, b + 1));
+  const o = readJson(s.slice(a, b + 1));
   if (!o || !o.visual || !KINDS.includes(o.visual.kind)) throw new Error('no usable picture in the answer');
   return o;
+}
+
+/**
+ * JSON.parse, but forgiving the small slips AIs make in long answers (Dec 12: one picture of
+ * ten was lost to a missing comma): trailing commas, a missing comma between two values,
+ * and an answer cut off at the end (open lists and objects are closed).
+ */
+export function readJson(text) {
+  try { return JSON.parse(text); } catch (first) {
+    let s = text
+      .replace(/([\u0590-\u05FF])"(?=[\u0590-\u05FF])/g, '$1\\"') // Hebrew short forms like ק"ג inside a text
+      .replace(/,\s*([}\]])/g, '$1') // trailing commas
+      .replace(/([}\]"]|\d|true|false|null)(\s*\n?\s*)(["{\[])/g, (m, a, gap, b) => a + ',' + gap + b); // missing commas
+    try { return JSON.parse(s); } catch (e) { /* try closing what was left open */ }
+    s = closeOpen(s);
+    try { return JSON.parse(s); } catch (e) { throw first; }
+  }
+}
+
+/** Close strings, lists and objects an answer left open (it was cut off). */
+function closeOpen(s) {
+  const stack = [];
+  let inStr = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) { if (c === '\\') i++; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === '{' || c === '[') stack.push(c === '{' ? '}' : ']');
+    else if (c === '}' || c === ']') stack.pop();
+  }
+  let out = s + (inStr ? '"' : '');
+  out = out.replace(/,\s*$/, '').replace(/:\s*$/, ': null');
+  return out + stack.reverse().join('');
 }
 
 /** Turn a parsed answer into a plan scene for section `section`, keeping only steps whose words are really there. */
@@ -88,6 +127,7 @@ export function guessLevel(v) {
   if (!v) return 1;
   if (Array.isArray(v.controls) && v.controls.length) return 4;
   if (v.kind === 'scene3d') return 3;
+  if (v.kind === 'pair') return Math.max(guessLevel(v.a), guessLevel(v.b));
   const items = v.items || [];
   if (items.some((it) => it && (it.flow || it.blink || it.along))) return 2;
   return 1;

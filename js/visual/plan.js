@@ -18,7 +18,7 @@
 // changes applied. Lists of items that carry an id are merged item by item (same id =
 // the same thing on screen, so it can move smoothly instead of being redrawn).
 
-export const KINDS = ['scene3d', 'diagram', 'graph', 'cards', 'formula'];
+export const KINDS = ['scene3d', 'diagram', 'graph', 'cards', 'formula', 'pair'];
 
 /** Keep only well-formed scenes, so a sloppy plan (say, from an AI) can't break the app. */
 export function cleanPlan(plan) {

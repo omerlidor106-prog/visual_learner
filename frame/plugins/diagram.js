@@ -157,9 +157,9 @@
         rec.node.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
         rec.moved = true;
       }
-      requestAnimationFrame(tick);
+      VL.raf(tick);
     }
-    requestAnimationFrame(tick);
+    VL.raf(tick);
 
     function draw(v, opt) {
       const instant = !!(opt && opt.instant);
