@@ -2,8 +2,8 @@
 // device's media controls), the dock with speed and progress, history, settings.
 // This is the reader app's js/main.js (see js/reader/UPSTREAM.md), adapted for a split
 // screen: the text scrolls inside its own pane (#textPane), there is no Android shell
-// here (js/app/install.js registers the offline worker), Paste falls back to a paste
-// area and a file chooser, and the visual app hears about every moment through hooks:
+// here (js/app/install.js registers the offline worker), Paste reads the clipboard
+// straight in (no side panel; Omer found it confusing, Dec 12), and the visual app hears about every moment through hooks:
 //   onWord(ti)              the word being read (or jumped to) changed
 //   onShown(result, tokens) a new text is on screen (result.doc, result.text)
 //   onHome()                back to the start screen
@@ -193,32 +193,42 @@ export function initReading(hooks = {}) {
   let framed = true;
   try { framed = window.top !== window; } catch (e) { /* a frame from another site */ }
 
+  // No side panel any more: the clipboard is pasted straight in, or nothing happens
+  // (a short note only). A clipboard that never answers counts as nothing after a while.
   async function pasteButton() {
-    if (framed) { pasteSheet(); return; }
-    let done = false;
-    const later = setTimeout(() => { if (!done) pasteSheet(); }, 1500);
-    const c = await readClipboard().catch(() => null);
-    done = true;
-    clearTimeout(later);
-    if (c) handleContent(c);
-    else if (!pasteOpen) pasteSheet();
+    const late = new Promise((r) => setTimeout(() => r(null), framed ? 2500 : 8000));
+    const c = await Promise.race([readClipboard().catch(() => null), late]);
+    if (c) intake(c);
+    else toast(t('toastPasteEmpty'));
   }
 
-  let pasteOpen = false;
-  function pasteSheet() {
-    const zone = el('div', { class: 'paste-zone', contenteditable: 'true', role: 'textbox', 'aria-label': t('pasteArea'), 'data-ph': t('pasteHere') });
-    attachPasteZone(zone, handleContent);
-    openSheet(t('pasteSheetTitle'), el('div', { class: 'paste-sheet' }, el('p', { class: 'note', text: t('pasteSheetNote') }), zone,
-      el('p', { class: 'note', text: t('pickFileNote') }), el('button', { class: 'btn', text: t('pickFile'), onclick: chooseFile })),
-    () => { pasteOpen = false; });
-    pasteOpen = true;
-    setTimeout(() => zone.focus(), 250);
+  // On the start screen a pasted (or chosen) text waits: a note says it was received,
+  // and the reading opens only with "Let's start learning", after the choices below
+  // (Omer asked for this, Dec 12). With a text already open, a new one opens at once.
+  let pending = null;
+  function clearPending() {
+    pending = null;
+    $('pasteGot').hidden = true;
+    $('goRow').hidden = true;
+  }
+  function intake(c) {
+    if (!$('doc').hidden) { handleContent(c); return; }
+    if (!c.html && isOnlyLink(c.text)) { toast(t('toastLinkOnly'), 7000); return; }
+    const result = importContent(c);
+    if (!result) { toast(t('toastPasteEmpty')); return; }
+    closeSheet();
+    pending = c;
+    const got = $('pasteGot');
+    got.textContent = t('pasteGot', result.title || t('untitled'));
+    got.hidden = false;
+    $('goRow').hidden = false;
+    got.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   async function chooseFile() {
     const c = await pickTextFile(() => toast(t('pdfReading'), 4000));
     if (c === 'bad' || c === 'noText') toast(t(c === 'bad' ? 'fileUnreadable' : 'pdfNoText'), 7000);
-    else if (c) handleContent(c);
+    else if (c) intake(c);
   }
 
   function testVoice(lang) {
@@ -281,8 +291,9 @@ export function initReading(hooks = {}) {
     if (hooks.onSetting) hooks.onSetting(k);
   });
 
-  attachPasteZone($('pasteZone'), handleContent);
-  attachGlobalPaste(handleContent);
+  attachPasteZone($('pasteZone'), intake);
+  attachGlobalPaste(intake);
+  $('btnGo').addEventListener('click', () => { const c = pending; clearPending(); if (c) handleContent(c); });
   $('btnPaste').addEventListener('click', pasteButton);
   $('btnFile').addEventListener('click', chooseFile);
   $('btnHistory').addEventListener('click', () => openHistory({

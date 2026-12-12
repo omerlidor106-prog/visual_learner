@@ -21,7 +21,6 @@ import { initPrepare } from './app/prepare.js';
 import { initSectionMarks } from './app/section-marks.js';
 import { initProblems } from './app/problems.js';
 import { initPicsMenu } from './app/pics-menu.js';
-import { lessonText } from './ai/providers/prepared.js';
 import { inClaudePage } from './ai/live/claude-account.js';
 import { settings } from './reader/store/settings.js';
 import { speechSupported, loadVoices, onVoicesChanged, voicesFor } from './reader/speech/voices.js';
@@ -103,11 +102,6 @@ menu = initPicsMenu({
   openSettings: () => reading.openSettings(),
 });
 $('vProgress').querySelector('.v-prog-stop').addEventListener('click', () => prepare.stop());
-
-$('btnSample').addEventListener('click', async () => {
-  const text = await lessonText('capacitors-1');
-  if (text) reading.handleContent({ html: '', text });
-});
 
 // For tests and troubleshooting: a look at the moving parts.
 window.__app = { reading, stage, pictures, prepare, marks, problems, menu };

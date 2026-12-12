@@ -1,4 +1,4 @@
-# Makes lessons/capacitors-1/plan.json (the hand-made pictures for the sample lesson).
+# Makes extras/demo-capacitors/plan.json (the hand-made pictures for the sample lesson).
 # Kept so the plan can be changed and rebuilt: python3 tools/make-capacitors-plan.py
 # Each scene says which words of the text it starts at ("from") and how it changes step by step.
 import json, math
@@ -250,6 +250,6 @@ scenes.append({
 })
 plan = {"title": "קבלים: התמונה הגדולה, הגדרה ומילון סמלים", "scenes": scenes}
 import os
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lessons', 'capacitors-1', 'plan.json')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'extras', 'demo-capacitors', 'plan.json')
 json.dump(plan, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(len(scenes))

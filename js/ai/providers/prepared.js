@@ -20,7 +20,7 @@ export async function findPrepared(text) {
   return null;
 }
 
-/** The text of a ready-made lesson, for the "try the example" button. */
+/** The text of a ready-made lesson (no button uses it now; kept for tests and later lessons). */
 export async function lessonText(id) {
   const l = (await lessons()).find((x) => x.id === id);
   if (!l) return null;

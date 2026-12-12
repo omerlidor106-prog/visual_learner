@@ -54,8 +54,10 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
 - `manifest.webmanifest`, `icons/`, `sw.js` — the installable app. `sw.js` is network-first
   (no file list or version to keep up to date) and keeps copies for offline visits.
 - Before a text is open the start screen has the whole width (`body:not(.has-doc)` in css).
-  Paste: inside a frame (the Claude copy) the paste area opens at once, since the browser
-  never lets a frame read the clipboard; elsewhere it opens after 1.5 s without an answer.
+  Paste (Dec 12, made inside the Claude copy): the Paste button reads the clipboard straight
+  in, no side panel (Omer found it confusing); nothing there = a short note. On the start
+  screen a pasted or chosen text waits (`#pasteGot` note) until "Let's start learning"
+  (`#btnGo`), so the picture level can be chosen first. The how-to steps list is gone.
 - `js/visual/plan.js` — the "visual plan" shape (scenes with steps; `section`, `level`),
   `cleanPlan` drops anything malformed. `sync.js` — where each scene starts in the text
   and which picture goes with a word. `stage.js` — the only file that talks to the picture drawer;
@@ -72,7 +74,7 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   `plugins/` one file per picture type: `scene3d`, `diagram`, `graph`, `cards`, `formula`.
   New type = new file + a `<script>` line in `frame/frame.html` + its name in `KINDS`.
 - `js/ai/generator.js` — the one door for pictures. `makePlan`: hand-made lesson
-  (`providers/prepared.js`, `lessons/`) or the simple no-AI picture per section
+  (`providers/prepared.js`, `lessons/index.json`, empty since Dec 12) or the simple no-AI picture per section
   (`providers/basic.js`). Also re-exports the AI parts:
   - `sections.js` cuts the text into sections (a heading starts one; else every 6 blocks).
     Section k is the same part for the simple picture and the AI picture.
@@ -106,7 +108,7 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
 2. claude.ai artifact (AI = the person's own Claude account, no key). GitHub stays the
    source; the artifact is a copy. To update: publish every file the page loads with the
    artifacts tool `publish_files` (same paths as in the repo: index.html, css/, js/, frame/,
-   lessons/, vendor/), with the artifact's slug and current version, mode "replace".
+   lessons/, icons/, manifest.webmanifest, vendor/), with the artifact's slug and current version, mode "replace".
    Leave `vendor/pdfjs/` out of the artifact (too big to check by eye); there `pdf-text.js`
    loads the same pdf.js version from cdn.jsdelivr.net/npm, which claude.ai pages may load.
    The artifact declares the capability `sample` (needed for `window.claude.sample`).
@@ -129,3 +131,7 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   branch (Omer approved making it public on Dec 11). To update it, push to `main` and to `gh-pages`.
 - SVG text: in the frame, `anchor: 'start'` always means the left edge, also for Hebrew
   (`diagram.js` flips it for right-to-left text).
+- Dec 12: Omer didn't want the capacitors sample in the app. The "try the sample" button is
+  gone and `lessons/index.json` is `[]`; the lesson lives in `extras/demo-capacitors/` (not
+  loaded by the app, not copied to the artifact). The tests read it from there; the browser
+  test hands it to the page itself. To bring it back: copy its `index.json` into `lessons/`.

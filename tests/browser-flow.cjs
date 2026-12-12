@@ -1,5 +1,5 @@
 // The whole app in a headless browser, with a fake voice that "speaks" one word every 40 ms:
-// open the sample lesson, check that the picture follows the reading, that tapping a word
+// open the sample lesson (kept in extras/demo-capacitors, not in the app), check that the picture follows the reading, that tapping a word
 // jumps to that word's picture, that the divider resizes the two halves, and that a broken
 // picture stays inside its frame (the text and the reading carry on).
 // Needs Playwright with a browser. Run: npm run test:browser
@@ -19,10 +19,18 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(FAKE_SPEECH);
+  // The sample is no longer part of the app (Omer, Dec 12): hand it to the page from extras/.
+  const fs = require('fs');
+  const path = require('path');
+  const demo = path.join(__dirname, '..', 'extras', 'demo-capacitors');
+  const demoText = fs.readFileSync(path.join(demo, 'text.md'), 'utf8');
+  await page.route('**/lessons/index.json', (r) => r.fulfill({ contentType: 'application/json',
+    body: fs.readFileSync(path.join(demo, 'index.json'), 'utf8') }));
+  await page.route('**/extras/demo-capacitors/**', (r) => r.fulfill({ body: fs.readFileSync(path.join(demo, path.basename(new URL(r.request().url()).pathname)), 'utf8') }));
   await page.goto(base);
 
   // 1. Open the sample: the first picture is drawn.
-  await page.click('#btnSample');
+  await page.evaluate((text) => window.__app.reading.handleContent({ html: '', text }), demoText);
   await page.waitForFunction(() => window.__app.pictures.state.anchored && window.__app.stage.log.some((m) => m.type === 'shown'));
   const first = await page.evaluate(() => ({ missing: window.__app.pictures.state.anchored.missing, n: window.__app.pictures.state.anchored.scenes.length, title: document.getElementById('vTitle').textContent }));
   assert.deepEqual(first.missing, [], 'every picture found its place in the text');
