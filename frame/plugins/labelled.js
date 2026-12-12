@@ -79,8 +79,16 @@
     const links = C.links(box);
     let cur = v, labels = [];
 
+    // narrow: the cards go in one list under the drawing; short: notes hidden so a column of cards fits
+    const layout = () => {
+      const w = el.clientWidth || 400, h = el.clientHeight || 300;
+      return { narrow: w < 520 || h > w * 1.15, short: h < 360 };
+    };
+    let shape = '';
     function lines() {
-      if (box.classList.contains('narrow')) { links.draw([]); return; }
+      const now = layout();
+      if (JSON.stringify(now) !== shape) { draw(cur); return; }
+      if (now.narrow) { links.draw([]); return; }
       const [vw, vh] = view(cur);
       const f = C.pos(mid, box);
       const s = Math.min(f.w / vw, f.h / vh) || 1;
@@ -105,7 +113,10 @@
       const act = new Set(C.active(nv));
       box.setAttribute('dir', C.rtl(parts) ? 'rtl' : 'ltr');
       box.classList.toggle('has-active', act.size > 0);
-      box.classList.toggle('narrow', (el.clientWidth || 400) < 520 || (el.clientHeight || 300) > (el.clientWidth || 400) * 1.15);
+      const lay = layout();
+      shape = JSON.stringify(lay);
+      box.classList.toggle('narrow', lay.narrow);
+      box.classList.toggle('short', lay.short);
       svg.textContent = '';
       parts.forEach((p, i) => {
         const node = shapeOf(p);
@@ -134,12 +145,21 @@
       labels = named.map((x, k) => ({ ...x, k, at: at[k], state: st[k] }))
         .sort((a, b) => (narrow ? a.k - b.k : a.at[1] - b.at[1]));
       const rtl = box.getAttribute('dir') === 'rtl';
+      // which side each card goes: the side nearer its part, but no side gets more than half (rounded up),
+      // so a tall column never runs off the picture; the parts nearest the middle move first
+      const half = Math.ceil(labels.length / 2);
+      labels.forEach((l) => { l.leftSide = l.at[0] < vw / 2; });
+      for (const side of [true, false]) {
+        const mine = labels.filter((l) => l.leftSide === side);
+        mine.sort((a, b) => Math.abs(a.at[0] - vw / 2) - Math.abs(b.at[0] - vw / 2));
+        for (let n = mine.length; n > half; n--) mine[mine.length - n].leftSide = !side;
+      }
       for (const l of labels) {
         const card = VL.el('div', 'vl-node small');
         C.fillNode(card, { text: l.p.text, note: l.p.note, icon: String(l.k + 1), tone: l.p.tone }, l.i);
         C.setState(card, l.state);
         l.el = card;
-        const left = l.at[0] < vw / 2;
+        const left = l.leftSide;
         // colA is the left column on screen; on a narrow screen all cards go in one list by number
         (narrow || left !== rtl ? colA : colB).appendChild(card);
       }
