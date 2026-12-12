@@ -2,8 +2,9 @@
 // features), the picture half (stage + pictures), the divider between them, and the
 // AI settings, the text/both/picture switch, the start screen's level choice, and
 // installing the site as an app, preparing all pictures ahead, the marks under the
-// progress bar, the picture menu and the red warning sign in the top bar. Each part lives
-// in its own file; this one only connects them.
+// progress bar, the picture menu and the red warning sign in the top bar, the start screen
+// after a paste (start now, or prepare all pictures first) and the "check pictures" window
+// with its troubleshooting log. Each part lives in its own file; this one only connects them.
 //
 //   word being read → pictures.js finds its picture (and asks the AI for better ones)
 //   → stage.js shows it (in the sealed-off frame, or in the page inside the Claude copy)
@@ -21,6 +22,9 @@ import { initPrepare } from './app/prepare.js';
 import { initSectionMarks } from './app/section-marks.js';
 import { initProblems } from './app/problems.js';
 import { initPicsMenu } from './app/pics-menu.js';
+import { initStartScreen } from './app/start-screen.js';
+import { initDiagSheet } from './app/diag-sheet.js';
+import { log } from './app/diag.js';
 import { inClaudePage } from './ai/live/claude-account.js';
 import { settings } from './reader/store/settings.js';
 import { speechSupported, loadVoices, onVoicesChanged, voicesFor } from './reader/speech/voices.js';
@@ -28,9 +32,13 @@ import { speechSupported, loadVoices, onVoicesChanged, voicesFor } from './reade
 const $ = (id) => document.getElementById(id);
 
 // ---- what isn't working: the red sign in the top bar ----
-const problems = initProblems({ button: $('btnProblems') });
+let diag = null;
+const problems = initProblems({ button: $('btnProblems'), onCheck: () => diag.open() });
 const PROBLEM_TEXT = { drawer: 'probDrawer', picture: 'probPicture', ai: 'probAi' };
-const report = (p) => { if (p.clear) problems.clear(p.clear); else problems.set(p.code, PROBLEM_TEXT[p.code], p.detail); };
+const report = (p) => {
+  if (p.clear) problems.clear(p.clear);
+  else { log('problem', p.code + (p.detail ? ': ' + p.detail : '')); problems.set(p.code, PROBLEM_TEXT[p.code], p.detail); }
+};
 const checkAi = () => { if (settings.get('maxLevel') > 0 && !aiReady()) problems.set('noai', 'probNoAi'); else problems.clear('noai'); };
 if (!speechSupported()) problems.set('speech', 'probSpeech');
 else {
@@ -51,6 +59,7 @@ const forced = /[?&]frame=(on|off)\b/.exec(location.search);
 const inClaude = inClaudePage() || /claudeusercontent\.com$|(^|\.)claude\.ai$/.test(location.hostname);
 const stage = new Stage({ frame: $('frame'), title: $('vTitle'), note: $('vNote'), theme: () => settings.get('theme'),
   inPage: forced ? forced[1] === 'off' : inClaude, onProblem: report });
+log('app', 'started' + (inClaude ? ' inside Claude' : '') + (forced ? ' (frame=' + forced[1] + ')' : ''));
 let reading = null;
 let prepare = null;
 let marks = null;
@@ -58,10 +67,11 @@ let menu = null;
 
 const pictures = initPictures({
   stage,
-  els: { source: $('vSource'), levels: $('vLevels'), note: $('vNote'), progress: $('vProgress') },
+  els: { source: $('vSource'), levels: $('vLevels'), note: $('vNote'), progress: $('vProgress'), allow: $('vAllow') },
   openSettings: () => reading && reading.openSettings(),
   onChange: () => { drawMarks(); if (menu) menu.refresh(); },
   onPrepare: () => prepare && prepare.start(),
+  onLoaded: () => { if (afterLoad) { const f = afterLoad; afterLoad = null; f(); } },
   onProblem: report,
 });
 
@@ -74,11 +84,31 @@ function drawMarks() {
 
 const AI_KEYS = ['aiProvider', 'aiKeys', 'aiModels', 'maxLevel'];
 let startLevels = null;
+let afterLoad = null; // what to do once a text's pictures are ready ("prepare all, then start")
+
+// The start screen after a paste: start now, or prepare every picture first and then read.
+const canPrepare = () => settings.get('maxLevel') > 0 && aiReady();
+const start = initStartScreen({
+  box: $('pasteBox'), zone: $('pasteZone'), peek: $('pastePeek'), goRow: $('goRow'),
+  btnNow: $('btnGo'), btnPrep: $('btnPrepGo'), canPrepare,
+  onNow: (c) => reading.handleContent(c),
+  onPrep: (c) => {
+    log('app', 'prepare all pictures, then start');
+    afterLoad = async () => {
+      if (menu) menu.open();
+      await prepare.start();
+      const r = reading;
+      if (r.player.ready && !r.player.playing) r.player.play();
+    };
+    reading.handleContent(c, { hold: true });
+  },
+});
 
 reading = initReading({
   onWord: (ti) => pictures.at(ti),
   onShown: (result, tokens, pos) => pictures.load(result, tokens, pos),
-  onHome: () => { prepare.reset(); pictures.clear(); },
+  onHome: () => { prepare.reset(); pictures.clear(); start.clear(); afterLoad = null; },
+  onPending: (c, result) => start.take(c, result),
   settingsExtra: () => aiSettingsRows(() => reading.openSettings()),
   onSetting: (k) => {
     if (k === 'theme' || k === 'uiLang') stage.restyle();
@@ -86,13 +116,14 @@ reading = initReading({
     if (AI_KEYS.includes(k)) { pictures.settingsChanged(); drawMarks(); checkAi(); }
     if (k === 'uiLang') drawMarks();
     if (startLevels && (k === 'uiLang' || AI_KEYS.includes(k))) startLevels.draw();
+    if (AI_KEYS.includes(k)) start.draw();
   },
 });
 
 initSplit({ split: $('split'), divider: $('divider') });
 initView({ group: $('viewSwitch') });
 startLevels = initStartLevels({ box: $('startLevels'), openSettings: () => reading.openSettings() });
-initInstall({ button: $('btnInstall') });
+initInstall();
 prepare = initPrepare({ pictures, openSettings: () => reading.openSettings() });
 marks = initSectionMarks({ host: document.querySelector('.prog'), fracOf: (ti) => reading.fracOf(ti) });
 menu = initPicsMenu({
@@ -100,8 +131,21 @@ menu = initPicsMenu({
   parts: [$('vSource'), $('vLevels'), $('vProgress')],
   prepare: () => prepare.menuPart(),
   openSettings: () => reading.openSettings(),
+  onCheck: () => diag.open(),
+});
+diag = initDiagSheet({
+  aiConfig: () => pictures.api.aiConfig(),
+  onAiOk: () => { if (pictures.api.aiConfig() && pictures.api.aiConfig().provider === 'claude-account') pictures.api.claudeAllowed(); },
+  facts: () => ({
+    drawing: stage.mode + (stage.ready ? ', ready' : ', not ready') + ', ' + stage.drawn + ' picture(s) drawn',
+    level: settings.get('maxLevel'),
+    ai: (pictures.api.aiConfig() || {}).provider || 'none',
+    claudeAllowed: pictures.api.claudeOk ? 'yes' : 'no',
+    text: pictures.api.sections.length + ' parts, ' + pictures.state.ai.size + ' AI pictures',
+    problems: problems.list().map((p) => p.code + (p.detail ? ' (' + p.detail + ')' : '')).join('; ') || 'none',
+  }),
 });
 $('vProgress').querySelector('.v-prog-stop').addEventListener('click', () => prepare.stop());
 
 // For tests and troubleshooting: a look at the moving parts.
-window.__app = { reading, stage, pictures, prepare, marks, problems, menu };
+window.__app = { reading, stage, pictures, prepare, marks, problems, menu, start, diag };

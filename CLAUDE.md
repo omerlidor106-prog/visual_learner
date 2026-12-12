@@ -23,7 +23,10 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   inside the picture frame lose their fonts.
 
 ## Map
-- `index.html` — the page: top bar (red warning sign `#btnProblems`, picture menu `#btnPics`,
+- `index.html` — the page (the picture drawer's scripts `frame/kit.js`, `frame/plugins/*`,
+  `frame/host.js` are also loaded here directly, so drawing in the page never waits on a late load;
+  `#vAllow` in the picture half is the separate "allow Claude to make pictures" button inside the
+  Claude copy: Claude's first request needs a press, and until then no AI picture is made there): top bar (red warning sign `#btnProblems`, picture menu `#btnPics`,
   paste, history, settings), `#textPane` | `#divider` | `#visualPane` (only the picture's name
   `#vTitle`, a failure note `#vNote` and the picture; `#picsHold` keeps the source line, level bar
   and progress for the picture menu), the reader's dock (made smaller in `css/layout.css`).
@@ -50,7 +53,16 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   pops up after a paste (Omer, Dec 11); makes the missing parts nearest-first, 1 at a time with the Claude account, 2 with
   a key), `section-marks.js` (the strip under the progress bar: which parts have an AI
   picture, which are being made),
-  `install.js` (registers `sw.js` and the install button, only on the real site, never in a frame).
+  `install.js` (registers `sw.js`, only on the real site, never in a frame; the install button is
+  gone from the start screen, installing is parked, Omer Dec 12),
+  `start-screen.js` (after a paste on the start screen: the paste area becomes a strip "paste another
+  text" with the start of the received text fading out under it; then "start now" or "prepare all
+  the pictures, then start", the second only when an AI makes the pictures),
+  `diag.js` (a troubleshooting log: every step of making and drawing a picture, page errors, and
+  `report()` = the copyable text) and `diag-sheet.js` (the "check pictures" window, opened from the
+  picture menu and the red warning sign: draws a test picture with no AI, tests the AI connection,
+  and shows the report with a Copy button). Inside the Claude copy, if pictures still don't show,
+  ask Omer to press Check pictures → Draw a test picture → Copy the report, and send it.
 - `manifest.webmanifest`, `icons/`, `sw.js` — the installable app. `sw.js` is network-first
   (no file list or version to keep up to date) and keeps copies for offline visits.
 - Before a text is open the start screen has the whole width (`body:not(.has-doc)` in css).
@@ -76,10 +88,13 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
 - `js/ai/generator.js` — the one door for pictures. `makePlan`: hand-made lesson
   (`providers/prepared.js`, `lessons/index.json`, empty since Dec 12) or the simple no-AI picture per section
   (`providers/basic.js`). Also re-exports the AI parts:
-  - `sections.js` cuts the text into sections (a heading starts one; else every 6 blocks).
+  - `sections.js` cuts the text into sections (a heading starts one; any part is cut at the next
+    paragraph once it has about 50 words, so the capacitors text gets 11 parts like the hand-made
+    lesson; Omer wants at least that many pictures, Dec 12). The AI is asked for about one step
+    per 25 words (`prompt.js`).
     Section k is the same part for the simple picture and the AI picture.
   - `scene-maker.js` asks the AI for one section's picture; `prompt.js` the instructions
-    and the checks on the answer; `cache.js` saves every answer on the device (IndexedDB),
+    and the checks on the answer; `cache.js` saves every answer on the device (IndexedDB; gives up after 2.5 s, since storage can hang inside a framed page),
     so nothing is paid for twice.
   - `live/` one adapter per AI company, all with `fetch` only: `anthropic.js`, `openai.js`,
     `gemini.js` (the person's own key) and `claude-account.js` (inside a claude.ai page,

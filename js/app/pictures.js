@@ -11,6 +11,10 @@
 // through onChange, so the marks on the progress bar stay current.
 // Ready-made lessons are not sent to the AI by themselves (they are already drawn by
 // hand), but each part can still be upgraded on request.
+// With "my Claude account" (the Claude copy), Claude asks the person's permission on the
+// first request. That request belongs to its own button, "Allow Claude to make pictures"
+// (els.allow, shown in the picture half), separate from Upgrade. Once Claude has answered,
+// pictures are made by themselves. Every step goes to the troubleshooting log (diag.js).
 
 import { anchorPlan, activeAt } from '../visual/sync.js';
 import { makePlan, sections as splitSections, makeScene, savedScene, learnOutput, providerById, resolveProvider } from '../ai/generator.js';
@@ -18,6 +22,7 @@ import { settings } from '../reader/store/settings.js';
 import { t } from '../reader/i18n/i18n.js';
 import { LEVEL_NAMES } from './strings.js';
 import { initMaking } from './making.js';
+import { log } from './diag.js';
 
 const levelName = (n) => t(LEVEL_NAMES[n - 1]);
 
@@ -36,7 +41,7 @@ export function errorText(e, providerId) {
 /**
  * @param {object} o
  * @param {import('../visual/stage.js').Stage} o.stage
- * @param {{ source: HTMLElement, levels: HTMLElement, note: HTMLElement, progress: HTMLElement }} o.els
+ * @param {{ source: HTMLElement, levels: HTMLElement, note: HTMLElement, progress: HTMLElement, allow?: HTMLElement }} o.els
  * @param {() => void} o.openSettings
  * @param {() => void} [o.onChange]  pictures were added, started or cleared
  * @param {() => void} [o.onLoaded]  a text's pictures are ready (saved ones included)
@@ -46,6 +51,7 @@ export function errorText(e, providerId) {
 export function initPictures({ stage, els, openSettings, onChange, onLoaded, onPrepare, onProblem }) {
   const problem = onProblem || (() => {});
   let s = fresh();
+  let claudeOk = false; // has "my Claude account" answered once in this visit?
   const making = initMaking({ box: els.progress });
   const changed = () => { if (onChange) onChange(); };
 
@@ -79,7 +85,9 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
     s.sections = splitSections(result.doc);
     s.abort = new AbortController();
     stage.titleEl.textContent = t('loading');
+    log('pictures', 'text opened: ' + result.doc.blocks.length + ' blocks, ' + s.sections.length + ' parts, ' + tokens.length + ' words');
     const plan = await makePlan({ doc: result.doc, text: result.text });
+    log('pictures', 'first pictures ready (' + plan.source + ', ' + plan.scenes.length + ' pictures)');
     if (id !== s.id) return; // another text was opened meanwhile
     s.plan = plan;
     const first = anchorPlan(plan, tokens);
@@ -87,6 +95,7 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
     for (const a of first.scenes) s.blockOf.set(a.scene.id, Number.isInteger(a.scene.section) ? (s.sections[a.scene.section] || {}).at : (tokens[a.start] || {}).block);
     await useSaved(id);
     if (id !== s.id) return;
+    if (s.ai.size) log('pictures', s.ai.size + ' AI pictures saved earlier, shown at once');
     rebuild();
     at(pos || 0);
     changed();
@@ -134,6 +143,7 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
     }
     const sec = sectionOf(ti);
     making.focus(sec ? sec.k : -1);
+    drawAllow();
     autoMake(ti);
   }
 
@@ -144,8 +154,8 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
     if (!max) return; // "simple, no AI": pictures only when a part is upgraded by hand
     if (!sec || !ai || s.stopped || s.plan.source === 'prepared') return;
     // Inside a Claude page the first request shows a permission prompt, which belongs on a
-    // press of "Upgrade"; after one answer has come back, pictures are made by themselves.
-    if (ai.provider === 'claude-account' && !accountAnswered) return;
+    // press of its own button (drawAllow); after one answer, pictures are made by themselves.
+    if (ai.provider === 'claude-account' && !claudeOk) return;
     const want = (k) => s.sections[k] && !s.ai.has(k) && !s.failed.has(k) && !s.busy.has(k);
     const request = { mode: 'upTo', level: max };
     if (want(sec.k)) make(sec.k, request, true).then(() => { if (want(sec.k + 1)) make(sec.k + 1, request, true); });
@@ -159,22 +169,26 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
     const isHere = () => (sectionOf(s.ti) || {}).k === k;
     if (isHere()) els.note.hidden = true;
     making.start(k, request.level, s.sections.length);
+    log('ai', 'part ' + (k + 1) + ': asking ' + ai.provider + ' for level ' + (request.mode === 'exactly' ? '' : 'up to ') + request.level + (auto ? '' : ' (by hand)'));
+    const started = Date.now();
     const job = makeScene({ section: s.sections[k], request, ai, signal: s.abort.signal })
       .then(({ scene, usage, cached }) => {
         if (id !== s.id) return;
+        log('ai', 'part ' + (k + 1) + ': ' + (cached ? 'saved picture' : 'answer after ' + Math.round((Date.now() - started) / 1000) + ' s') + ', level ' + (scene.level || '?') + ', ' + scene.visual.kind + ', ' + (scene.steps || []).length + ' steps');
         if (usage) {
           const u = settings.get('aiUsed') || { input: 0, output: 0 };
           settings.set('aiUsed', { input: u.input + (usage.input || 0), output: u.output + (usage.output || 0) });
           learnOutput(request.level, usage.output);
         }
         making.end(k, !cached); // a saved picture says nothing about how long making one takes
-        if (ai.provider === 'claude-account') accountAnswered = true;
+        if (ai.provider === 'claude-account' && !claudeOk) { claudeOk = true; drawAllow(); }
         s.ai.set(k, scene);
         problem({ clear: 'ai' });
         rebuild();
         at(s.ti);
       })
       .catch((e) => {
+        log('ai', 'part ' + (k + 1) + ' failed: ' + ((e && e.kind) || (e && e.name) || '') + ' ' + ((e && e.message) || e));
         if (id !== s.id) return;
         making.end(k, false);
         if (auto) s.failed.add(k);
@@ -198,7 +212,6 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
   }
 
   let barKey = '';
-  let accountAnswered = false; // has "my Claude account" answered once in this visit?
   function drawBar(scene, force) {
     const lvl = scene.level || 0;
     const here = sectionOf(s.ti);
@@ -249,6 +262,31 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
     make(sec.k, lvl ? { mode: 'exactly', level: lvl + 1 } : { mode: 'upTo', level: Math.max(2, settings.get('maxLevel') || 3) }, false);
   }
 
+  // ---- "allow Claude to make pictures": its own button, apart from Upgrade ----
+
+  function drawAllow() {
+    const box = els.allow;
+    if (!box) return;
+    const ai = aiConfig();
+    const show = !!s.plan && s.plan.source !== 'prepared' && !!settings.get('maxLevel') && !!ai && ai.provider === 'claude-account' && !claudeOk;
+    if (box.hidden === !show) return;
+    box.hidden = !show;
+    if (show) log('pictures', 'waiting for "allow Claude" before making pictures');
+  }
+
+  function allowClaude() {
+    const sec = sectionOf(s.ti) || s.sections[0];
+    if (!sec || !aiConfig()) return;
+    log('ai', 'allow Claude pressed');
+    s.stopped = false;
+    s.failed.delete(sec.k);
+    const btn = els.allow && els.allow.querySelector('button');
+    if (btn) btn.disabled = true;
+    make(sec.k, { mode: 'upTo', level: settings.get('maxLevel') || 3 }, false)
+      .finally(() => { if (btn) btn.disabled = false; if (claudeOk) autoMake(s.ti); });
+  }
+  if (els.allow) els.allow.querySelector('button').addEventListener('click', allowClaude);
+
   function note(text, info) {
     els.note.textContent = text;
     els.note.classList.toggle('info', !!info);
@@ -259,6 +297,7 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
   function settingsChanged() {
     s.stopped = false;
     s.failed.clear();
+    drawAllow();
     if (s.anchored) at(s.ti);
   }
 
@@ -275,6 +314,9 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
     failed: (k) => s.failed.has(k),
     aiConfig,
     make: (k) => make(k, { mode: 'upTo', level: settings.get('maxLevel') }, true),
+    get claudeOk() { return claudeOk; },
+    allowClaude,
+    claudeAllowed() { if (!claudeOk) { claudeOk = true; drawAllow(); if (s.anchored) autoMake(s.ti); } },
     preparing(on) { s.preparing = on; redrawBar(); },
   };
 

@@ -10,6 +10,8 @@ let dbp = null;
 function open() {
   if (!dbp) {
     dbp = new Promise((resolve) => {
+      // Some places (a sealed-off page) never answer: after 2.5 s, memory only.
+      setTimeout(() => resolve(null), 2500);
       try {
         const req = indexedDB.open(DB, 1);
         req.onupgradeneeded = () => req.result.createObjectStore(STORE);
@@ -24,6 +26,7 @@ function open() {
 function tx(mode, fn) {
   return open().then((db) => new Promise((resolve) => {
     if (!db) return resolve(undefined);
+    setTimeout(() => resolve(undefined), 2500);
     try {
       const t = db.transaction(STORE, mode);
       const r = fn(t.objectStore(STORE));
