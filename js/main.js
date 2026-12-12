@@ -25,6 +25,7 @@ import { initPicsMenu } from './app/pics-menu.js';
 import { initStartScreen } from './app/start-screen.js';
 import { initDiagSheet } from './app/diag-sheet.js';
 import { log } from './app/diag.js';
+import { closeSheet, isSheetOpen } from './reader/ui/sheet.js';
 import { inClaudePage } from './ai/live/claude-account.js';
 import { settings } from './reader/store/settings.js';
 import { speechSupported, loadVoices, onVoicesChanged, voicesFor } from './reader/speech/voices.js';
@@ -97,6 +98,7 @@ const start = initStartScreen({
     afterLoad = async () => {
       if (menu) menu.open();
       await prepare.start();
+      if (isSheetOpen()) closeSheet(); // the picture menu showed the progress; now the picture shows
       const r = reading;
       if (r.player.ready && !r.player.playing) r.player.play();
     };
