@@ -1,9 +1,16 @@
-// Texts of "save a report to send" (js/app/report.js), Hebrew and English. Kept apart from
+// Texts added on Dec 12 (round 11), Hebrew and English: "save a report to send" (report.js),
+// the simple picture shown when an AI picture can't be drawn (pictures.js), and the start
+// option "start as soon as enough pictures are ready" (start-screen.js, main.js). Kept apart from
 // strings.js, which is already long; added to the reader's texts the same way.
 
 import { STRINGS } from '../reader/i18n/strings.js';
 
 const HE = {
+  startSmart: 'להתחיל ברגע שיש מספיק המחשות',
+  smartTitle: 'מכין את ההמחשות הראשונות',
+  smartNote: 'כשהבנייה תקדים את ההקראה, המסך ייסגר ותוכלו ללחוץ ▶. ההמחשות ימשיכו להיבנות ברקע.',
+  smartReady: 'מספיק המחשות מוכנות. לחצו ▶ כדי להתחיל, השאר ימשיכו להיבנות ברקע.',
+  picFellBack: 'התמונה של ה-AI לחלק הזה לא הצליחה להצטייר, אז מוצגת תמונה פשוטה. אפשר לנסות שוב בכפתור השדרוג.',
   repButton: 'שמור דוח לשליחה',
   repTitle: 'דוח על מה שקורה בתמונות',
   repWhat: 'הדוח הוא קובץ אחד שמראה בדיוק מה קרה בכל חלק של הטקסט הפתוח: המילים, מה נשלח ל-Gemini, התשובה שחזרה כמו שהיא, ומה צויר בפועל על המסך. שמרו אותו וצרפו אותו בצ׳אט.',
@@ -18,6 +25,11 @@ const HE = {
 };
 
 const EN = {
+  startSmart: 'Start as soon as enough pictures are ready',
+  smartTitle: 'Preparing the first pictures',
+  smartNote: 'When the making is ahead of the reading, this screen closes and you can press ▶. The rest are made in the background.',
+  smartReady: 'Enough pictures are ready. Press ▶ to start; the rest are made in the background.',
+  picFellBack: 'The AI picture for this part could not be drawn, so a simple picture is shown. The upgrade button can try again.',
   repButton: 'Save a report to send',
   repTitle: 'Report on the pictures',
   repWhat: 'One file showing exactly what happened in each part of the open text: its words, what was sent to Gemini, the answer as it came back, and what was really drawn on screen. Save it and attach it in the chat.',

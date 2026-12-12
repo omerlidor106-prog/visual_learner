@@ -21,12 +21,13 @@ export class Stage {
    * @param {() => string} [o.theme] 'auto' | 'light' | 'dark'
    * @param {(p: { code: string, detail?: string } | { clear: string }) => void} [o.onProblem]
    */
-  constructor({ frame, title, note, theme, onProblem }) {
+  constructor({ frame, title, note, theme, onProblem, onFailed }) {
     this.frame = frame;
     this.titleEl = title;
     this.noteEl = note;
     this.theme = theme || (() => 'auto');
     this.onProblem = onProblem || (() => {});
+    this.onFailed = onFailed || (() => false); // a picture that couldn't be drawn: may be swapped for a simple one
     this.ready = false;
     this.pending = null;
     this.shownKey = '';
@@ -114,6 +115,7 @@ export class Stage {
       this.noteEl.hidden = false;
       const scene = this.current && this.current.scene;
       this.onProblem({ code: 'picture', detail: (scene ? scene.title + ': ' : '') + (msg.message || '') });
+      if (scene) this.onFailed(scene, msg.message); // pictures.js may show the simple picture instead (and its own note)
     } else if (msg.type === 'shown' && msg.key === this.shownKey) {
       this.answered = msg.key;
       this.drawn++;

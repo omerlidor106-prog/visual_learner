@@ -15,14 +15,16 @@ export function initPrepScreen({ onStart, onStop, onEarly }) {
   let box = null;
   let parts = null;
 
-  function open() {
+  /** mode 'smart': the screen closes by itself once enough is ready (main.js decides). */
+  function open(mode) {
     close();
+    const smart = mode === 'smart';
     parts = {
-      title: el('h2', { text: t('prepScreenTitle') }),
+      title: el('h2', { text: t(smart ? 'smartTitle' : 'prepScreenTitle') }),
       count: el('p', { class: 'prep-count', text: '' }),
       bar: el('div', { class: 'prep-bar' }, el('i')),
       left: el('p', { class: 'prep-left', text: '' }),
-      note: el('p', { class: 'note', text: t('prepScreenNote') }),
+      note: el('p', { class: 'note', text: t(smart ? 'smartNote' : 'prepScreenNote') }),
       go: el('button', { class: 'btn primary prep-go', text: t('prepScreenStart'), onclick: start }),
       early: el('button', { class: 'btn primary prep-early', text: t('prepScreenEarly'), onclick: () => { close(); onEarly(); } }),
       stop: el('button', { class: 'btn prep-stop', text: t('prepScreenStop'), onclick: () => { onStop(); done({ stopped: true }); } }),

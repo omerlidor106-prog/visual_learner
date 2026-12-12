@@ -49,7 +49,13 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   on the real site; `installRows()` = the "install as an app" row in Settings: the browser's own
   install window where offered, else how to do it by hand; kept away from the PDF import, Omer Dec 12),
   `split.js` (divider), `strings.js` (all interface text this app adds, Hebrew and English; never
-  hard-code text elsewhere), `view.js` (top-bar switch: text only / both / picture only),
+  hard-code text elsewhere; it is long, so newer texts are in `strings-extra.js`, added the same way),
+  `report.js` ("save a report to send", in Settings, the picture menu and the red sign's list: one JSON
+  file, saved or copied, with per part of the open text its words, each Gemini request and the answer
+  exactly as it came back (`js/ai/ai-log.js`), the picture kept, what the frame really drew, plus device,
+  look, language, settings and the red sign; the key is never in it and anything key-shaped is blanked;
+  Omer, Dec 12), `working.js` (a pulsing "the AI is working" line under the picture's name whenever a
+  picture is being made or Google's limit is waited out; Omer, Dec 12), `view.js` (top-bar switch: text only / both / picture only),
   `start-levels.js` (start screen: how much to put into the pictures = `maxLevel`, 0 means simple
   only), `making.js` (time left + bar while a picture is made, "waiting for Google's limit";
   learns real times in setting `aiTimes`; the whole-run bar with Stop),
@@ -61,8 +67,12 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   Stop, "start with what's ready" (reading starts, building goes on in the background), then a big
   Start; the reading starts only when he presses one), `section-marks.js` (the strip under the
   progress bar: which parts have an AI picture, which are being made), `start-screen.js` (after a
-  paste: "paste another text" strip with the start of the text fading under it; then "start now" or
-  "prepare all the pictures, then start").
+  paste: "paste another text" strip with the start of the text fading under it; then "start as soon as
+  enough pictures are ready" (the default with an AI: the waiting screen closes once the rest can be made
+  before the reading gets there, with a spare of a fifth of the reading time + 30 s, and the reading waits
+  for ▶; `enoughAhead` in `main.js`; Omer, Dec 12), "start now" or "prepare all the pictures, then start").
+  An AI picture the frame can't draw at all is swapped for the part's simple picture (`pictures.dropAi`,
+  via Stage `onFailed`), never an empty half.
 - `manifest.webmanifest`, `icons/`, `sw.js` — the installable app. `sw.js` is network-first
   (no file list or version to keep up to date) and keeps copies for offline visits.
 - `js/visual/plan.js` — the "visual plan" shape (scenes with steps; `section`, `level`),
@@ -72,10 +82,17 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
 - `frame/` — the sealed-off picture frame (`sandbox="allow-scripts"`, no same-origin): it
   can't touch the text, the reading, saved data or keys; a broken picture only breaks
   itself. `kit.js` shared tools (colours, light/dark read from the page's real text colour,
-  smooth movement, formulas, the safe calculator `VL.calc` for sliders, `VL.raf`);
+  smooth movement, formulas (`VL.cleanTex` drops $…$ and doubled backslashes), the safe calculator
+  `VL.calc` for sliders, `VL.raf`; `VL.resolve` never puts slider values inside LaTeX fields
+  `tex`/`sym`/`latex`/`formula`, which once turned d into 1.5 in a formula);
+  `scene-fix.js` (`VL.fix3d`: tidies a 3D answer: other names for shapes and fields, numbers as text or
+  "=expr", sizes in every form, scenes far off or too big/small moved and scaled, camera in degrees);
+  `draw-report.js` (`VL.inkOf` pixel sample, `VL.describe` what a picture holds) — `host.js` posts
+  `drawInfo` 1.2 s after each picture for the report;
   `host.js` the drawer (show/clear, sliders, zoom); `frame.js` the message loop;
   `plugins/` one file per picture type: `scene3d`, `diagram`, `graph`, `cards`, `formula`, and
-  `pair` (two pictures side by side, e.g. a graph beside a 3D model). Every drawing paints its own
+  `pair` (two pictures side by side, e.g. a graph beside a 3D model; a half that fails is left out and
+  the other takes the whole space). Every drawing paints its own
   panel first, so shapes stand out on light and dark. New type = new file + a `<script>` line in
   `frame/frame.html` + its name in `KINDS` (`js/visual/plan.js`).
 - `js/ai/generator.js` — the one door for pictures. `makePlan`: hand-made lesson
@@ -87,7 +104,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
     at level 3+ a `pair` (a graph or diagram beside a 3D model).
   - `scene-maker.js` asks Gemini for one section's picture through `limits.js`, counts the cost
     of a paid key (`cost.js`), and stops at the spending limit; an unreadable answer is asked for
-    once more, worded differently. `prompt.js` the instructions and the checks on the answer
+    once more, worded differently. Every request and its raw answer go to `ai-log.js` (last 40, on the
+    device, never the key) for the report. `prompt.js` the instructions and the checks on the answer
     (`readJson` repairs small JSON mistakes). `cache.js` saves every answer on the device
     (IndexedDB), so nothing is asked for twice.
   - `limits.js` Google's limits: a free key gets only a few requests a minute per Google project
@@ -121,6 +139,10 @@ a gh-pages worktree, commit, push). The claude.ai artifact copy is frozen since 
 that route: pictures never showed inside Claude); don't update it.
 
 ## Facts learned
+- Dec 12 (first real Gemini key): formula showed "εA/1 .5" (slider value put inside LaTeX: fixed in
+  `VL.resolve`), 3D half empty (cause not confirmed without his raw answers; `fix3d` + fallback +
+  the report), interface English (the Settings language row was on English; nothing else sets it).
+  The page also has `translate="no"` so the browser never translates it.
 - Dec 11–12: inside the Claude copy (claude.ai artifact) the AI made pictures but the picture
   half never showed them, through several rounds of fixes; Omer dropped that route on Dec 12 and
   all Claude-only code (in-page drawing, the allow button, the check-pictures window and report)

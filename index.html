@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate"><!-- the browser must not translate the lesson or the buttons -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>לומד ויזואלי</title>
 <meta name="description" content="עזר לימודי למבינים ויזואליים: הטקסט מוקרא ומסומן בצד אחד, והמחשה שמתחלפת לפי הקטע בצד השני.">
@@ -72,6 +73,7 @@
         </div>
         <section class="start-levels settings" id="startLevels"></section>
         <div class="start-row go-row" id="goRow" hidden>
+          <button class="btn primary big" id="btnSmartGo" data-i18n="startSmart" hidden>להתחיל ברגע שיש מספיק המחשות</button>
           <button class="btn primary big" id="btnGo" data-i18n="startNow">להתחיל עכשיו</button>
           <button class="btn big" id="btnPrepGo" data-i18n="startPrepare" hidden>להכין את כל ההמחשות ואז להתחיל</button>
         </div>
@@ -92,6 +94,7 @@
     <div class="v-head">
       <h2 id="vTitle"></h2>
     </div>
+    <p class="v-working" id="vWorking" role="status" hidden><span class="v-working-dot" aria-hidden="true"></span><span class="v-working-text"></span></p>
     <p class="v-note" id="vNote" hidden></p>
     <!-- what the picture menu (top bar) shows: where the picture came from, its level and
          upgrade, and the progress while pictures are made. Kept here while the menu is closed. -->

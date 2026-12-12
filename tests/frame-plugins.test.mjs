@@ -172,3 +172,54 @@ test('light/dark follows the colour the page really gives its text, and every dr
   const vb = svg.attrs.viewBox.split(' ').map(Number);
   assert(vb[0] + vb[2] >= 520, 'the view should reach the circle at x = 500: ' + svg.attrs.viewBox);
 });
+
+// Omer, Dec 12: with a real Gemini key the 3D half stayed empty and the formula read "C = εA/1 .5".
+// These are answers written the ways an AI tends to get them slightly wrong.
+test('3D answers in other spellings are tidied into something that draws', () => {
+  const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+  const odd = [
+    { kind: 'scene3d', objects: [{ type: 'cube', position: { x: 0, y: 0, z: 0 }, dimensions: [1, 0.1, 1], colour: 'metal' }, { shape: 'cylinder', center: [0, 1, 0], radius: 0.3, height: 2 }] },
+    { kind: 'scene3d', objects: [{ shape: 'plate', at: ['1 cm', '0', '0'], size: '2' }, { shape: 'arrow', start: [0, 0, 0], end: [1, 1, 1] }, { shape: 'text', at: [0, 2, 0], text: 'E' }] },
+    { kind: 'scene3d', items: [{ shape: 'sphere', at: [500, 500, 500], r: 40 }, { shape: 'sphere', at: [700, 500, 500], r: 40 }] },
+    { kind: 'scene3d', shapes: { left: { shape: 'box', at: [-1, 0, 0], size: [0.2, 2, 2] }, right: { shape: 'box', at: '=d', size: [0.2, 2, 2] } } },
+    { kind: 'scene3d', camera: { yaw: 45, pitch: 30, dist: 500 }, objects: [{ shape: 'flow', from: [0, 0, 0], to: [2, 0, 0], count: 5 }] },
+  ];
+  for (const v of odd) {
+    const { spec, notes } = VL.fix3d(v, { d: 1.5 });
+    assert(spec.objects.length > 0, 'nothing left of ' + JSON.stringify(v));
+    for (const o of spec.objects) assert(['box', 'sphere', 'line', 'arrow', 'label', 'flow'].includes(o.shape), 'unknown shape ' + o.shape);
+    const el = mk('div');
+    const inst = VL.plugins.scene3d.mount(el, v);
+    run(600);
+    const r = inst.report();
+    assert(r.drawnLastFrame > 0, 'drew nothing for ' + JSON.stringify(v) + ' ' + JSON.stringify(notes));
+    inst.destroy && inst.destroy();
+  }
+  // a scene with nothing usable is an error (so the simple picture is shown), not a blank panel
+  let threw = false;
+  try { VL.plugins.scene3d.mount(mk('div'), { kind: 'scene3d', objects: [{ shape: 'teapot' }] }); } catch (e) { threw = true; }
+  assert(threw, 'an empty 3D scene should fail out loud');
+});
+
+test('slider values never go inside a formula, and formulas lose stray $ marks', () => {
+  const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+  const r = VL.resolve({ tex: '\\frac{\\varepsilon A}{d}', text: 'd = {d} mm', x: '=d*2', cards: [{ big: '\\frac{A}{d}', tex: true }] }, { d: 1.5 });
+  assert(r.tex === '\\frac{\\varepsilon A}{d}', 'formula changed: ' + r.tex);
+  assert(r.text === 'd = 1.5 mm' && r.x === 3, 'plain text/number not filled in');
+  assert(r.cards[0].big === '\\frac{A}{d}', 'card formula changed');
+  assert(VL.cleanTex('$C = \\frac{Q}{V}$') === 'C = \\frac{Q}{V}', 'dollar signs kept');
+  assert(VL.cleanTex('\\\\(E = \\\\frac{V}{d}\\\\)') === 'E = \\frac{V}{d}', 'doubled backslashes kept: ' + VL.cleanTex('\\\\(E = \\\\frac{V}{d}\\\\)'));
+});
+
+test('a pair with one half that cannot be drawn shows the other half alone', () => {
+  const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+  const el = mk('div');
+  const inst = VL.plugins.pair.mount(el, { kind: 'pair', a: { kind: 'formula', tex: 'C = \\frac{Q}{V}' }, b: { kind: 'scene3d', objects: [] } });
+  run(400);
+  const r = inst.report();
+  assert(r.b && r.b.left_out, 'the empty half should be left out');
+  assert(r.a && !r.a.left_out, 'the good half should stay');
+  let threw = false;
+  try { VL.plugins.pair.mount(mk('div'), { kind: 'pair', a: { kind: 'scene3d', objects: [] }, b: { kind: 'nope' } }); } catch (e) { threw = true; }
+  assert(threw, 'two broken halves should fail out loud');
+});

@@ -56,7 +56,7 @@ export function keyGuide({ welcome = false, onDone } = {}) {
 
   const form = el('div', { class: 'kg-form' },
     el('div', { class: 'row' }, field, paste), el('div', { class: 'row' }, connect), out);
-  done.append(el('p', { class: 'kg-ok', text: t('kgOk') }),
+  done.append(el('p', { class: 'kg-ok' }, el('span', { class: 'ok-check', 'aria-hidden': 'true', text: '✓' }), ' ' + t('kgOk')),
     el('button', { class: 'btn primary', type: 'button', text: t('kgStart'), onclick: () => { closeSheet(); if (onDone) onDone(); } }));
 
   const steps = el('ol', { class: 'kg-steps' },

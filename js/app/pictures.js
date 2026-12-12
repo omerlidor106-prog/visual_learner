@@ -52,7 +52,7 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
 
   function fresh() {
     return { id: 0, tokens: [], doc: null, sections: [], plan: null, blockOf: new Map(), ai: new Map(), busy: new Map(),
-      failed: new Set(), stopped: false, anchored: null, ti: 0, abort: null };
+      failed: new Set(), broken: [], stopped: false, anchored: null, ti: 0, abort: null };
   }
 
   function aiConfig() {
@@ -241,6 +241,24 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
     els.note.hidden = false;
   }
 
+  /** An AI picture that the frame could not draw at all: show the simple picture of that part
+   * instead (never an empty half), keep what went wrong for the report, and don't remake it on
+   * its own (the upgrade button still can). */
+  function dropAi(scene, message) {
+    for (const [k, sc] of s.ai) {
+      if (sc.id !== scene.id) continue;
+      s.ai.delete(k);
+      s.failed.add(k);
+      s.broken.push({ part: k, message: String(message || ''), scene: sc });
+      rebuild();
+      at(s.ti);
+      note(t('picFellBack'), true);
+      changed();
+      return true;
+    }
+    return false;
+  }
+
   /** The AI settings changed: allow automatic pictures again. */
   function settingsChanged() {
     s.stopped = false;
@@ -264,5 +282,5 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
     preparing(on) { s.preparing = on; redrawBar(); },
   };
 
-  return { load, clear, at, settingsChanged, redrawBar, making, api, note: (text) => note(text, true), get state() { return s; } };
+  return { load, clear, at, settingsChanged, redrawBar, dropAi, making, api, note: (text) => note(text, true), get state() { return s; } };
 }

@@ -78,14 +78,17 @@ function testRow(p) {
   const btn = el('button', { class: 'btn', text: t('aiTest'), onclick: async () => {
     btn.disabled = true;
     out.textContent = t('aiTesting');
+    out.classList.add('busy-dots');
     try {
       const keys = settings.get('aiKeys') || {};
       const models = settings.get('aiModels') || {};
       await testConnection({ provider: p.id, key: keys[p.id], model: models[p.id], paid: !!settings.get('aiPaid') });
-      out.textContent = t('aiTestOk');
+      out.textContent = '';
+      out.append(el('span', { class: 'ok-check', 'aria-hidden': 'true', text: '✓' }), ' ', settings.get('aiPaid') ? t('aiTestOkPaid') : t('aiTestOk'));
     } catch (e) {
       out.textContent = errorText(e);
     }
+    out.classList.remove('busy-dots');
     btn.disabled = false;
   } });
   return el('div', { class: 'row' }, btn, out);

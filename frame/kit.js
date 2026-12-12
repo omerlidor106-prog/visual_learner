@@ -87,10 +87,10 @@
   // The AI sometimes wraps a formula in $…$, \(…\) or \[…\], or doubles every backslash.
   VL.cleanTex = (tex) => {
     let s = String(tex == null ? '' : tex).trim();
+    if (/\\\\[A-Za-z]/.test(s) && !/(^|[^\\])\\[A-Za-z]/.test(s)) s = s.replace(/\\\\(?=[A-Za-z{}()[\]])/g, '\\');
     for (const [a, b] of [['$$', '$$'], ['$', '$'], ['\\[', '\\]'], ['\\(', '\\)']]) {
       if (s.startsWith(a) && s.endsWith(b) && s.length > a.length + b.length) { s = s.slice(a.length, -b.length).trim(); break; }
     }
-    if (/\\\\[A-Za-z]/.test(s) && !/(^|[^\\])\\[A-Za-z]/.test(s)) s = s.replace(/\\\\(?=[A-Za-z{}])/g, '\\');
     return s;
   };
   VL.tex = (el, tex, display = true) => {
