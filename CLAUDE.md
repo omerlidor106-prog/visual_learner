@@ -89,6 +89,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   "=expr", sizes in every form, scenes far off or too big/small moved and scaled, camera in degrees);
   `draw-report.js` (`VL.inkOf` pixel sample, `VL.describe` what a picture holds) — `host.js` posts
   `drawInfo` 1.2 s after each picture for the report;
+  `scene3d-paint.js` (`VL.scene3d`: how far a 3D scene reaches, light and shade, drawing each object back
+  to front; split from `plugins/scene3d.js` on Dec 12 with Omer's yes, which keeps motion, camera, turning by hand);
   `host.js` the drawer (show/clear, sliders, zoom); `frame.js` the message loop;
   `plugins/` one file per picture type: `scene3d`, `diagram`, `graph`, `cards`, `formula`, and
   `pair` (two pictures side by side, e.g. a graph beside a 3D model; a half that fails is left out and
