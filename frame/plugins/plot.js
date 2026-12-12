@@ -68,11 +68,11 @@
       const grid = g('grid'), axes = g('axes'), plots = g('plots'), dots = g('dots');
       for (const t of ticks(x0, x1)) {
         grid.appendChild(set(svgEl('line'), { x1: px(t), x2: px(t), y1: T, y2: H - B }));
-        const tx = set(svgEl('text'), { x: px(t), y: H - B + 16, 'text-anchor': 'middle' }); tx.textContent = fmt(t); axes.appendChild(tx);
+        const tx = set(svgEl('text'), { x: px(t), y: H - B + 16, 'text-anchor': 'middle', direction: 'ltr' }); tx.textContent = fmt(t); axes.appendChild(tx);
       }
       for (const t of ticks(y0, y1)) {
         grid.appendChild(set(svgEl('line'), { x1: L, x2: W - R, y1: py(t), y2: py(t) }));
-        const tx = set(svgEl('text'), { x: L - 6, y: py(t) + 4, 'text-anchor': 'end' }); tx.textContent = fmt(t); axes.appendChild(tx);
+        const tx = set(svgEl('text'), { x: L - 6, y: py(t) + 4, 'text-anchor': 'end', direction: 'ltr' }); // numbers read left to right, also in a Hebrew picture tx.textContent = fmt(t); axes.appendChild(tx);
       }
       const zy = y0 <= 0 && y1 >= 0 ? py(0) : H - B, zx = x0 <= 0 && x1 >= 0 ? px(0) : L;
       axes.appendChild(set(svgEl('line'), { class: 'ax', x1: L, x2: W - R, y1: zy, y2: zy }));
@@ -82,7 +82,7 @@
       lab(ys.label, { x: 4, y: 6, 'text-anchor': side(ys.label, 'left'), 'dominant-baseline': 'hanging' });
       const act = new Set(C.active(nv));
       box.classList.toggle('has-active', act.size > 0);
-      const tracers = [];
+      const tracers = [], usedY = [];
       curves.forEach((c, i) => {
         const id = C.idOf(c, i);
         const col = C.tone(c.tone, i);
@@ -104,7 +104,10 @@
             setTimeout(() => { path.style.strokeDasharray = c.dash ? '7 6' : ''; }, 1100); } catch (e) { /* drawn at once */ }
         }
         seen.add(id);
-        if (c.label && last) { const t = set(svgEl('text'), { class: 'clab', x: Math.min(last[0], W - R - 4), y: Math.max(T + 12, last[1] - 8), 'text-anchor': side(c.label, 'right'), fill: col }); t.textContent = c.label; t.setAttribute('direction', VL.isHeb(c.label) ? 'rtl' : 'ltr'); plots.appendChild(t); }
+        let ly = Math.max(T + 12, last ? last[1] - 8 : 0);
+        while (usedY.some((u) => Math.abs(u - ly) < 15)) ly += 16; // two curve names never on top of each other
+        if (c.label && last) usedY.push(ly);
+        if (c.label && last) { const t = set(svgEl('text'), { class: 'clab', x: Math.min(last[0], W - R - 4), y: ly, 'text-anchor': side(c.label, 'right'), fill: col }); t.textContent = c.label; t.setAttribute('direction', VL.isHeb(c.label) ? 'rtl' : 'ltr'); plots.appendChild(t); }
         if (act.has(id) && pts.length > 1) tracers.push({ pts, col });
       });
       const first = curves[0];
