@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<!-- A test page: opens the app inside a sealed-off frame, the way a Claude page (artifact) does
+     (no access to its own saved data, no pop-ups), so problems that only happen inside the Claude
+     copy can be seen on the site. ?frame=off draws pictures in the page, as the Claude copy does;
+     ?tryout=1 offers the free stand-in AI. Not part of the app. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sandbox test</title>
+<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style></head>
+<body><iframe sandbox="allow-scripts allow-forms allow-popups allow-downloads" src="../index.html?frame=off&tryout=1"></iframe></body></html>
