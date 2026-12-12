@@ -226,3 +226,22 @@ body.dock-open .back-to-reading { bottom: calc(150px + var(--safe-b)); }
 .prep-bar > i { display: block; height: 100%; width: 0; background: var(--acc); transition: width .4s; }
 .prep-left { color: var(--mute); min-height: 1.2em; }
 .prep-go { font-size: 1.15rem; padding: 14px 18px; }
+
+/* Connecting a free Gemini key (key-guide.js): three numbered steps, a big button to AI Studio,
+   the paste field and "connect". Also the fix button inside an item under the red sign. */
+.key-guide .kg-intro { font-size: 17px; margin: 0 0 8px; }
+.key-guide .kg-free { color: var(--mute); font-size: 14px; margin: 0 0 14px; }
+.kg-steps { margin: 0; padding-inline-start: 22px; display: grid; gap: 16px; }
+.kg-steps li::marker { font-weight: 700; color: var(--acc); }
+.kg-steps p { margin: 0 0 8px; line-height: 1.5; }
+.kg-steps .kg-open { display: inline-flex; align-items: center; text-decoration: none; }
+.kg-steps .kg-warn { color: var(--danger); font-size: 14px; }
+.kg-form .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.kg-form .text { flex: 1 1 220px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }
+.kg-out { margin: 0; font-size: 14px; color: var(--mute); overflow-wrap: anywhere; }
+.kg-out.bad { color: var(--danger); }
+.kg-done[hidden] { display: none; }
+.kg-ok { color: var(--ok, var(--acc)); font-weight: 600; }
+.key-guide .kg-later { margin-top: 18px; }
+.problems-sheet .p-fix { margin-top: 10px; }
+.settings .key-link { margin-top: 6px; }

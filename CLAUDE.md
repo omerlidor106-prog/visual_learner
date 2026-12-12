@@ -40,6 +40,10 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   a picture failed, the AI failed, no AI connected), `pics-menu.js` (the picture menu: source,
   level + upgrade, how much to put into pictures, progress, or after a Stop an offer to make the rest),
   `pictures.js` (which picture shows, the level bar, asking Gemini, clear error texts),
+  `key-guide.js` (the three steps for getting a free Gemini key in AI Studio and connecting it: a button to
+  AI Studio, a paste field and "connect", which checks the key with Google before saving it; shown once as a
+  welcome on the first visit without a key, later from the red sign's "no key connected" item, the start
+  screen and Settings; Omer, Dec 12),
   `ai-settings.js` (the Gemini rows in Settings: key, test, model, the switch "my key is paid" with
   a monthly spending limit and what was spent, max level, usage), `install.js` (registers `sw.js`
   on the real site; `installRows()` = the "install as an app" row in Settings: the browser's own

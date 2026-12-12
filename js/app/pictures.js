@@ -38,13 +38,13 @@ export function errorText(e) {
  * @param {object} o
  * @param {import('../visual/stage.js').Stage} o.stage
  * @param {{ source: HTMLElement, levels: HTMLElement, note: HTMLElement, progress: HTMLElement }} o.els
- * @param {() => void} o.openSettings
+ * @param {() => void} o.connectKey  opens the steps for connecting a Gemini key
  * @param {() => void} [o.onChange]  pictures were added, started or cleared
  * @param {() => void} [o.onLoaded]  a text's pictures are ready (saved ones included)
  * @param {() => void} [o.onPrepare]  the person asked to prepare all pictures
  * @param {(p: object) => void} [o.onProblem]  an AI picture failed ({ code, detail }) or worked ({ clear })
  */
-export function initPictures({ stage, els, openSettings, onChange, onLoaded, onPrepare, onProblem }) {
+export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPrepare, onProblem }) {
   const problem = onProblem || (() => {});
   let s = fresh();
   const making = initMaking({ box: els.progress });
@@ -167,7 +167,7 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
         // don't keep knocking on a closed door: a refused key, today's allowance used up, the spending limit
         if (e && (e.kind === 'key' || e.kind === 'daily' || e.kind === 'limit')) s.stopped = true;
         const msg = errorText(e);
-        if (msg) problem({ code: 'ai', detail: msg + (e && e.message && e.message !== msg ? ' (' + e.message + ')' : '') });
+        if (msg) problem({ code: 'ai', kind: e && e.kind, detail: msg + (e && e.message && e.message !== msg ? ' (' + e.message + ')' : '') });
         if (msg && (!auto || isHere())) note(msg, false);
         else if (isHere()) els.note.hidden = true;
       })
@@ -225,8 +225,8 @@ export function initPictures({ stage, els, openSettings, onChange, onLoaded, onP
       note(t('needAi'), true);
       const go = document.createElement('button');
       go.className = 'btn';
-      go.textContent = t('openSettings');
-      go.addEventListener('click', openSettings);
+      go.textContent = t('connectAi');
+      go.addEventListener('click', connectKey);
       els.levels.append(go);
       return;
     }

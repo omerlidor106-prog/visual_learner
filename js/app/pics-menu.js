@@ -17,10 +17,10 @@ import { levelChoices } from './start-levels.js';
  * @param {HTMLElement[]} o.parts        source line, level bar, progress (moved into the menu)
  * @param {HTMLElement} o.progress       the progress box (its bar fills while pictures are made)
  * @param {() => HTMLElement[]} o.prepare  "prepare all ahead" lines, or none
- * @param {() => void} o.openSettings
+ * @param {() => void} o.connectKey
  * @param {() => void} [o.onLevel]       the amount to put into pictures changed
  */
-export function initPicsMenu({ button, badge, hold, parts, progress, prepare, openSettings, onLevel }) {
+export function initPicsMenu({ button, badge, hold, parts, progress, prepare, connectKey, onLevel }) {
   let redraw = null;
 
   function open() {
@@ -29,7 +29,7 @@ export function initPicsMenu({ button, badge, hold, parts, progress, prepare, op
     const fill = () => {
       extra.textContent = '';
       extra.append(el('h3', { text: t('startLevelsTitle') }),
-        ...levelChoices({ openSettings, name: 'menuLevel', onPick: () => { if (onLevel) onLevel(); setTimeout(fill, 0); } }).filter(Boolean),
+        ...levelChoices({ connectKey, name: 'menuLevel', onPick: () => { if (onLevel) onLevel(); setTimeout(fill, 0); } }).filter(Boolean),
         ...prepare());
     };
     box.append(...parts, extra);

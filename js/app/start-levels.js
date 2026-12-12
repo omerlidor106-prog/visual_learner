@@ -20,9 +20,9 @@ export function aiReady() {
 
 /**
  * The choices and the notes under them, as elements.
- * @param {{ openSettings: () => void, onPick?: () => void, name: string }} o
+ * @param {{ connectKey: () => void, onPick?: () => void, name: string }} o
  */
-export function levelChoices({ openSettings, onPick, name }) {
+export function levelChoices({ connectKey, onPick, name }) {
   const lv = settings.get('maxLevel');
   const names = ['level0', ...LEVEL_NAMES];
   const choice = (i) => el('label', { class: 'choice' },
@@ -31,7 +31,7 @@ export function levelChoices({ openSettings, onPick, name }) {
     el('span', { text: i ? `${i} · ${t(names[i])}` : t(names[0]) }));
 
   const line = lv > 0 && !aiReady()
-    ? el('p', { class: 'ai-note' }, t('startAiNone') + ' ', el('button', { class: 'btn small-btn', text: t('connectAi'), onclick: openSettings }))
+    ? el('p', { class: 'ai-note' }, t('startAiNone') + ' ', el('button', { class: 'btn small-btn', text: t('connectAi'), onclick: connectKey }))
     : el('p', { class: 'ai-note', text: lv > 0 ? t('startTime', estimate(lv)) : t('startTime0') });
   return [
     el('div', { class: 'choices', role: 'radiogroup', 'aria-label': t('startLevelsTitle') }, ...[0, 1, 2, 3, 4].map(choice)),
@@ -39,13 +39,13 @@ export function levelChoices({ openSettings, onPick, name }) {
   ];
 }
 
-/** @param {{ box: HTMLElement, openSettings: () => void, onPick?: () => void }} o */
-export function initStartLevels({ box, openSettings, onPick }) {
+/** @param {{ box: HTMLElement, connectKey: () => void, onPick?: () => void }} o */
+export function initStartLevels({ box, connectKey, onPick }) {
   function draw() {
     box.textContent = '';
     box.append(
       el('h2', { text: t('startLevelsTitle') }),
-      ...levelChoices({ openSettings, name: 'startLevel', onPick }).filter(Boolean),
+      ...levelChoices({ connectKey, name: 'startLevel', onPick }).filter(Boolean),
     );
   }
   draw();
