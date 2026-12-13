@@ -248,7 +248,8 @@
     const soon = () => { VL.raf(() => VL.raf(safe)); timers.push(setTimeout(safe, 420)); };
     soon();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(safe, () => {});
-    return { soon, stop() { if (ro) ro.disconnect(); timers.forEach(clearTimeout); } };
+    addEventListener('vl-textmode', soon); // cards grow or shrink when notes are hidden or shown (host.js)
+    return { soon, stop() { if (ro) ro.disconnect(); removeEventListener('vl-textmode', soon); timers.forEach(clearTimeout); } };
   };
 
   /** Hebrew in any of these texts: the picture reads right to left. */

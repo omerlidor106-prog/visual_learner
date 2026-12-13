@@ -8,6 +8,12 @@
 // ("a model to play with") may list sliders (visual.controls); numbers in the picture
 // written as "=expression" follow the sliders, and such pictures can be zoomed (buttons,
 // mouse wheel, two fingers). A picture can also ask for zoom alone with zoom: true.
+//
+// How much text a picture shows (Omer, Dec 13: "the text often hides the picture, maybe because
+// of the small screen"): VL.textMode is "full" (names and explanations), "names" (names only; an
+// explanation shows on the card being read, or on a card he taps) or "none" (the picture alone).
+// The app's setting picText may also be "auto": names only when the picture is small. A round
+// "Aa" button in the picture's corner moves between the three, and the app keeps the choice.
 (function () {
   /**
    * @param {HTMLElement} root  where pictures are drawn
@@ -21,12 +27,51 @@
     let cur = null; // { scene, kind, el, inst, key, raw, vars, zoom }
     const MAXZ = 6;
 
+    // ---- how much text: full / names / none ----
+    let asked = 'auto';
+    const MODES = ['full', 'names', 'none'];
+    const small = () => (root.clientWidth || 999) < 520 || (root.clientHeight || 999) < 340;
+    let tmBtn = null;
+    function applyText() {
+      const m = MODES.includes(asked) ? asked : small() ? 'names' : 'full';
+      const changed = m !== VL.textMode;
+      VL.textMode = m;
+      for (const x of MODES) root.classList.toggle('tm-' + x, x === m);
+      if (tmBtn) {
+        tmBtn.dataset.mode = m;
+        const label = (VL.texts && VL.texts['text_' + m]) || m;
+        tmBtn.title = label;
+        tmBtn.setAttribute('aria-label', label);
+      }
+      if (changed) dispatchEvent(new Event('vl-textmode'));
+    }
+    function textButton() {
+      tmBtn = VL.el('button', 'vl-textmode', 'Aa');
+      tmBtn.type = 'button';
+      tmBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        asked = MODES[(MODES.indexOf(VL.textMode) + 1) % MODES.length];
+        applyText();
+        post({ type: 'textMode', mode: asked });
+      });
+      root.appendChild(tmBtn);
+      applyText();
+    }
+    addEventListener('resize', () => { if (asked === 'auto') applyText(); });
+    // names only: a tap on a card shows its explanation (and a second tap hides it again)
+    root.addEventListener('click', (e) => {
+      if (VL.textMode !== 'names' || !e.target || !e.target.closest) return;
+      const card = e.target.closest('.vl-node, .side, .ev');
+      if (card) card.classList.toggle('open');
+    });
+
     function failed(key, err) {
       post({ type: 'failed', key, message: String((err && err.message) || err) });
       if (cur) { try { cur.inst && cur.inst.destroy && cur.inst.destroy(); } catch (e) { /* already broken */ } cur.el.remove(); }
       cur = null;
       root.textContent = '';
       root.appendChild(VL.el('div', 'broken', '·'));
+      textButton();
     }
 
     function clear() {
@@ -34,6 +79,7 @@
       cur = null;
       root.textContent = '';
       root.classList.remove('zoomable');
+      textButton();
     }
 
     // ---- sliders (level 4) ----
@@ -180,7 +226,8 @@
       if (!m || typeof m !== 'object') return;
       if (m.type === 'show') show(m);
       else if (m.type === 'clear') clear();
-      else if (m.type === 'texts') VL.texts = m.texts || {};
+      else if (m.type === 'texts') { VL.texts = m.texts || {}; applyText(); }
+      else if (m.type === 'textMode') { asked = String(m.mode || 'auto'); applyText(); }
       else if (m.type === 'theme') {
         VL.theme = m.theme === 'light' || m.theme === 'dark' ? m.theme : 'auto';
         schemeEl.style.colorScheme = VL.theme === 'auto' ? 'light dark' : VL.theme;
@@ -191,6 +238,7 @@
     // A picture that breaks later (while moving) is reported through fail().
     const fail = (err) => { if (cur) failed(cur.key, err); };
 
+    textButton();
     return { receive, fail };
   };
 })();

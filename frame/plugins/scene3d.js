@@ -11,7 +11,9 @@
 //     { id, shape: 'flow',   path: [[x, y, z], ...], count, r?, color, text?, speed? }
 //          (small balls travelling along a path: electrons in a wire, for example)
 //     { id, shape: 'cylinder', at, r, h, r2? (top radius: 0 = cone), axis? 'x'|'y'|'z', sides?, rot? }
-//     { id, shape: 'tube',   path: [[x, y, z], ...], color, sw? }      (a thick line through points)
+//     { id, shape: 'cylinder', from: [x, y, z], to: [x, y, z], r }    (a rod between two points)
+//     { id, shape: 'ellipsoid', at, size: [rx, ry, rz], tilt?: [ax, ay, az] } (an egg / leaf / blob)
+//     { id, shape: 'tube',   path: [[x, y, z], ...], color, w? (thickness in scene units) | sw? (px) }
 //     { id, shape: 'model',  model: name, active?: part id(s), labels?: { part: text }, at?, scale? }
 //          (a ready-made model from frame/models/, see frame/model-kit.js; Dec 13)
 //   ] }
@@ -20,22 +22,42 @@
 // flows stand still; level 4 pictures can be zoomed and change instantly with a slider.
 // Whatever the AI wrote first goes through VL.fix3d (scene-fix.js), which turns other
 // spellings into this shape; a scene with nothing drawable fails instead of staying blank.
-// The drawing of each object (shapes, light and shade) is in frame/scene3d-paint.js.
+// Any object may say what it is made of (mat: plastic, matte, glossy, metal, glass, soft, glow,
+// frame/scene3d-light.js) and `pulse` (it glows gently: the part being read). The scene may say
+// ground: false (floating things: no floor, no shadows).
+// Round 18 (Dec 13, Omer: "as beautiful as possible"; "the text hides the picture"): a picture
+// first arrives with a short entrance (the parts rise into place, the camera glides in); names
+// that point at a part stand beside the model (frame/scene3d-labels.js), which is drawn in the
+// space left; a slow device drops the costly effects by itself (`lite`).
+// The drawing of each object is in frame/scene3d-paint.js, the shapes as numbers in scene3d-geom.js.
 (function () {
-  const { sceneFit, painter } = VL.scene3d; // frame/scene3d-paint.js
-  const NUM = ['at', 'size', 'r', 'r2', 'h', 'zb', 'from', 'to', 'opacity', 'path', 'count', 'speed'];
+  const { painter } = VL.scene3d; // frame/scene3d-paint.js
+  const G = VL.geom3d; // frame/scene3d-geom.js
+  const NUM = ['at', 'size', 'r', 'r2', 'h', 'w', 'zb', 'from', 'to', 'opacity', 'path', 'count', 'speed', 'pin', 'tilt', 'dir'];
+  const INTRO_CAM = 1500;
+
+  // the same object, lower down (where an entrance starts)
+  function lowered(o, dy) {
+    const n = { ...o };
+    const down = (p) => (Array.isArray(p) ? [p[0], p[1] - dy, p[2]] : p);
+    for (const k of ['at', 'from', 'to', 'pin']) if (n[k]) n[k] = down(n[k]);
+    if (n.path) n.path = n.path.map(down);
+    return n;
+  }
 
   function mount(el, visual) {
     const canvas = VL.el('canvas', 'vl-canvas');
     el.appendChild(canvas);
     const ctx = canvas.getContext('2d');
-    const { hint, collect } = painter(ctx);
-    const objs = new Map(); // id → { shown, from, target, t0, alpha, alphaFrom, alphaTo, dying }
-    const cam = { from: null, to: { yaw: -0.55, pitch: 0.32, dist: 10 }, t0: 0 };
-    let fit = 4;
+    const { hint, collect, drawShadows } = painter(ctx);
+    const objs = new Map(); // id → { from, target, t0, alphaFrom, alphaTo, dying }
+    const cam = { from: null, to: { yaw: -0.55, pitch: 0.32, dist: 10 }, t0: 0, ms: 900 };
+    let fit = 4, floor = null;
     let user = { yaw: 0, pitch: 0, last: -1e9 };
     let alive = true;
     let zoomZ = 1;
+    const born = performance.now();
+    let lite = false, slow = 0, frames = 0;
 
     let fixNotes = null;
     let drawnLast = 0;
@@ -49,10 +71,13 @@
       }
       v = fx.spec;
       const now = performance.now();
+      const intro = first && !instant && !VL.still;
       if (instant) first = true; // straight to the new state, no gliding
-      fit = sceneFit(v, fit, first);
+      fit = G.sceneFit(v, fit, first);
+      floor = G.floorOf(v, fit);
       const target = { ...cam.to, ...(v.camera || {}) };
-      cam.from = first ? target : camNow(now);
+      cam.from = intro ? { yaw: target.yaw + 0.75, pitch: target.pitch + 0.2, dist: target.dist * 1.3 } : first ? target : camNow(now);
+      cam.ms = intro ? INTRO_CAM : 900;
       cam.to = target;
       cam.t0 = now;
       const seen = new Set();
@@ -68,6 +93,8 @@
           rec.target = o;
           rec.t0 = now;
           rec.alphaFrom = alphaOf(rec, now); rec.alphaTo = 1; rec.dying = false;
+        } else if (intro) { // the entrance: each part rises into place a moment after the one before
+          objs.set(id, { from: lowered(o, fit * 0.35), target: o, t0: now + Math.min(900, i * 22), alphaFrom: 0, alphaTo: 1, dying: false });
         } else {
           objs.set(id, { from: o, target: o, t0: now, alphaFrom: first ? 1 : 0, alphaTo: 1, dying: false });
         }
@@ -79,16 +106,17 @@
       }
     }
 
-    const prog = (t0, now, ms) => VL.ease(Math.min(1, (now - t0) / ms));
+    const prog = (t0, now, ms) => VL.ease(Math.max(0, Math.min(1, (now - t0) / ms)));
     function current(rec, now) {
       const u = prog(rec.t0, now, 700);
+      if (u >= 1) return rec.target;
       const o = { ...rec.target };
       for (const k of NUM) if (k in rec.from && k in rec.target) o[k] = VL.mix(rec.from[k], rec.target[k], u);
       return o;
     }
     const alphaOf = (rec, now) => VL.mix(rec.alphaFrom, rec.alphaTo, prog(rec.t0, now, 500));
     function camNow(now) {
-      const u = prog(cam.t0, now, 900);
+      const u = prog(cam.t0, now, cam.ms);
       return { yaw: VL.mix(cam.from.yaw, cam.to.yaw, u), pitch: VL.mix(cam.from.pitch, cam.to.pitch, u), dist: VL.mix(cam.from.dist, cam.to.dist, u) };
     }
 
@@ -110,7 +138,8 @@
     function frame(now) {
       if (!alive) return;
       VL.raf(frame);
-      const dpr = devicePixelRatio || 1;
+      const t0 = performance.now();
+      const dpr = Math.min(devicePixelRatio || 1, lite ? 1.25 : 2);
       const W = canvas.clientWidth, H = canvas.clientHeight;
       if (!W || !H) return;
       if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
@@ -126,31 +155,51 @@
       const yaw = c.yaw + user.yaw + sway;
       const pitch = Math.max(-1.3, Math.min(1.3, c.pitch + user.pitch));
       const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const k = ((Math.min(W, H) * 0.46) / fit) * zoomZ;
       const toCam = ([x, y, z]) => {
         const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
         return [x1, y * cp - z1 * sp, y * sp + z1 * cp];
       };
-      const proj = (p) => {
-        const [x, y, z] = toCam(p);
-        const s = (c.dist / Math.max(0.5, c.dist - z)) * k;
-        return { x: W / 2 + x * s, y: H / 2 - y * s, z, s };
-      };
 
-      const list = [];
-      const labels = [];
+      // what is on the scene now; names pointing at a part are laid out beside the model first
+      const live = [];
+      const pinned = [];
       for (const [id, rec] of objs) {
         const o = current(rec, now);
         const a = alphaOf(rec, now) * (o.opacity == null ? 1 : o.opacity);
         if (rec.dying && a <= 0.001 && now - rec.t0 > 500) { objs.delete(id); continue; }
         if (a <= 0.001) continue;
-        collect(o, a, now, proj, toCam, list, labels);
+        if (o.shape === 'label' && o.pin) pinned.push({ pin: o.pin, text: o.text, color: o.color, active: !!o.pill, minor: !!o.minor, a });
+        else live.push([o, a]);
       }
-      list.sort((p, q) => p.z - q.z);
-      drawnLast = list.length + labels.length;
-      for (const d of list) d.draw();
-      for (const d of labels) d.draw();
-      if (VL.texts.rotate && idle) hint(W, H);
+      const room = VL.labels3d.reserve(ctx, pinned, W, H, (p) => toCam(p));
+      const x0 = room.left, x1 = W - room.right, y0 = room.top, y1 = H - room.bottom;
+      const k = ((Math.max(40, Math.min(x1 - x0, y1 - y0)) * 0.46) / fit) * zoomZ;
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      const proj = (p) => {
+        const [x, y, z] = toCam(p);
+        const s = (c.dist / Math.max(0.5, c.dist - z)) * k;
+        return { x: mx + x * s, y: my - y * s, z, s };
+      };
+      const env = {
+        now, proj, toCam, fit, lite, floor, list: [], labels: [], callouts: [], shadows: [],
+        near: (z) => Math.max(0, Math.min(1, (z / fit + 1) / 2)),
+        boost: (o) => (o.pulse && !VL.still ? 1 + 0.08 * Math.sin(now / 330) : 1),
+      };
+      for (const [o, a] of live) collect(o, a, env);
+      env.list.sort((p, q) => p.z - q.z);
+      drawnLast = env.list.length + env.labels.length + room.items.length;
+      drawShadows(env);
+      for (const d of env.list) d.draw();
+      for (const d of env.labels) d.draw();
+      VL.labels3d.draw(ctx, room, W, H, proj);
+      const age = now - born;
+      if (VL.texts.rotate && age < 7000 && VL.textMode !== 'none') hint(W, H, Math.min(1, (7000 - age) / 800));
+
+      // a device that can't keep up gets the plain drawing (no gradients, no shadows)
+      const took = performance.now() - t0;
+      frames++;
+      slow = slow * 0.92 + took * 0.08;
+      if (!lite && frames > 40 && slow > 24) lite = true;
     }
 
     setSpec(visual, true);
@@ -161,6 +210,7 @@
       destroy() { alive = false; },
       // what was drawn, for the report the person can send (js/app/report.js)
       report: () => ({ fix: fixNotes, fit: Math.round(fit * 100) / 100, camera: cam.to, objectsLive: objs.size, drawnLastFrame: drawnLast,
+        lite, frameMs: Math.round(slow * 10) / 10, textMode: VL.textMode,
         canvas: [canvas.clientWidth, canvas.clientHeight], ink: VL.inkOf ? VL.inkOf(canvas) : null }),
     };
   }

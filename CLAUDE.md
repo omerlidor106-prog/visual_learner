@@ -38,6 +38,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   here say "ADAPTED" at the top; `js/reader/UPSTREAM.md` lists them, the commit it came from
   and how to bring over a newer reader. Fix reader bugs in both repos. `css/app.css` is the
   reader's CSS copied as is; `css/layout.css` is this app's own.
+- `js/app/split.js` keeps two divider places: `split` (wide screen, half and half) and `splitTall` (phone upright:
+  the picture gets 60% by default, Omer Dec 13: text covered the picture on a small screen).
 - `js/app/` — `reading.js` (the reader's `main.js`, adapted: hooks onWord / onShown / onHome;
   a tap on the text that isn't a word pauses / plays),
   `problems.js` (the red warning sign and its list: no voice, picture drawer can't start,
@@ -114,18 +116,30 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   "=expr", sizes in every form, scenes far off or too big/small moved and scaled, camera in degrees);
   `draw-report.js` (`VL.inkOf` pixel sample, `VL.describe` what a picture holds) — `host.js` posts
   `drawInfo` 1.2 s after each picture for the report;
-  `scene3d-paint.js` also draws `cylinder` (also cone / pyramid / disc: r, r2, h, axis, sides) and `tube` (a path
-  with thickness), `glow` on a ball and `pill` labels (a coloured badge), and `zb` nudges an object's depth order.
+  The 3D drawer (round 18, Omer: "invest in the 3D as far as it goes") is split by job: `scene3d-light.js` (`VL.light`:
+  a key light, a fill light and materials `mat`: plastic (default), matte, glossy, metal, glass, soft, glow),
+  `scene3d-geom.js` (`VL.geom3d`: the shapes' corners and faces; `box` and `ellipsoid` turn by `tilt`, cylinders also
+  go `from`/`to`), `scene3d-labels.js` (`VL.labels3d`: names stand at the picture's edges (sides on a wide frame,
+  top and bottom bands on a narrow one) with a thin line to `pin`, and the model is drawn in the space left, so no
+  name covers it), `scene3d-paint.js` (`VL.scene3d.painter`: shaded boxes, smooth cylinders and rods, egg shapes,
+  glossy balls, solid arrows, round tubes with `w` thickness, soft floor shadows unless `ground: false`).
+  `plugins/scene3d.js` adds an entrance (objects rise in one after another, the camera swings in), a soft breathing
+  of the part being read (`pulse`), and a light mode on slow phones (no gradients or shadows once frames take > 24 ms).
+  Text modes (`host.js`): full / names / none, chosen with the "Aa" button in the picture's corner (setting
+  `picText`, default auto = names only on a small frame); in names mode a tap on a card shows its note.
   The 3D model library (Omer, Dec 13: ready-made models, the AI picks a model and the part to light):
   `model-kit.js` (`VL.models`: add / names / partsOf / expand; a scene `{model, active, labels?}` or an object
   `{shape:'model', model, at, scale, active}` becomes plain 3D objects; the lit part keeps full colour and a
   badge, the others fade, the camera turns toward it) and one file per domain in `models/` (`science.js`:
-  capacitor, atom, water, lever; `life.js`: cell, dna, plant; `earth.js`: earth_layers, solar_system, volcano,
-  pyramid). New model = `VL.models.add(...)` in a domain file, then `node tools/build-model-list.mjs` (writes
+  capacitor, atom, water, lever; `life.js`: cell, dna, plant, flower; `earth.js`: earth_layers, solar_system, volcano,
+  pyramid; `body.js`: heart, lungs, eye, brain, neuron, digestive; `chem.js`: methane, carbon_dioxide, salt_crystal,
+  states_of_matter; `physics.js`: pendulum, magnet, lens, circuit; `tech.js`: engine_piston, gears, lightbulb;
+  `space.js`: moon_phases, seasons, water_cycle; `history.js`: greek_temple, castle). Helpers: ball, box, cyl, egg
+  (ellipsoid), rod (cylinder between two points), tube (`w` = thickness), flow, label, ring, helix, scatter. New model = `VL.models.add(...)` in a domain file, then `node tools/build-model-list.mjs` (writes
   `js/visual/model-names.js`, the names and Hebrew part names the AI is shown).
   The illustration library (Omer, Dec 13: pictures for many fields of life, like the range of emoji):
   `icon-kit.js` (`VL.icons`: has / into / put / load; packs load lazily, one `<script>` per domain) and
-  `icons/<domain>.js` (science, life, earth, history, economy, general; `icons/index.js` says which pack holds
+  `icons/<domain>.js` (science, life, earth, history, economy, general, body, tech, food, arts; `icons/index.js` says which pack holds
   each name). Made by `node tools/build-icons.mjs` from Fluent Emoji Flat (Microsoft, MIT licence,
   `icons/LICENSE-fluent-emoji.txt`; npm @iconify-json/fluent-emoji-flat) plus hand-drawn science icons in
   `tools/icons/custom.json`; the chosen names are in `tools/icons/list.json`, and the catalog the AI is shown

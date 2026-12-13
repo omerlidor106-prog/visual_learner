@@ -96,9 +96,15 @@ Other types:
 ${MODEL_CATALOG}
   Otherwise build the scene: {kind:"scene3d", fit? (scene radius), camera?:{yaw,pitch,dist}, objects:[...]}. Every object
   has an "id" and a "shape" field, e.g. {"id":"p1","shape":"box","at":[-1,0,0],"size":[0.1,2,2],"color":"metal"}. Shapes:
-  box {at:[x,y,z],size:[w,h,d],color,opacity?,label?}; sphere {at,r,color,text?,glow?}; line|arrow {from:[x,y,z],to,color,dash?};
-  cylinder {at,r,h,r2? (top radius; 0 = cone),axis?:"x"|"y"|"z",sides? (4 with r2 0 = pyramid)}; tube {path:[[x,y,z],...],color,sw?};
-  label {at,text,color?,size?}; flow {path:[[x,y,z],...],count,r?,color,text?,speed?} (balls travelling along a path);
+  box {at:[x,y,z],size:[w,h,d],color,opacity?,label?,tilt?:[ax,ay,az] radians}; sphere {at,r,color,text?,glow?};
+  ellipsoid {at,size:[rx,ry,rz] half-widths,tilt?} (organs, leaves, petals, clouds, lenses: anything rounded but not a ball);
+  line|arrow {from:[x,y,z],to,color,dash?}; cylinder {at,r,h,r2? (top radius; 0 = cone),axis?:"x"|"y"|"z",sides? (4 with r2 0 = pyramid)}
+  or a rod between two points {from,to,r}; tube {path:[[x,y,z],...],color,w? (thickness, scene units, e.g. 0.05)};
+  label {at,text,color?,size?,pin?:[x,y,z] (the label then stands at the picture's edge with a thin line to pin, covering nothing)};
+  flow {path:[[x,y,z],...],count,r?,color,text?,speed?} (balls travelling along a path).
+  Any object may say what it is made of: "mat":"metal"|"glass"|"plastic"|"matte"|"soft" (living tissue, cloth)|"glossy"|"glow" (gives light);
+  and "pulse":true to make the object being read breathe softly. A scene that floats in the air (molecules, space) may say "ground":false.
+  Make a built scene rich: 10 to 30 objects, real proportions, materials, a flow where something moves.
   a model may also be one object among others: {"id":"m","shape":"model","model":"atom","active":"electrons","at":[0,0,0],"scale":1}.
   Axes: x right, y up, z toward the viewer. Keep the scene within about 3 units of the centre.
 - "pair": two pictures side by side (one above the other on a tall screen). {kind:"pair", a:{...any picture above}, b:{...}}.

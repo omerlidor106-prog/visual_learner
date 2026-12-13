@@ -14,6 +14,7 @@
     rectangle: 'box', wall: 'box', panel: 'box', sheet: 'box', prism: 'box',
     cylinder: 'cylinder', rod: 'cylinder', disc: 'cylinder', disk: 'cylinder', cone: 'cylinder', pyramid: 'cylinder', pipe: 'cylinder', column: 'cylinder',
     tube: 'tube', curve: 'tube', ring: 'tube', orbit: 'tube', helix: 'tube', spline: 'tube',
+    ellipsoid: 'ellipsoid', egg: 'ellipsoid', oval: 'ellipsoid', blob: 'ellipsoid', spheroid: 'ellipsoid', ellipse: 'ellipsoid', leaf: 'ellipsoid',
     sphere: 'sphere', ball: 'sphere', point: 'sphere', charge: 'sphere', particle: 'sphere', electron: 'sphere', proton: 'sphere',
     ion: 'sphere', dot: 'sphere', circle: 'sphere', atom: 'sphere',
     line: 'line', segment: 'line', wire: 'line', edge: 'line', polyline: 'line',
@@ -25,6 +26,12 @@
   const FROM = ['from', 'start', 'p1', 'a', 'begin', 'tail'];
   const TO = ['to', 'end', 'p2', 'b', 'finish', 'head', 'tip'];
 
+  const MATS = { plastic: 1, matte: 1, glossy: 1, metal: 1, glass: 1, soft: 1, glow: 1 };
+  const MAT_WORDS = { metallic: 'metal', steel: 'metal', iron: 'metal', copper: 'metal', gold: 'metal', silver: 'metal', shiny: 'glossy',
+    gloss: 'glossy', wet: 'glossy', transparent: 'glass', clear: 'glass', crystal: 'glass', flesh: 'soft', tissue: 'soft', skin: 'soft',
+    organic: 'soft', rubber: 'matte', stone: 'matte', rock: 'matte', wood: 'matte', clay: 'matte', paper: 'matte', light: 'glow',
+    emissive: 'glow', lamp: 'glow', fire: 'glow', lava: 'glow', sun: 'glow' };
+  const matOf = (m) => { const k = String(m || '').toLowerCase().trim(); return MATS[k] ? k : MAT_WORDS[k]; };
   const first = (o, keys) => { for (const k of keys) if (o[k] != null) return o[k]; return undefined; };
 
   // One number from anything: a number, "1.5", "d/2", "=d/2", "2 cm" (the unit is dropped).
@@ -114,12 +121,24 @@
     if (o.label != null && shape !== 'label') out.label = String(o.label);
     for (const k of ['dash', 'labelColor', 'glow', 'pill', 'axis']) if (o[k] != null) out[k] = o[k];
     for (const k of ['zb', 'rot', 'sides', 'labelSize']) if (o[k] != null) out[k] = num(o[k], vars, 0);
+    for (const k of ['pulse', 'flat', 'minor']) if (o[k]) out[k] = true;
+    const mat = matOf(o.mat ?? o.material);
+    if (mat) out.mat = mat;
+    if (o.w != null && shape !== 'box') { const w = Math.abs(num(o.w, vars, 0)); if (w > 0) out.w = Math.min(2, w); }
+    const pin = point(o.pin, vars);
+    if (pin && shape === 'label') out.pin = pin;
     if (o.sw != null) out.sw = num(o.sw, vars, 2);
     if (shape === 'box') {
       out.at = point(first(o, POS), vars) || [0, 0, 0];
       out.size = size(o, vars);
+      const t = point(o.tilt ?? o.rotation, vars);
+      if (t) out.tilt = t.map((a) => (Math.abs(a) > 2 * Math.PI ? (a * Math.PI) / 180 : a));
     } else if (shape === 'cylinder') {
-      out.at = point(first(o, POS), vars) || [0, 0, 0];
+      const fa = point(first(o, FROM), vars), fb = point(first(o, TO), vars);
+      if (fa && fb) { out.from = fa; out.to = fb; }
+      out.at = point(first(o, POS), vars) || (fa && fb ? fa.map((v, j) => (v + fb[j]) / 2) : [0, 0, 0]);
+      const dir = point(o.dir ?? o.direction, vars);
+      if (dir && !(fa && fb)) out.dir = dir;
       out.r = Math.abs(num(o.r ?? o.radius ?? (o.d != null ? num(o.d, vars, 1) / 2 : undefined), vars, 0.5));
       out.h = Math.abs(num(o.h ?? o.height ?? o.length, vars, 1)) || 0.05;
       const top = o.r2 ?? o.rTop ?? o.top;
@@ -128,6 +147,16 @@
       if (said === 'pyramid' && out.sides == null) { out.sides = 4; out.rot = out.rot || Math.PI / 4; }
       if (said === 'disc' || said === 'disk') { if (o.h == null && o.height == null) out.h = 0.1; }
       if (!/^[xyz]$/.test(String(out.axis || ''))) delete out.axis;
+    } else if (shape === 'ellipsoid') {
+      out.at = point(first(o, POS), vars) || [0, 0, 0];
+      let rr = o.size ?? o.radii;
+      if (rr == null && (o.rx != null || o.ry != null || o.rz != null)) rr = [o.rx, o.ry, o.rz];
+      if (rr != null && !Array.isArray(rr) && typeof rr === 'object') rr = [rr.x, rr.y, rr.z];
+      if (rr == null) { const r = num(o.r ?? o.radius, vars, 0.4); rr = [r, r * 0.7, r]; }
+      if (!Array.isArray(rr)) { const r = num(rr, vars, 0.4); rr = [r, r, r]; }
+      out.size = [0, 1, 2].map((i) => Math.abs(num(rr[i] ?? rr[0], vars, 0.4)) || 0.05);
+      const t = point(o.tilt ?? o.rotation, vars);
+      if (t) out.tilt = t.map((a) => (Math.abs(a) > 2 * Math.PI ? (a * Math.PI) / 180 : a));
     } else if (shape === 'tube') {
       const path = (Array.isArray(o.path) ? o.path : Array.isArray(o.points) ? o.points : []).map((p) => point(p, vars)).filter(Boolean);
       if (path.length < 2) { notes.dropped.push(out.id + ': tube without a path'); return null; }
@@ -167,6 +196,9 @@
     if (o.shape === 'sphere') return [o.at.map((v) => v - o.r), o.at.map((v) => v + o.r)];
     if (o.shape === 'line' || o.shape === 'arrow') return [o.from, o.to];
     if (o.shape === 'flow' || o.shape === 'tube') return o.path;
+    if (o.shape === 'ellipsoid') { const m = Math.max(...o.size); return [o.at.map((v) => v - m), o.at.map((v) => v + m)]; }
+    if (o.shape === 'cylinder' && o.from && o.to) return [o.from, o.to];
+    if (o.shape === 'label' && o.pin) return [o.pin];
     if (o.shape === 'cylinder') { const m = Math.max(o.r, o.r2 || 0, o.h / 2); return [o.at.map((v) => v - m), o.at.map((v) => v + m)]; }
     return [o.at];
   }
@@ -200,7 +232,9 @@
           if (n.from) n.from = P(n.from);
           if (n.to) n.to = P(n.to);
           if (n.path) n.path = n.path.map(P);
-          if (n.size && n.shape === 'box') n.size = n.size.map((s) => s * scale);
+          if (n.pin) n.pin = P(n.pin);
+          if (n.size && (n.shape === 'box' || n.shape === 'ellipsoid')) n.size = n.size.map((s) => s * scale);
+          if (n.w) n.w *= scale;
           if (n.r) n.r *= scale;
           if (n.r2) n.r2 *= scale;
           if (n.h) n.h *= scale;
@@ -217,6 +251,7 @@
     const spec = { kind: 'scene3d', objects };
     const fit = num(v.fit, vars || {}, 0);
     if (fit > 0 && fit < 50) spec.fit = fit;
+    if (v.ground === false || v.floor === false) spec.ground = false;
     // the camera: radians or degrees, sane distance
     const c = v.camera && typeof v.camera === 'object' ? v.camera : null;
     if (c) {
