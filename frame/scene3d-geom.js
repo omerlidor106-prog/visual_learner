@@ -136,5 +136,5 @@
     return Number.isFinite(lo) ? lo - fit * 0.02 : null;
   }
 
-  VL.geom3d = { unit, cross, basis, rod, cylinder, box, ellipse, sceneFit, floorOf };
+  VL.geom3d = { unit, cross, basis, rod, cylinder, box, ellipse, sceneFit, floorOf, reachOf };
 })();

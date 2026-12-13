@@ -16,7 +16,7 @@
 // (ball, box, cyl, egg, rod, tube, ring, helix, flow, label) keep the model files short.
 (function () {
   const models = {};
-  const DIM = 0.22; // how far the other parts fade while one is being read
+  const DIM = 0.38; // how far the other parts fade while one is being read
 
   const add = (name, def) => { models[name] = def; };
   const has = (name) => !!models[name];
