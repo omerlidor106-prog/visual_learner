@@ -9,12 +9,32 @@
 // remembered until it comes back and not asked again (usedUp), and the other model is used.
 // "The model is overloaded" (Google's 503) is tried again after a few seconds, twice.
 // A paid key gets much higher limits.
+// Dec 13 (Omer's report from his phone): every request now has a time limit (timeLimit), so
+// none can hang for ever; a model that ran past it is avoided for a few minutes (isSlow) and
+// the other model is asked instead. A broken connection ('net') is tried again, twice: if the
+// page was off screen or offline at the time (a phone cuts a page's connections when its
+// screen turns off), only once the page is back on screen and online.
 
-import { AiError } from './live/http.js';
+import { AiError, away } from './live/http.js';
 
 const FREE_RPM = { lite: 15, main: 5 };
 const PAID_RPM = 120;
 const TRIES = 4;
+const NET_TRIES = 2; // a broken connection is tried again this many times
+export const NET_WAIT = [2, 6]; // seconds before those tries (tests shorten it)
+const SLOW_FOR = 5 * 60; // seconds a model that ran past its time limit is avoided
+
+/** Seconds to wait for a whole answer before giving up: longer for longer answers, and for the
+ *  main model, which thinks before answering. */
+export function timeLimit(model, maxTokens = 8000) {
+  return /lite/.test(model || '') ? Math.round(20 + maxTokens / 300) : Math.round(30 + maxTokens / 150);
+}
+
+const slowUntil = new Map(); // model → until when it is avoided
+/** Remember that this model ran past its time limit. */
+export function markSlow(model, now = Date.now()) { if (model) slowUntil.set(model, now + SLOW_FOR * 1000); }
+/** Did this model run past its time limit a short while ago? */
+export function isSlow(model, now = Date.now()) { return (slowUntil.get(model) || 0) > now; }
 export const BUSY_WAIT = [4, 10]; // seconds before the 2nd and 3rd try when the model is overloaded (tests shorten it)
 
 // ---- models whose daily allowance is used up (kept on the device, until it comes back) ----
@@ -60,6 +80,25 @@ const sleep = (ms, signal) => new Promise((resolve, reject) => {
   if (signal) signal.addEventListener('abort', () => { clearTimeout(id); reject(new DOMException('cancelled', 'AbortError')); }, { once: true });
 });
 
+/** Wait until the page is on screen and the device online again (at once when it is). */
+export function waitBack(signal) {
+  return new Promise((resolve, reject) => {
+    if (!away()) { resolve(); return; }
+    const cancelled = () => { done(); reject(new DOMException('cancelled', 'AbortError')); };
+    const check = () => { if (!away()) { done(); resolve(); } };
+    const id = setInterval(check, 2000);
+    const done = () => {
+      clearInterval(id);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', check);
+      if (typeof removeEventListener === 'function') removeEventListener('online', check);
+      if (signal) signal.removeEventListener('abort', cancelled);
+    };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', check);
+    if (typeof addEventListener === 'function') addEventListener('online', check);
+    if (signal) { if (signal.aborted) { cancelled(); return; } signal.addEventListener('abort', cancelled, { once: true }); }
+  });
+}
+
 /** Wait for this model's next free moment (reserved at once, so parallel callers queue up). */
 async function slot(model, gap, signal) {
   if (!gap) return;
@@ -76,6 +115,7 @@ async function slot(model, gap, signal) {
 export async function limited({ ai, model, signal, send, onWait, onSend }) {
   const { gap } = paceFor(ai, model);
   let busy = 0;
+  let net = 0;
   for (let attempt = 1; ; attempt++) {
     if (usedUp(model)) throw new AiError('daily', model + ': today\'s allowance is used up');
     await slot(model, gap, signal);
@@ -84,6 +124,15 @@ export async function limited({ ai, model, signal, send, onWait, onSend }) {
       return await send();
     } catch (e) {
       if (e instanceof AiError && e.kind === 'daily') markUsedUp(model, e.retryAfter);
+      if (e instanceof AiError && e.kind === 'slow') markSlow(model);
+      if (e instanceof AiError && e.kind === 'net' && net < NET_TRIES) {
+        // the connection broke: once the page is back on screen and online, the same request again
+        const secs = NET_WAIT[net++];
+        await waitBack(signal);
+        if (onWait) onWait(secs);
+        await sleep(secs * 1000, signal);
+        continue;
+      }
       if (e instanceof AiError && e.kind === 'busy' && busy < BUSY_WAIT.length) {
         // the model is overloaded for a moment: a short wait, then the same request again
         const secs = BUSY_WAIT[busy++];
@@ -102,4 +151,4 @@ export async function limited({ ai, model, signal, send, onWait, onSend }) {
 }
 
 /** For tests: forget the timing. */
-export function resetLimits() { lastStart.clear(); save({}); }
+export function resetLimits() { lastStart.clear(); slowUntil.clear(); save({}); }

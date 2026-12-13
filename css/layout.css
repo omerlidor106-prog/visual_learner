@@ -119,6 +119,15 @@ body.has-doc[data-view="pics"] #frame { margin-bottom: calc(36px + var(--safe-b)
 
 /* the logo goes back to the start screen: on the start screen itself it is only the logo */
 body:not(.has-doc) .brand { visibility: hidden; pointer-events: none; }
+/* the back arrow (js/app/back.js, Omer Dec 13): points the way back in either direction of text;
+   where it shows, the logo (which also goes home) makes room for it */
+[dir="rtl"] .back-btn svg { transform: scaleX(-1); }
+.back-btn svg { fill: currentColor; }
+.top:has(#btnBack:not([hidden])) .brand { display: none; }
+/* the waiting screen's way back */
+.prep-card .prep-back { margin-top: 4px; }
+.prep-card .prep-stuck { color: var(--danger); font-weight: 600; }
+.prep-card.stuck .prep-count::before { animation-play-state: paused; }
 
 /* the switch in the top bar: text / both / picture (only once a text is open) */
 .view-switch { display: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex-shrink: 0; }

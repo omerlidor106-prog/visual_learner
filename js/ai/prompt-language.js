@@ -43,6 +43,8 @@ export const LANGUAGE = `Choose the picture type by WHAT THE TEXT EXPLAINS, for 
 - one central formula and its symbols -> "formula"; a few key facts or numbers -> "cards"
 - a physical situation drawn as it looks -> "diagram" (flat) or "scene3d" (3D)
 Use the idea types for most texts; they are drawn richly by the app (cards, colours, icons, lit arrows).
+A story, a news item, a letter or any text that teaches nothing still gets a picture, never a refusal or an empty answer: show its scene
+(where and when, the people, the key objects) as "labelled" with "art", or "cards" with icons; a plot that moves on -> "timeline" or "cause".
 
 Idea types. A "node" is {"id":"n1","text":"short name (1-4 words)","note":"one short line explaining it","icon":"illustration name","tone":"..."}.
 Give every node a unique string id, a fitting icon and a short note. "icon" is a NAME from the illustration library below (drawn as

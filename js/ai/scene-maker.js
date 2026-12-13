@@ -5,14 +5,17 @@
 // short wait, the same picture is asked of the other model (Omer's report, Dec 12: the main
 // model allows only 20 requests a day on a free key; the light one many more).
 // Every request and its raw answer go into the device's AI log (ai-log.js) for the report.
+// Every request has a time limit (limits.js timeLimit); one that runs past it ('slow') is
+// given up and the other model is asked; a model that was slow a short while ago is asked
+// last (Omer's report from his phone, Dec 13: requests that never answered stopped the building).
 
 import { providerById, AiError } from './live/providers.js';
 import { systemPrompt, userPrompt, parseScene, toScene } from './prompt.js';
 import { cleanPlan } from '../visual/plan.js';
 import { cacheKey, getCached, putCached } from './cache.js';
-import { limited, usedUp } from './limits.js';
+import { limited, usedUp, isSlow, timeLimit } from './limits.js';
 import { addSpent, overLimit } from './cost.js';
-import { startEntry, addTry, endEntry } from './ai-log.js';
+import { startEntry, addTry, updateTry, endEntry } from './ai-log.js';
 
 const MAX_TOKENS = { 1: 4000, 2: 5000, 3: 7000, 4: 9000 };
 
@@ -30,7 +33,9 @@ export async function makeScene({ section, request, ai, signal, onRetry, onSend,
   const p = providerById(ai.provider);
   if (!p) throw new AiError('key', 'no AI chosen');
   let last = null;
-  for (const model of modelsFor(ai, request.level)) {
+  // a model that ran past its time limit a short while ago goes last (stable order otherwise)
+  const order = modelsFor(ai, request.level).map((m, i) => [m, i]).sort((a, b) => (isSlow(a[0]) - isSlow(b[0])) || a[1] - b[1]).map((x) => x[0]);
+  for (const model of order) {
     if (usedUp(model)) { last = new AiError('daily', model + ': today\'s allowance is used up'); continue; }
     try {
       const made = await makeWith(model, { section, request, ai, signal, onRetry, onSend, onWait, p });
@@ -38,7 +43,7 @@ export async function makeScene({ section, request, ai, signal, onRetry, onSend,
       return made;
     } catch (e) {
       // this model can't now: the next one (if any) gets the same request
-      if (e && (e.kind === 'daily' || e.kind === 'busy')) { last = e; continue; }
+      if (e && (e.kind === 'daily' || e.kind === 'busy' || e.kind === 'slow')) { last = e; continue; }
       throw e;
     }
   }
@@ -53,20 +58,23 @@ async function makeWith(model, { section, request, ai, signal, onRetry, onSend, 
     if (ai.paid && overLimit()) throw new AiError('limit', 'spending limit reached');
     const user = userPrompt(section, request) + (again ? '\n\nYour previous answer could not be read as JSON (' + again + '). Answer again with one complete, valid JSON object only: escape every " inside a text as \\", no comments, and keep it short enough to finish.' : '');
     const maxTokens = MAX_TOKENS[request.level] || 8000;
-    let sentAt = 0;
     const t0 = Date.now();
-    let r;
-    try {
-      r = await limited({
-        ai, model, signal, onWait,
-        onSend: () => { sentAt = Date.now(); if (onSend) onSend(); },
-        send: () => p.complete({ key: ai.key, model, signal, system: systemPrompt(), user, maxTokens }),
-      });
-    } catch (e) {
-      if (log) addTry(log, { userPrompt: user, maxTokens, waitedMs: (sentAt || Date.now()) - t0, ms: sentAt ? Date.now() - sentAt : 0, error: { kind: e && e.kind, message: String((e && e.message) || e) }, raw: e && e.raw, usage: e && e.usage });
-      throw e;
-    }
-    if (log) addTry(log, { userPrompt: user, maxTokens, waitedMs: (sentAt || t0) - t0, ms: Date.now() - (sentAt || t0), raw: r.text, usage: r.usage, finish: r.finish });
+    const timeoutMs = timeLimit(model, maxTokens) * 1000;
+    // each request that really goes out is written down at once, still open, and finished when
+    // it ends (Dec 13: a request that never ended left no trace in the report)
+    const send = async () => {
+      const sentAt = Date.now();
+      const tr = log ? addTry(log, { userPrompt: user, maxTokens, timeoutMs, waitedMs: sentAt - t0, pending: true }) : null;
+      try {
+        const out = await p.complete({ key: ai.key, model, signal, system: systemPrompt(), user, maxTokens, timeoutMs });
+        if (tr) updateTry(log, tr, { ms: Date.now() - sentAt, raw: out.text, usage: out.usage, finish: out.finish });
+        return out;
+      } catch (e) {
+        if (tr) updateTry(log, tr, { ms: Date.now() - sentAt, error: { kind: e && e.kind, message: String((e && e.message) || e), away: !!(e && e.away) || undefined }, raw: e && e.raw, usage: e && e.usage });
+        throw e;
+      }
+    };
+    const r = await limited({ ai, model, signal, onWait, onSend, send });
     if (ai.paid) addSpent(model, r.usage);
     return r;
   };
@@ -117,6 +125,6 @@ export async function testConnection(ai) {
   const p = providerById(ai.provider);
   if (!p) throw new AiError('key', 'no AI chosen');
   const model = ai.model || p.cheapModel || p.defaultModel;
-  const r = await limited({ ai, model, send: () => p.complete({ key: ai.key, model, system: 'Answer with JSON only.', user: 'Reply {"ok":true}', maxTokens: 300 }) });
+  const r = await limited({ ai, model, send: () => p.complete({ key: ai.key, model, system: 'Answer with JSON only.', user: 'Reply {"ok":true}', maxTokens: 300, timeoutMs: 30000 }) });
   return r.usage;
 }

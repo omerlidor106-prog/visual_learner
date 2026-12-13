@@ -94,7 +94,8 @@ export function initMaking({ box }) {
     const est = estimate(bat.level);
     const partial = running.reduce((a, j) => a + Math.min(0.9, (now - j.started) / 1000 / est), 0);
     const left = batchLeft(bat.total - bat.done, bat.level, bat.atOnce, spent, bat.gap || 0);
-    text.textContent = t('prepOf', bat.done, bat.total) + ' · ' + (left > 2 ? t('prepLeft', timeText(left)) : t('makingSoon')) + waitText();
+    // stuck (prepare.js): say so instead of a time that no longer means anything (Omer, Dec 13)
+    text.textContent = t('prepOf', bat.done, bat.total) + ' · ' + (bat.stuck ? t('probStuck') : (left > 2 ? t('prepLeft', timeText(left)) : t('makingSoon')) + waitText());
     fill.style.width = (Math.min(0.99, (bat.done + partial) / Math.max(1, bat.total)) * 100).toFixed(1) + '%';
     if (stopBtn) stopBtn.hidden = false;
     box.hidden = false;

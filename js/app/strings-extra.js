@@ -1,6 +1,7 @@
 // Texts added on Dec 12 (round 11), Hebrew and English: "save a report to send" (report.js),
 // the simple picture shown when an AI picture can't be drawn (pictures.js), and the start
-// option "start as soon as enough pictures are ready" (start-screen.js, main.js). Kept apart from
+// option "start as soon as enough pictures are ready" (start-screen.js, main.js); Dec 13: a build that
+// got stuck, try again, and the way back. Kept apart from
 // strings.js, which is already long; added to the reader's texts the same way.
 
 import { STRINGS } from '../reader/i18n/strings.js';
@@ -23,6 +24,15 @@ const HE = {
   repCopied: 'הדוח הועתק. אפשר להדביק אותו בצ׳אט.',
   repFailed: 'לא הצלחתי לשמור קובץ. נסו "העתק".',
   repCopyFailed: 'הדפדפן לא נתן להעתיק. נסו "שמור קובץ".',
+  // Dec 13 (round 17): a request with no answer, a build that stopped moving, the way back
+  aiErrSlow: 'Gemini לא ענה בזמן (החיבור איטי או נקטע). נשארת ההמחשה הפשוטה.',
+  stuckNote: 'נראה שהבנייה נתקעה: כבר זמן מה לא הגיעה תשובה מ-Gemini. אולי החיבור נקטע או שהמסך כבה.',
+  stuckRetry: 'נסה שוב',
+  probStuck: 'הכנת ההמחשות נתקעה: כבר זמן מה לא הגיעה תשובה מ-Gemini.',
+  prepRetryFailed: 'נסה שוב את מה שנכשל',
+  prepBack: 'חזרה',
+  backHome: 'חזרה למסך הפתיחה',
+  netBack: 'החיבור חזר, ממשיך להכין את ההמחשות.',
 };
 
 const EN = {
@@ -43,6 +53,14 @@ const EN = {
   repCopied: 'Report copied. You can paste it in the chat.',
   repFailed: 'Couldn\'t save a file. Try "Copy".',
   repCopyFailed: 'The browser didn\'t allow copying. Try "Save file".',
+  aiErrSlow: 'Gemini didn\'t answer in time (the connection is slow or was cut). The simple picture stays.',
+  stuckNote: 'Making the pictures seems stuck: no answer has come from Gemini for a while. Maybe the connection was cut or the screen went off.',
+  stuckRetry: 'Try again',
+  probStuck: 'Making the pictures got stuck: no answer has come from Gemini for a while.',
+  prepRetryFailed: 'Try the failed ones again',
+  prepBack: 'Back',
+  backHome: 'Back to the start screen',
+  netBack: 'The connection is back, going on with the pictures.',
 };
 
 Object.assign(STRINGS.he, HE);

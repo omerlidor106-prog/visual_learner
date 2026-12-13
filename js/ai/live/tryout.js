@@ -11,9 +11,26 @@
 // (process, timeline, compare, cycle, tree, cause, plot, labelled, art; ./tryout-shapes.js).
 // With &trymodel=<name> or &trymodel=mix every part gets a ready-made 3D model from the library
 // (cell, volcano, capacitor...; ./tryout-models.js).
+// With &tryhang=N the first N requests get no answer (Omer's phone, Dec 13): each is given up
+// after its time limit, at most 12 s here ('slow'), to see the next try. With &trystuck=1 they
+// never end at all (only "try again" or leaving ends them), and the stuck watch speaks after 15 s.
 
 import { shapeAnswer } from './tryout-shapes.js';
 import { modelAnswer } from './tryout-models.js';
+import { AiError } from './http.js';
+
+const query = (re) => (typeof location !== 'undefined' && re.exec(location.search || '')) || null;
+let hung = 0; // requests left unanswered so far (&tryhang)
+
+/** No answer: given up after the time limit (at most 12 s), or never with &trystuck=1; a cancel ends it. */
+function hang(signal, timeoutMs) {
+  const forever = !!query(/[?&]trystuck=1\b/);
+  return new Promise((_, reject) => {
+    const cancel = () => { const e = new Error('cancelled'); e.name = 'AbortError'; reject(e); };
+    if (signal) { if (signal.aborted) return cancel(); signal.addEventListener('abort', cancel, { once: true }); }
+    if (!forever) setTimeout(() => reject(new AiError('slow', 'no answer after ' + Math.round(Math.min(timeoutMs || 12000, 12000) / 1000) + ' s (try-out)')), Math.min(timeoutMs || 12000, 12000));
+  });
+}
 
 export const tryoutOn = () => typeof location !== 'undefined' && /[?&]tryout=1\b/.test(location.search || '');
 
@@ -69,7 +86,9 @@ export const tryout = {
   cheapModel: '',
   needsKey: false,
   available: tryoutOn,
-  async complete({ user }) {
+  async complete({ user, signal, timeoutMs }) {
+    const hangN = query(/[?&]tryhang=(\d+)/);
+    if (hangN && hung < +hangN[1]) { hung++; await hang(signal, timeoutMs); }
     const want = /level (\d)/.exec(user || '');
     await new Promise((r) => setTimeout(r, 600)); // a short wait, like a real answer
     const sec = /"""\n([\s\S]*?)\n"""/.exec(user || '');
