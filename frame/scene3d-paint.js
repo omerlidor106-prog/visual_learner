@@ -1,7 +1,10 @@
 // Drawing a 3D scene's objects for the "scene3d" picture type (frame/plugins/scene3d.js):
 // how far the scene reaches (sceneFit), colours with light and shade, and turning one object
-// (box, sphere, line/arrow, label, flow) into flat shapes sorted back to front on a plain
-// canvas. Split out of scene3d.js on Dec 12 (Omer's yes) with no change in what is drawn;
+// (box, cylinder, sphere, line/arrow, tube, label, flow) into flat shapes sorted back to front
+// on a plain canvas. Cylinders (and cones and pyramids: r2 = 0, few sides) and tubes (a thick
+// line through many points: orbits, helices, wires) were added on Dec 13 for the ready-made
+// models (frame/model-kit.js); `zb` nudges an object in the back-to-front order (nested layers)
+// and `glow` puts a soft halo round a sphere. Split out of scene3d.js on Dec 12 (Omer's yes) with no change in what is drawn;
 // scene3d.js keeps the motion between steps, the camera, turning by hand and the frame loop.
 (function () {
   // How far the scene reaches from the centre. The AI's own `fit` is used unless the objects
@@ -16,6 +19,8 @@
     for (const o of v.objects || []) {
       if (!o) continue;
       if (o.shape === 'box') add(o.at, Math.hypot(...(Array.isArray(o.size) ? o.size : [1, 1, 1]).map((n) => (+n || 0) / 2)));
+      else if (o.shape === 'cylinder') add(o.at, Math.hypot(Math.max(+o.r || 0.5, +o.r2 || 0), (+o.h || 1) / 2));
+      else if (o.shape === 'tube') for (const p of o.path || []) add(p);
       else if (o.shape === 'sphere') add(o.at, +o.r || 0.2);
       else if (o.shape === 'line' || o.shape === 'arrow') { add(o.from); add(o.to); }
       else if (o.shape === 'flow') for (const p of o.path || []) add(p);
@@ -42,6 +47,22 @@
     return `rgba(${f(r)},${f(g)},${f(b)},${a})`;
   };
 
+  // The corners of a cylinder (or cone / pyramid) as faces: `sides` around, along `axis`.
+  function cylFaces(o) {
+    const [x, y, z] = o.at || [0, 0, 0];
+    const r = o.r == null ? 0.5 : +o.r, r2 = o.r2 == null ? r : +o.r2, h = (o.h == null ? 1 : +o.h) / 2;
+    const n = Math.max(3, Math.min(48, Math.round(o.sides || 22)));
+    const rot = +o.rot || 0;
+    const put = (a, b, c) => (o.axis === 'x' ? [x + c, y + a, z + b] : o.axis === 'z' ? [x + a, y + b, z + c] : [x + a, y + c, z + b]);
+    const ring = (rr, hh) => Array.from({ length: n }, (_, i) => { const t = rot + (i / n) * Math.PI * 2; return put(rr * Math.cos(t), rr * Math.sin(t), hh); });
+    const lo = ring(r, -h), hi = ring(r2, h);
+    const faces = [];
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; faces.push(r2 > 0.001 ? [lo[i], lo[j], hi[j], hi[i]] : [lo[i], lo[j], hi[0]]); }
+    if (r > 0.001) faces.push(lo.slice().reverse());
+    if (r2 > 0.001) faces.push(hi);
+    return { faces, centre: [x, y, z], smooth: n > 8 };
+  }
+
   // One painter per canvas: collect() adds an object's parts to the list to sort and draw.
   function painter(ctx) {
     function hint(W, H) {
@@ -52,8 +73,59 @@
       ctx.fillText(VL.texts.rotate, W - 10, H - 10);
     }
 
+    // Flat faces of a solid, lit by their direction; the back ones are skipped when solid.
+    function solid(faces, centre, col, a, zb, smooth, list) {
+      const cc = toCamOf(centre);
+      for (const f of faces) {
+        const C = f.map(toCamOf), S = f.map(projOf);
+        const fc = C.reduce((s, p) => [s[0] + p[0] / C.length, s[1] + p[1] / C.length, s[2] + p[2] / C.length], [0, 0, 0]);
+        const u = C[1].map((v, j) => v - C[0][j]), w = C[C.length - 1].map((v, j) => v - C[0][j]);
+        let nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        const ln = Math.hypot(...nn) || 1;
+        nn = nn.map((q) => q / ln);
+        if ((fc[0] - cc[0]) * nn[0] + (fc[1] - cc[1]) * nn[1] + (fc[2] - cc[2]) * nn[2] < 0) nn = nn.map((q) => -q);
+        if (a > 0.95 && nn[2] < -0.02) continue;
+        const light = 0.58 + 0.42 * Math.max(0, nn[0] * 0.3 + nn[1] * 0.55 + nn[2] * 0.78);
+        list.push({ z: fc[2] + zb, draw: () => {
+          ctx.beginPath();
+          S.forEach((p, q) => (q ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+          ctx.closePath();
+          ctx.fillStyle = shade(col, light, a);
+          ctx.fill();
+          ctx.strokeStyle = smooth ? shade(col, light, a) : shade(col, 0.7, Math.min(1, a + 0.2));
+          ctx.lineWidth = smooth ? 0.8 : 1;
+          ctx.stroke();
+        } });
+      }
+    }
+    let toCamOf = null, projOf = null;
+
     function collect(o, a, now, proj, toCam, list, labels) {
       const col = VL.color(o.color);
+      toCamOf = toCam; projOf = proj;
+      const zb = +o.zb || 0;
+      if (o.shape === 'cylinder') {
+        const c = cylFaces(o);
+        solid(c.faces, c.centre, col, a, zb, c.smooth, list);
+        if (o.label) labels.push(labelAt([c.centre[0], c.centre[1] + Math.max(+o.h || 1, 0) / 2 + 0.35, c.centre[2]], o.label, o.labelColor || o.color, o.labelSize, a, proj));
+        return;
+      }
+      if (o.shape === 'tube') {
+        const path = o.path || [];
+        const P = path.map(proj);
+        for (let i = 1; i < P.length; i++) {
+          const p = P[i - 1], q = P[i];
+          list.push({ z: (p.z + q.z) / 2 + zb, draw: () => {
+            ctx.strokeStyle = shade(col, 0.82 + 0.25 * Math.max(0, Math.min(1, (p.z + q.z) / 6 + 0.5)), a);
+            ctx.lineWidth = o.sw || 3;
+            ctx.lineCap = 'round';
+            ctx.setLineDash(o.dash ? [6, 6] : []);
+            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+            ctx.setLineDash([]);
+          } });
+        }
+        return;
+      }
       if (o.shape === 'box') {
         const [x, y, z] = o.at || [0, 0, 0];
         const [w, h, d] = (o.size || [1, 1, 1]).map((n) => n / 2);
@@ -73,7 +145,7 @@
           if ((fc[0] - cx) * n[0] + (fc[1] - cyy) * n[1] + (fc[2] - cz) * n[2] < 0) n = n.map((q) => -q);
           if (a > 0.95 && n[2] < -0.02) continue; // solid box: its back faces are hidden
           const light = 0.62 + 0.38 * Math.max(0, n[0] * 0.3 + n[1] * 0.55 + n[2] * 0.78);
-          list.push({ z: zf, draw: () => {
+          list.push({ z: zf + zb, draw: () => {
             ctx.beginPath();
             f.forEach((i, q) => (q ? ctx.lineTo(S[i].x, S[i].y) : ctx.moveTo(S[i].x, S[i].y)));
             ctx.closePath();
@@ -87,10 +159,13 @@
         if (o.label) labels.push(labelAt([x, y + h + 0.35, z], o.label, o.labelColor || o.color, o.labelSize, a, proj));
       } else if (o.shape === 'sphere') {
         const p = proj(o.at || [0, 0, 0]);
-        list.push({ z: p.z, draw: () => ball(p, (o.r || 0.2) * p.s, col, o.text, a) });
+        list.push({ z: p.z + zb, draw: () => {
+          if (o.glow) halo(p, (o.r || 0.2) * p.s, col, a, now);
+          ball(p, (o.r || 0.2) * p.s, col, o.text, a);
+        } });
       } else if (o.shape === 'line' || o.shape === 'arrow') {
         const p = proj(o.from), q = proj(o.to);
-        list.push({ z: (p.z + q.z) / 2, draw: () => {
+        list.push({ z: (p.z + q.z) / 2 + zb, draw: () => {
           ctx.strokeStyle = shade(col, 1, a);
           ctx.fillStyle = shade(col, 1, a);
           ctx.lineWidth = o.sw || 2.2;
@@ -107,7 +182,7 @@
           }
         } });
       } else if (o.shape === 'label') {
-        labels.push(labelAt(o.at || [0, 0, 0], o.text, o.color, o.size, a, proj));
+        labels.push(labelAt(o.at || [0, 0, 0], o.text, o.color, o.size, a, proj, o.pill));
       } else if (o.shape === 'flow') {
         const path = o.path || [];
         if (path.length < 2) return;
@@ -128,12 +203,28 @@
       }
     }
 
+    // A soft halo that breathes slowly (the part being read, a sun).
+    function halo(p, r, col, a, now) {
+      const k = 1.55 + (VL.still ? 0 : 0.12 * Math.sin(now / 420));
+      const g = ctx.createRadialGradient(p.x, p.y, r * 0.8, p.x, p.y, r * k);
+      g.addColorStop(0, shade(col, 1.3, 0.45 * a));
+      g.addColorStop(1, shade(col, 1.3, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * k, 0, Math.PI * 2); ctx.fill();
+    }
+
     function ball(p, r, col, text, a) {
-      const g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.35, r * 0.1, p.x, p.y, r);
-      g.addColorStop(0, shade(col, 1.45, a));
-      g.addColorStop(1, shade(col, 0.85, a));
+      const g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.05, p.x, p.y, r);
+      g.addColorStop(0, shade(col, 1.6, a));
+      g.addColorStop(0.45, shade(col, 1.08, a));
+      g.addColorStop(1, shade(col, 0.72, a));
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, r), 0, Math.PI * 2); ctx.fill();
+      if (r > 5) { // a thin rim so a ball reads on any background
+        ctx.strokeStyle = shade(col, 0.6, 0.5 * a);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
       if (text && r > 6) {
         ctx.fillStyle = `rgba(255,255,255,${a})`;
         ctx.font = `800 ${Math.round(r * 1.3)}px system-ui, sans-serif`;
@@ -142,12 +233,27 @@
       }
     }
 
-    function labelAt(at, text, color, size, a, proj) {
+    // A label; `pill` puts it on a rounded coloured badge (the part being read in a model).
+    function labelAt(at, text, color, size, a, proj, pill) {
       const p = proj(at);
       return { z: p.z, draw: () => {
-        ctx.font = `700 ${size || 15}px system-ui, "Noto Sans Hebrew", sans-serif`;
+        const fs = Math.round(size || 15);
+        ctx.font = `700 ${fs}px system-ui, "Noto Sans Hebrew", sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.direction = VL.isHeb(text) ? 'rtl' : 'ltr';
+        if (pill) {
+          const w = ctx.measureText(text).width + fs * 1.1, h = fs * 1.75;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,' + 0.28 * a + ')'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+          ctx.fillStyle = shade(VL.color(color || 'acc'), 1, 0.95 * a);
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(p.x - w / 2, p.y - h / 2, w, h, h / 2); else ctx.rect(p.x - w / 2, p.y - h / 2, w, h);
+          ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = `rgba(255,255,255,${a})`;
+          ctx.fillText(text, p.x, p.y + 1);
+          return;
+        }
         ctx.lineWidth = 4; ctx.lineJoin = 'round';
         ctx.strokeStyle = shade(VL.color('paper'), 1, 0.85 * a);
         ctx.strokeText(text, p.x, p.y);

@@ -4,7 +4,7 @@
 // note, an emoji and a colour by meaning); the type decides the layout. What lives here:
 //   VL.looksTex / C.rich   text that may hold formulas ($…$, or a whole formula) drawn with KaTeX
 //   C.tone                 a colour by meaning ("good", "bad", "warn", a colour name) or by order
-//   C.fillNode             the inside of a node card (emoji, date, title, note, formula)
+//   C.fillNode             the inside of a node card (icon or emoji, date, title, note, formula)
 //   C.states               which nodes are shown, lit or still faint ("build up with the reading")
 //   C.keyed                cards kept by id, so a step changes them instead of redrawing
 //   C.pos / C.clip         where a card is inside its picture, and where a line meets its edge
@@ -63,8 +63,14 @@
   C.fillNode = (el, n, i, opt) => {
     el.textContent = '';
     el.style.setProperty('--c', C.tone(n.tone, i));
-    const ic = iconOf(n.icon);
-    if (ic) el.appendChild(VL.el('div', 'ic', ic));
+    // an icon from the library (frame/icon-kit.js) by name or emoji; any other emoji is shown as is
+    let ic = false;
+    if (n.icon != null && n.icon !== '') {
+      const box = VL.el('div', 'ic');
+      if (VL.icons && VL.icons.put(box, n.icon)) { box.classList.add('art'); ic = true; }
+      else { const e = iconOf(n.icon); if (e) { box.textContent = e; ic = true; } }
+      if (ic) el.appendChild(box);
+    }
     const body = VL.el('div', 'bd');
     if (opt && opt.date && n.date != null && n.date !== '') body.appendChild(VL.el('div', 'dt', String(n.date)));
     const t = VL.el('div', 'tt');

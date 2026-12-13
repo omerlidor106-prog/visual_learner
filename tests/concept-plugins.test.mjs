@@ -18,27 +18,29 @@ const sceneOf = (kind) => cleanPlan({ scenes: [toScene(parseScene(shapeAnswer(ki
 const all = (el, out = []) => { for (const c of el.childNodes || []) { out.push(c); all(c, out); } return out; };
 const has = (n, c) => n._cls.has(c) || String(n.attrs.class || '').split(/\s+/).includes(c);
 const count = (el, c) => all(el).filter((n) => has(n, c)).length;
+// the try-out's "art" answer is a labelled figure drawn as one illustration (Dec 13)
+const plug = (k) => (k === 'art' ? 'labelled' : k);
 
 test('the eight idea types are known and the try-out has one of each', () => {
-  assert.deepEqual(SHAPE_KINDS.sort(), ['cause', 'compare', 'cycle', 'labelled', 'plot', 'process', 'timeline', 'tree']);
-  for (const k of SHAPE_KINDS) assert.ok(VL.plugins[k], 'no plugin for ' + k);
+  assert.deepEqual(SHAPE_KINDS.slice().sort(), ['art', 'cause', 'compare', 'cycle', 'labelled', 'plot', 'process', 'timeline', 'tree']);
+  for (const k of SHAPE_KINDS) assert.ok(VL.plugins[plug(k)], 'no plugin for ' + k);
 });
 
 test('every idea picture is read, tidied and drawn, step by step and back, wide, narrow and dark', () => {
   for (const kind of SHAPE_KINDS) {
     const s = sceneOf(kind);
     assert.ok(s, kind + ': the answer was not read');
-    assert.equal(visualAt(s, -1).kind, kind, kind + ': the kind word was not understood');
+    assert.equal(visualAt(s, -1).kind, plug(kind), kind + ': the kind word was not understood');
     assert.ok(s.steps.length >= 2, kind + ': too few steps');
     for (const [w, h, dark] of [[400, 300, false], [300, 560, false], [900, 500, true]]) {
       sandbox.getComputedStyle = dark ? () => ({ color: 'rgb(232, 235, 240)' }) : undefined;
       if (!dark) delete sandbox.getComputedStyle;
       const el = mk('div'); el.clientWidth = w; el.clientHeight = h;
       const v0 = visualAt(s, -1);
-      const inst = VL.plugins[kind].mount(el, v0);
+      const inst = VL.plugins[plug(kind)].mount(el, v0);
       run(900);
       assert.ok(all(el).length > 5, kind + ': almost nothing drawn');
-      if (kind !== 'plot' && kind !== 'labelled') assert.ok(count(el, 'ghost') > 0, kind + ': nothing waits for the reading at the start');
+      if (kind !== 'plot' && plug(kind) !== 'labelled') assert.ok(count(el, 'ghost') > 0, kind + ': nothing waits for the reading at the start');
       for (let k = 0; k < s.steps.length; k++) { inst.update(visualAt(s, k)); run(400); }
       assert.ok(count(el, 'now') >= 1, kind + ': nothing lit at the end');
       for (let k = s.steps.length - 1; k >= -1; k--) { inst.update(visualAt(s, k)); run(400); }
@@ -54,7 +56,7 @@ test('still pictures (level 1) of idea types run too', () => {
     for (const kind of SHAPE_KINDS) {
       const s = sceneOf(kind);
       const el = mk('div');
-      const inst = VL.plugins[kind].mount(el, visualAt(s, 1));
+      const inst = VL.plugins[plug(kind)].mount(el, visualAt(s, 1));
       run(300); inst.update(visualAt(s, 0)); run(300);
     }
   } finally { VL.still = false; }
@@ -70,7 +72,14 @@ test('the AI\'s own words for idea pictures are understood', () => {
   // other field names
   const p = tidyVisual(SHAPES.process().visual);
   assert.equal(p.kind, 'process');
-  assert.deepEqual(p.nodes[0], { id: 'n1', text: 'הצעת חוק', note: 'חבר כנסת או הממשלה מגישים', icon: '📝', tone: 'info' });
+  assert.deepEqual(p.nodes[0], { id: 'n1', text: 'הצעת חוק', note: 'חבר כנסת או הממשלה מגישים', icon: 'memo', tone: 'info' });
+  // an illustration from the library written under another key
+  assert.equal(p.nodes[3].icon, 'ballot-box-with-ballot');
+  // a figure drawn as one illustration: its picture, spots, and an icon part keeping its picture name
+  const art = tidyVisual(SHAPES.art().visual);
+  assert.equal(art.art, 'volcano');
+  assert.equal(art.parts[0].shape, 'spot');
+  assert.deepEqual([art.parts[3].shape, art.parts[3].name, art.parts[3].text], ['icon', 'cloud', 'ענן אפר']);
   const tl = tidyVisual(SHAPES.timeline().visual);
   assert.equal(tl.nodes[2].date, '1917');
   // compare built from each side's own list

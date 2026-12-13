@@ -9,6 +9,8 @@
 //   { id, shape: 'polygon', points: [[x, y], ...] }      { id, shape: 'path', d }
 //   { id, shape: 'text',    x, y, text, size?, weight?, anchor?: 'middle' | 'start' (left edge at x) | 'end' (right edge at x), color? }
 //   { id, shape: 'tex',     x, y, w, h, tex, size? }     (a formula, centred in its box)
+//   { id, shape: 'icon',    x, y, name, size? }          (an illustration from the icon library,
+//                                                          frame/icon-kit.js, centred on x, y; Dec 13)
 //   common extras: dash: true, flow: true (moving dashes: something travels along it),
 //                  glow: true (lit up), blink: true,
 //                  along: [[x, y], ...] + dur? (seconds, default 3): the shape keeps
@@ -19,7 +21,7 @@
 (function () {
   const NS = 'http://www.w3.org/2000/svg';
   const NUM = ['x', 'y', 'w', 'h', 'r', 'x1', 'y1', 'x2', 'y2', 'opacity', 'size', 'sw', 'points', 'head'];
-  const TAG = { rect: 'rect', circle: 'circle', line: 'line', arrow: 'g', polygon: 'polygon', path: 'path', text: 'text', tex: 'foreignObject' };
+  const TAG = { rect: 'rect', circle: 'circle', line: 'line', arrow: 'g', polygon: 'polygon', path: 'path', text: 'text', tex: 'foreignObject', icon: 'g' };
 
   const svgEl = (tag) => document.createElementNS(NS, tag);
   const set = (n, attrs) => { for (const k in attrs) if (attrs[k] != null) n.setAttribute(k, attrs[k]); };
@@ -47,6 +49,17 @@
         set(node, { x: it.x, y: it.y, fill, 'font-size': it.size || 16, 'font-weight': it.weight || 500, 'text-anchor': rtl ? (flip[anchor] || anchor) : anchor, 'dominant-baseline': 'middle' });
         node.setAttribute('direction', rtl ? 'rtl' : 'ltr');
         if (node.textContent !== String(it.text)) node.textContent = it.text;
+        break;
+      }
+      case 'icon': {
+        const sz = Math.max(4, +it.size || +it.w || 40);
+        set(node, { transform: `translate(${it.x - sz / 2},${it.y - sz / 2}) scale(${sz / 32})`, opacity: it.opacity });
+        const name = VL.icons ? VL.icons.nameOf(it.name || it.icon) : '';
+        if (node.getAttribute('data-name') !== name) {
+          node.textContent = '';
+          node.setAttribute('data-name', name);
+          if (name) VL.icons.into(node, name, [0, 0, 32]);
+        }
         break;
       }
       case 'tex': {
@@ -116,6 +129,7 @@
       else if (it.shape === 'polygon') for (const p of it.points || []) if (Array.isArray(p)) add(+p[0], +p[1]);
       else if (it.shape === 'tex') { add(+it.x - (+it.w || 0) / 2, +it.y - (+it.h || 0) / 2); add(+it.x + (+it.w || 0) / 2, +it.y + (+it.h || 0) / 2); }
       else if (it.shape === 'text') add(+it.x, +it.y);
+      else if (it.shape === 'icon') { const z = (+it.size || +it.w || 40) / 2; add(+it.x - z, +it.y - z); add(+it.x + z, +it.y + z); }
     }
     const m = 0.04 * Math.max(w, h);
     if (x0 >= 0 && y0 >= 0 && x1 <= w && y1 <= h) return [0, 0, w, h];

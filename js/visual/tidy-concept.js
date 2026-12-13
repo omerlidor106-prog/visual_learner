@@ -55,7 +55,7 @@ function node(o, i, kind) {
   take(n, 'text', ['text', 'label', 'title', 'name', 'event', 'step', 'heading', 'stage', 'term']);
   take(n, 'note', ['note', 'description', 'desc', 'detail', 'details', 'sub', 'subtitle', 'explanation', 'info', 'body', 'summary']);
   take(n, 'date', ['date', 'year', 'time', 'when', 'period', 'era']);
-  take(n, 'icon', ['icon', 'emoji', 'symbol']);
+  take(n, 'icon', ['icon', 'emoji', 'symbol', 'illustration', 'picture', 'image']);
   take(n, 'tone', ['tone', 'color', 'colour', 'mood']);
   take(n, 'parent', ['parent', 'parentId', 'parent_id', 'under', 'of']);
   if (isObj(n.text)) n.text = String(n.text.text ?? '');
@@ -234,23 +234,37 @@ function plot(v) {
 
 // a part's drawing: the same shape words as a flat diagram, plus an ellipse
 const PART_SHAPE = { rect: 'rect', rectangle: 'rect', box: 'rect', square: 'rect', circle: 'circle', dot: 'circle', ellipse: 'ellipse', oval: 'ellipse',
-  polygon: 'polygon', triangle: 'polygon', poly: 'polygon', path: 'path', curve: 'path', line: 'line' };
+  polygon: 'polygon', triangle: 'polygon', poly: 'polygon', path: 'path', curve: 'path', line: 'line',
+  spot: 'spot', point: 'spot', pin: 'spot', marker: 'spot', icon: 'icon', illustration: 'icon', image: 'icon', picture: 'icon' };
 function labelled(v, rawNodes) {
   const parts = listOf(v, ['parts', 'regions', 'components', 'pieces', 'areas']) || rawNodes || [];
   for (const k of ['regions', 'components', 'pieces', 'areas']) delete v[k];
   delete v.nodes;
+  // the whole object drawn as one illustration from the library (Dec 13)
+  if (v.art == null) take(v, 'art', ['illustration', 'image', 'picture', 'background']);
+  if (v.art != null && typeof v.art !== 'string') delete v.art;
   v.parts = parts.map((p0, i) => {
     const p = { ...p0 };
     const inner = PART_SHAPE[word(p.shape)] ? null : Object.keys(PART_SHAPE).find((k) => isObj(p[k]) || p[k] === true);
     if (inner) { const g = p[inner]; delete p[inner]; Object.assign(p, isObj(g) ? g : {}); p.shape = PART_SHAPE[inner]; }
     p.shape = PART_SHAPE[word(p.shape ?? p.type ?? '')] || p.shape;
     delete p.type;
-    take(p, 'text', ['text', 'label', 'name', 'title']);
+    // an illustration part: its picture's name stays apart from the part's own text
+    if (p.shape === 'icon' || (!p.shape && typeof p.icon === 'string' && p.w == null && p.r == null && p.points == null)) {
+      p.shape = 'icon';
+      const pic = [p.icon, p.src, p.name].find((x) => typeof x === 'string' && x.trim());
+      delete p.icon; delete p.src; delete p.name;
+      take(p, 'text', ['text', 'label', 'title']);
+      if (pic) p.name = pic;
+      take(p, 'size', ['size', 'w', 'width', 'r']);
+    }
+    if (p.shape !== 'icon') take(p, 'text', ['text', 'label', 'name', 'title']);
     take(p, 'note', ['note', 'description', 'desc', 'detail', 'function', 'role', 'info']);
     take(p, 'tone', ['tone', 'color', 'colour', 'fill']);
     take(p, 'w', ['w', 'width']); take(p, 'h', ['h', 'height']); take(p, 'r', ['r', 'radius']);
     take(p, 'x', ['x', 'cx']); take(p, 'y', ['y', 'cy']);
-    if (!p.shape) p.shape = Array.isArray(p.points) ? 'polygon' : typeof p.d === 'string' ? 'path' : p.rx != null ? 'ellipse' : p.w != null ? 'rect' : p.x1 != null ? 'line' : 'circle';
+    if (!p.shape) p.shape = Array.isArray(p.points) ? 'polygon' : typeof p.d === 'string' ? 'path' : p.rx != null ? 'ellipse' : p.w != null ? 'rect' : p.x1 != null ? 'line'
+      : p.r == null && v.art ? 'spot' : 'circle';
     if (p.shape === 'circle' && p.rx != null && p.ry != null) p.shape = 'ellipse';
     p.id = String(p.id ?? 'p' + i);
     return p;

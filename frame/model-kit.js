@@ -1,0 +1,170 @@
+// Ready-made 3D models for the "scene3d" picture type (Omer, Dec 13: polished 3D pictures
+// across many fields). The AI no longer has to build a cell or an atom from loose shapes: it
+// names a model and the part the text is talking about, e.g.
+//   { id: 'm', shape: 'model', model: 'cell', active: 'nucleus', labels: { nucleus: 'גרעין התא' } }
+// (or, for the whole scene, visual.model / visual.active / visual.labels). VL.models.expand
+// turns that into plain shapes (box, sphere, cylinder, tube, flow, label …) before VL.fix3d
+// and the drawer see it: the part being read keeps its colour and gets a coloured name badge,
+// the other parts fade back, and the camera turns so that part faces the reader. Because every
+// shape keeps the same id from step to step, the change glides (scene3d.js).
+//
+// A model file (frame/models/<field>.js) calls
+//   VL.models.add(name, { title, camera?, turn?: false, parts: { partId: { name, objects, pin?, at? } } })
+// `name` is the part's Hebrew name (shown unless the AI gives its own label); `pin` is where its
+// name's leader line starts (default: the middle of its shapes). The helpers in VL.models.make
+// (ball, box, cyl, tube, ring, helix, flow, label) keep the model files short.
+(function () {
+  const models = {};
+  const DIM = 0.22; // how far the other parts fade while one is being read
+
+  const add = (name, def) => { models[name] = def; };
+  const has = (name) => !!models[name];
+  const names = () => Object.keys(models);
+  const partsOf = (name) => (models[name] ? Object.keys(models[name].parts).filter((p) => models[name].parts[p].name) : []);
+
+  // ---- small helpers for the model files ----
+  const P = (p) => p.map((v) => Math.round(v * 1000) / 1000);
+  // a circle of points round `c` with radius r, tilted by tx (about x) then ty (about y)
+  function ring(c, r, tx = 0, ty = 0, n = 48, from = 0, to = Math.PI * 2) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = from + ((to - from) * i) / n;
+      let x = r * Math.cos(t), y = 0, z = r * Math.sin(t);
+      // about x
+      const y1 = y * Math.cos(tx) - z * Math.sin(tx), z1 = y * Math.sin(tx) + z * Math.cos(tx);
+      // about y
+      const x2 = x * Math.cos(ty) + z1 * Math.sin(ty), z2 = -x * Math.sin(ty) + z1 * Math.cos(ty);
+      pts.push(P([c[0] + x2, c[1] + y1, c[2] + z2]));
+    }
+    return pts;
+  }
+  // a helix along y: radius r, from y0 to y1, `turns` turns, starting at angle a0
+  function helix(r, y0, y1, turns, a0 = 0, n = 64) {
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const u = i / n, t = a0 + u * turns * Math.PI * 2;
+      return P([r * Math.cos(t), y0 + (y1 - y0) * u, r * Math.sin(t)]);
+    });
+  }
+  // a small fixed scatter of points inside a ball (same every time: no Math.random)
+  function scatter(n, rMin, rMax, seed = 1, squash = 1) {
+    let s = seed * 9301 + 49297;
+    const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    return Array.from({ length: n }, () => {
+      const t = rnd() * Math.PI * 2, ph = Math.acos(2 * rnd() - 1), r = rMin + (rMax - rMin) * Math.cbrt(rnd());
+      return P([r * Math.sin(ph) * Math.cos(t), r * Math.cos(ph) * squash, r * Math.sin(ph) * Math.sin(t)]);
+    });
+  }
+  const make = {
+    ball: (at, r, color, more) => ({ shape: 'sphere', at, r, color, ...more }),
+    box: (at, size, color, more) => ({ shape: 'box', at, size, color, ...more }),
+    cyl: (at, r, h, color, more) => ({ shape: 'cylinder', at, r, h, color, ...more }),
+    tube: (path, color, sw, more) => ({ shape: 'tube', path, color, sw, ...more }),
+    arrow: (from, to, color, more) => ({ shape: 'arrow', from, to, color, ...more }),
+    line: (from, to, color, more) => ({ shape: 'line', from, to, color, ...more }),
+    flow: (path, count, color, more) => ({ shape: 'flow', path, count, color, ...more }),
+    label: (at, text, color, more) => ({ shape: 'label', at, text, color, ...more }),
+    ring, helix, scatter,
+  };
+
+  // ---- expanding a model into plain shapes ----
+  const middle = (objs) => {
+    const pts = [];
+    for (const o of objs) {
+      if (o.at) pts.push(o.at);
+      if (o.from) pts.push(o.from, o.to);
+      if (o.path) pts.push(o.path[0], o.path[Math.floor(o.path.length / 2)]);
+    }
+    if (!pts.length) return [0, 0, 0];
+    return [0, 1, 2].map((j) => pts.reduce((s, p) => s + p[j], 0) / pts.length);
+  };
+  const list = (x) => (Array.isArray(x) ? x : x == null || x === '' ? [] : String(x).split(/[,\s]+/)).map((s) => String(s).trim()).filter(Boolean);
+
+  // The model's part ids for what the AI wrote: exact, case/space-free, or by the part's name.
+  function findPart(def, said) {
+    const w = String(said).toLowerCase().replace(/[\s_-]/g, '');
+    for (const id of Object.keys(def.parts)) if (id.toLowerCase().replace(/[\s_-]/g, '') === w) return id;
+    for (const id of Object.keys(def.parts)) if ((def.parts[id].name || '') === String(said).trim()) return id;
+    return null;
+  }
+
+  function expandOne(m, notes) {
+    const name = String(m.model || m.name || '').toLowerCase().replace(/[\s-]/g, '_');
+    const def = models[name];
+    if (!def) { notes.push('unknown model "' + name + '"'); return null; }
+    const id = m.id != null ? String(m.id) : 'model';
+    const at = Array.isArray(m.at) ? m.at.map(Number) : [0, 0, 0];
+    const k = +m.scale > 0 ? +m.scale : 1;
+    const T = (p) => p.map((v, j) => at[j] + v * k);
+    const active = list(m.active).map((a) => findPart(def, a)).filter(Boolean);
+    let labels = m.labels;
+    if (Array.isArray(labels)) labels = Object.fromEntries(labels.filter((l) => l && l.part).map((l) => [l.part, l.text]));
+    const own = {};
+    if (labels && typeof labels === 'object') for (const [k2, v] of Object.entries(labels)) { const p = findPart(def, k2); if (p) own[p] = String(v); }
+    const showNames = m.names !== false;
+    const out = [];
+    let focus = null;
+    const centre = middle(Object.values(def.parts).flatMap((p) => p.objects));
+    for (const [pid, part] of Object.entries(def.parts)) {
+      const lit = active.includes(pid);
+      const fade = active.length && !lit ? DIM : 1;
+      part.objects.forEach((o, i) => {
+        const n = { ...o, id: id + '.' + pid + '.' + i };
+        if (n.at) n.at = T(n.at);
+        if (n.from) n.from = T(n.from);
+        if (n.to) n.to = T(n.to);
+        if (n.path) n.path = n.path.map(T);
+        for (const f of ['r', 'r2', 'h']) if (n[f] != null) n[f] *= k;
+        if (n.size != null) n.size = Array.isArray(n.size) ? n.size.map((v) => v * k) : n.size;
+        n.opacity = (o.opacity == null ? 1 : o.opacity) * fade;
+        if (lit && n.shape === 'sphere' && (o.r || 0) > 0.15 && part.objects.length <= 3) n.glow = true;
+        out.push(n);
+      });
+      const pin = T(part.pin || middle(part.objects));
+      if (lit) focus = pin;
+      const text = own[pid] != null ? own[pid] : part.name;
+      if (!showNames || !text || (active.length && !lit && own[pid] == null && !m.allNames)) continue;
+      // the name sits out from the model's middle, on a thin leader line
+      const c = T(centre);
+      let d = pin.map((v, j) => v - c[j]);
+      const len = Math.hypot(...d);
+      d = len > 0.2 ? d.map((v) => v / len) : [0, 1, 0];
+      const tip = part.label ? T(part.label) : pin.map((v, j) => v + d[j] * 0.9 * k + (j === 1 ? 0.25 * k : 0));
+      out.push({ id: id + '.' + pid + '.lead', shape: 'line', from: pin, to: tip, color: lit ? 'hl' : 'mute', sw: lit ? 1.6 : 1, opacity: lit ? 1 : 0.7 });
+      out.push({ id: id + '.' + pid + '.name', shape: 'label', at: tip, text, color: lit ? (part.tone || 'hl') : 'ink', size: lit ? 17 : 12.5, pill: lit, opacity: lit ? 1 : 0.85 });
+    }
+    return { objects: out, focus, def, centre: T(centre) };
+  }
+
+  // A scene that may hold models → the same scene with plain shapes only. Never throws.
+  function expand(v) {
+    if (!v || typeof v !== 'object') return v;
+    let objects = v.objects ?? v.items ?? v.shapes ?? [];
+    if (!Array.isArray(objects)) objects = [];
+    if (typeof v.model === 'string') objects = [{ id: 'model', shape: 'model', model: v.model, active: v.active, labels: v.labels, names: v.names }, ...objects];
+    if (!objects.some((o) => o && (o.shape === 'model' || o.type === 'model' || (o.model && !o.shape)))) return v;
+    const notes = [];
+    const flat = [];
+    let cam = null;
+    for (const o of objects) {
+      if (!(o && (o.shape === 'model' || o.type === 'model' || (o.model && !o.shape)))) { flat.push(o); continue; }
+      const got = expandOne(o, notes);
+      if (!got) continue;
+      flat.push(...got.objects);
+      if (!cam) {
+        cam = { ...(got.def.camera || {}) };
+        // turn the part being read toward the reader (a three-quarter view, not head on)
+        if (got.focus && got.def.turn !== false) {
+          const x = got.focus[0] - got.centre[0], z = got.focus[2] - got.centre[2];
+          if (Math.hypot(x, z) > 0.45) cam.yaw = Math.atan2(-x, z) - 0.35;
+        }
+      }
+    }
+    const out = { ...v, objects: flat };
+    delete out.items; delete out.shapes; delete out.model;
+    if (cam && Object.keys(cam).length && !(v.camera && typeof v.camera === 'object')) out.camera = cam;
+    if (notes.length) out.modelNotes = notes;
+    return out;
+  }
+
+  VL.models = { add, has, names, partsOf, expand, make, info: (n) => models[n] };
+})();

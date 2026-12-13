@@ -16,7 +16,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
 - Paid AI services or keys: never add one without Omer's yes. Explain the options first.
 - Verify every change on the live site yourself (cloud browser, `?tryout=1`) before reporting;
   no fix that only Omer can check (Omer, Dec 12).
-- Tests: `npm test` (the stand-in page for frame scripts is `tests/frame-sandbox.mjs`; `concept-plugins.test.mjs` runs
+- Tests: `npm test` (the stand-in page for frame scripts is `tests/frame-sandbox.mjs`; `models.test.mjs` draws every 3D model
+  part by part, checks the model list and icon packs and the try-out model answers; `concept-plugins.test.mjs` runs
   the eight idea types on history/biology/civics answers wide, narrow and dark; plans, text sync, every picture type and level run step by step, the Gemini
   adapter and Google's limits with a fake network, the background builder, the built-in
   maker, and `gemini-answers.test.mjs`: Gemini's real answers from Omer's reports of Dec 12 in
@@ -101,6 +102,23 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   "=expr", sizes in every form, scenes far off or too big/small moved and scaled, camera in degrees);
   `draw-report.js` (`VL.inkOf` pixel sample, `VL.describe` what a picture holds) — `host.js` posts
   `drawInfo` 1.2 s after each picture for the report;
+  `scene3d-paint.js` also draws `cylinder` (also cone / pyramid / disc: r, r2, h, axis, sides) and `tube` (a path
+  with thickness), `glow` on a ball and `pill` labels (a coloured badge), and `zb` nudges an object's depth order.
+  The 3D model library (Omer, Dec 13: ready-made models, the AI picks a model and the part to light):
+  `model-kit.js` (`VL.models`: add / names / partsOf / expand; a scene `{model, active, labels?}` or an object
+  `{shape:'model', model, at, scale, active}` becomes plain 3D objects; the lit part keeps full colour and a
+  badge, the others fade, the camera turns toward it) and one file per domain in `models/` (`science.js`:
+  capacitor, atom, water, lever; `life.js`: cell, dna, plant; `earth.js`: earth_layers, solar_system, volcano,
+  pyramid). New model = `VL.models.add(...)` in a domain file, then `node tools/build-model-list.mjs` (writes
+  `js/visual/model-names.js`, the names and Hebrew part names the AI is shown).
+  The illustration library (Omer, Dec 13: pictures for many fields of life, like the range of emoji):
+  `icon-kit.js` (`VL.icons`: has / into / put / load; packs load lazily, one `<script>` per domain) and
+  `icons/<domain>.js` (science, life, earth, history, economy, general; `icons/index.js` says which pack holds
+  each name). Made by `node tools/build-icons.mjs` from Fluent Emoji Flat (Microsoft, MIT licence,
+  `icons/LICENSE-fluent-emoji.txt`; npm @iconify-json/fluent-emoji-flat) plus hand-drawn science icons in
+  `tools/icons/custom.json`; the chosen names are in `tools/icons/list.json`, and the catalog the AI is shown
+  in `js/visual/icon-names.js`. Cards, diagram items (`icon`) and labelled figures (`art`, parts `spot` /
+  `icon`) use them; an unknown name falls back to an emoji or nothing.
   `scene3d-paint.js` (`VL.scene3d`: how far a 3D scene reaches, light and shade, drawing each object back
   to front; split from `plugins/scene3d.js` on Dec 12 with Omer's yes, which keeps motion, camera, turning by hand);
   `host.js` the drawer (show/clear, sliders, zoom); `frame.js` the message loop;
@@ -153,7 +171,7 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
     objects, steps as id maps), with two steps tied to words of the section — to test the whole AI path without a key.
     `?tryout=1&pace=free` makes the stand-in keep the free key's spacing (12 s), to see the pacing.
     `&tryshape=<type>` (or `mix`: each part the next type) answers with the idea pictures of `live/tryout-shapes.js`
-    (history, biology, civics), written partly the way an AI slips. `&tryformula=1` puts a formula card beside the 3D model at level 3. A formula card never scrolls: a wide formula is made smaller to fit (`formula.js`, Omer Dec 12).
+    (history, biology, civics), written partly the way an AI slips. `&tryshape=art` is a labelled figure drawn as one illustration. `&trymodel=<name>` (or `mix`) answers with a ready-made 3D model, lighting its parts in turn (`live/tryout-models.js`). `&tryformula=1` puts a formula card beside the 3D model at level 3. A formula card never scrolls: a wide formula is made smaller to fit (`formula.js`, Omer Dec 12).
   - `cost.js` Gemini prices (checked Dec 11 2026; Gemini 3.8 Flash price doubles on Jan 1 2027), the
     expected answer length per level (learned in `aiOut`), and the month's spending (`aiSpent`)
     against the limit `aiLimit` (only when `aiPaid` is on).

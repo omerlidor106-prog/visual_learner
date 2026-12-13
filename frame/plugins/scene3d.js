@@ -10,6 +10,10 @@
 //     { id, shape: 'label',  at, text, color?, size? }
 //     { id, shape: 'flow',   path: [[x, y, z], ...], count, r?, color, text?, speed? }
 //          (small balls travelling along a path: electrons in a wire, for example)
+//     { id, shape: 'cylinder', at, r, h, r2? (top radius: 0 = cone), axis? 'x'|'y'|'z', sides?, rot? }
+//     { id, shape: 'tube',   path: [[x, y, z], ...], color, sw? }      (a thick line through points)
+//     { id, shape: 'model',  model: name, active?: part id(s), labels?: { part: text }, at?, scale? }
+//          (a ready-made model from frame/models/, see frame/model-kit.js; Dec 13)
 //   ] }
 // Directions: x to the right, y up, z toward the viewer. Drawing is done on a plain
 // canvas (no 3D library), back to front. Level 1 ("still") pictures don't sway and their
@@ -19,7 +23,7 @@
 // The drawing of each object (shapes, light and shade) is in frame/scene3d-paint.js.
 (function () {
   const { sceneFit, painter } = VL.scene3d; // frame/scene3d-paint.js
-  const NUM = ['at', 'size', 'r', 'from', 'to', 'opacity', 'path', 'count', 'speed'];
+  const NUM = ['at', 'size', 'r', 'r2', 'h', 'zb', 'from', 'to', 'opacity', 'path', 'count', 'speed'];
 
   function mount(el, visual) {
     const canvas = VL.el('canvas', 'vl-canvas');
@@ -36,6 +40,7 @@
     let fixNotes = null;
     let drawnLast = 0;
     function setSpec(v, first, instant) {
+      if (VL.models) v = VL.models.expand(v); // ready-made models (frame/model-kit.js) → plain shapes
       const fx = VL.fix3d(v, VL.vars || {});
       fixNotes = fx.notes;
       if (!fx.spec.objects.length) {

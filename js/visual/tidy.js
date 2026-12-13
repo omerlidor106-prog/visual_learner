@@ -11,6 +11,7 @@
 // any flat item still without one, after the steps were applied. Neither ever throws.
 
 import { isConcept, fixKind, tidyConceptVisual, tidyConceptChange } from './tidy-concept.js';
+import { MODELS } from './model-names.js';
 
 const SHAPE_2D = {
   rect: 'rect', rectangle: 'rect', box: 'rect', square: 'rect', plate: 'rect', bar: 'rect',
@@ -27,7 +28,8 @@ const FLAG_2D = ['rect', 'rectangle', 'circle', 'ellipse', 'line', 'arrow', 'pol
 const FLAG_3D = { box: 'box', cube: 'box', sphere: 'sphere', ball: 'sphere', line: 'line', arrow: 'arrow', vector: 'arrow', label: 'label', text: 'label', flow: 'flow' };
 // keys of a picture that are settings, not items written as a map of ids
 const TOP = ['kind', 'view', 'controls', 'title', 'caption', 'note', 'zoom', 'fit', 'camera', 'items', 'objects', 'a', 'b', 'level', 'remove',
-  'active', 'reveal', 'nodes', 'links', 'sides', 'rows', 'curves', 'points', 'parts', 'center', 'tex', 'x', 'y', 'dir'];
+  'active', 'reveal', 'nodes', 'links', 'sides', 'rows', 'curves', 'points', 'parts', 'center', 'tex', 'x', 'y', 'dir',
+  'model', 'labels', 'names', 'allNames', 'art'];
 // what lights a node of an idea picture (process, timeline, …): sent to the idea half of a pair
 const LIGHT = ['active', 'highlight', 'focus', 'current', 'reveal'];
 
@@ -120,6 +122,7 @@ export function tidyVisual(v) {
   if (typeof v.kind === 'string' && fixKind(v.kind) !== v.kind) v = { ...v, kind: fixKind(v.kind) };
   if (isConcept(v.kind)) return tidyConceptVisual(v);
   if (v.kind === 'pair') return { ...v, ...(isObj(v.a) ? { a: tidyVisual(v.a) } : {}), ...(isObj(v.b) ? { b: tidyVisual(v.b) } : {}) };
+  if (v.kind === 'scene3d') v = lightWord(v);
   const key = listKey(v.kind);
   if (!key) return v;
   const raw = v[key] != null ? v[key] : key === 'objects' ? v.items : undefined;
@@ -142,7 +145,7 @@ export function tidyChange(change, base) {
     for (const k of LIGHT) {
       if (rest[k] == null) continue;
       const ids = [].concat(rest[k]).map(String);
-      const half = ['a', 'b'].find((h) => isObj(base[h]) && isConcept(base[h].kind) && ids.some((id) => hasId(base[h], id)))
+      const half = ['a', 'b'].find((h) => isObj(base[h]) && (isConcept(base[h].kind) || hasModel(base[h])) && ids.some((id) => hasId(base[h], id)))
         || ['a', 'b'].find((h) => isObj(base[h]) && isConcept(base[h].kind));
       if (!half) continue;
       out[half] = tidyChange({ ...(out[half] || {}), [k]: rest[k] }, base[half]);
@@ -162,6 +165,7 @@ export function tidyChange(change, base) {
     return out;
   }
   if (isConcept(base.kind)) return tidyConceptChange(change, base);
+  if (base.kind === 'scene3d') change = lightWord(change);
   const key = listKey(base.kind);
   if (!key) return change;
   if (change.kind && change.kind !== base.kind) return tidyVisual(change); // a new picture altogether
@@ -180,9 +184,21 @@ export function tidyChange(change, base) {
   return { ...keep, [key]: list.map((it) => fixItem(base.kind, it, false)) };
 }
 
+// a 3D scene made from a ready-made model (frame/model-kit.js): its parts count as its ids
+const hasModel = (v) => v.kind === 'scene3d' && typeof v.model === 'string';
+const modelOf = (v) => MODELS[word(v.model)] || MODELS[String(v.model).toLowerCase().trim().replace(/[\s-]+/g, '_')];
 function hasId(v, id) {
+  if (hasModel(v) && modelOf(v) && modelOf(v).parts[String(id)] != null) return true;
   const key = isConcept(v.kind) ? CONCEPT_LIST[v.kind] || 'nodes' : listKey(v.kind);
   return !!key && Array.isArray(v[key]) && v[key].some((it) => it && String(it.id) === String(id));
+}
+
+// "highlight": "nucleus" (or focus / current) on a 3D model means the part to light: "active"
+function lightWord(v) {
+  if (v.active != null || !LIGHT.some((k) => k !== 'active' && k !== 'reveal' && v[k] != null)) return v;
+  const out = { ...v };
+  for (const k of ['highlight', 'focus', 'current']) if (out[k] != null) { if (out.active == null) out.active = out[k]; delete out[k]; }
+  return out;
 }
 
 const done = new WeakMap();

@@ -1,6 +1,6 @@
 // Makes a 3D scene drawable whatever way the AI wrote it (Omer, Dec 12: with a real Gemini
 // key the 3D half stayed empty). The AI often writes the picture language a little
-// differently from what the drawer reads: "type" for "shape", "cube" or "cylinder" for a box,
+// differently from what the drawer reads: "type" for "shape", "cube" for a box, "rod" or "cone" for a cylinder,
 // "position" or {x,y,z} for [x,y,z], "d/2" without the "=" in front, a colour name, angles in
 // degrees, or a scene far from the centre. VL.fix3d turns all of that into the exact shape
 // scene3d.js draws, drops only what truly can't be drawn, and says what it changed and what it
@@ -11,7 +11,9 @@
 (function () {
   const SHAPES = {
     box: 'box', cube: 'box', cuboid: 'box', plate: 'box', slab: 'box', plane: 'box', board: 'box', block: 'box', rect: 'box',
-    rectangle: 'box', wall: 'box', panel: 'box', sheet: 'box', cylinder: 'box', rod: 'box', prism: 'box', disc: 'box', disk: 'box',
+    rectangle: 'box', wall: 'box', panel: 'box', sheet: 'box', prism: 'box',
+    cylinder: 'cylinder', rod: 'cylinder', disc: 'cylinder', disk: 'cylinder', cone: 'cylinder', pyramid: 'cylinder', pipe: 'cylinder', column: 'cylinder',
+    tube: 'tube', curve: 'tube', ring: 'tube', orbit: 'tube', helix: 'tube', spline: 'tube',
     sphere: 'sphere', ball: 'sphere', point: 'sphere', charge: 'sphere', particle: 'sphere', electron: 'sphere', proton: 'sphere',
     ion: 'sphere', dot: 'sphere', circle: 'sphere', atom: 'sphere',
     line: 'line', segment: 'line', wire: 'line', edge: 'line', polyline: 'line',
@@ -110,11 +112,26 @@
     if (o.text != null) out.text = String(o.text);
     else if (shape === 'label' && o.label != null) out.text = String(o.label);
     if (o.label != null && shape !== 'label') out.label = String(o.label);
-    for (const k of ['dash', 'labelColor']) if (o[k] != null) out[k] = o[k];
+    for (const k of ['dash', 'labelColor', 'glow', 'pill', 'axis']) if (o[k] != null) out[k] = o[k];
+    for (const k of ['zb', 'rot', 'sides', 'labelSize']) if (o[k] != null) out[k] = num(o[k], vars, 0);
     if (o.sw != null) out.sw = num(o.sw, vars, 2);
     if (shape === 'box') {
       out.at = point(first(o, POS), vars) || [0, 0, 0];
       out.size = size(o, vars);
+    } else if (shape === 'cylinder') {
+      out.at = point(first(o, POS), vars) || [0, 0, 0];
+      out.r = Math.abs(num(o.r ?? o.radius ?? (o.d != null ? num(o.d, vars, 1) / 2 : undefined), vars, 0.5));
+      out.h = Math.abs(num(o.h ?? o.height ?? o.length, vars, 1)) || 0.05;
+      const top = o.r2 ?? o.rTop ?? o.top;
+      if (top != null) out.r2 = Math.abs(num(top, vars, out.r));
+      else if (said === 'cone' || said === 'pyramid') out.r2 = 0;
+      if (said === 'pyramid' && out.sides == null) { out.sides = 4; out.rot = out.rot || Math.PI / 4; }
+      if (said === 'disc' || said === 'disk') { if (o.h == null && o.height == null) out.h = 0.1; }
+      if (!/^[xyz]$/.test(String(out.axis || ''))) delete out.axis;
+    } else if (shape === 'tube') {
+      const path = (Array.isArray(o.path) ? o.path : Array.isArray(o.points) ? o.points : []).map((p) => point(p, vars)).filter(Boolean);
+      if (path.length < 2) { notes.dropped.push(out.id + ': tube without a path'); return null; }
+      out.path = path;
     } else if (shape === 'sphere') {
       out.at = point(first(o, POS), vars) || [0, 0, 0];
       out.r = Math.abs(num(o.r ?? o.radius ?? o.size, vars, 0.25)) || 0.25;
@@ -149,7 +166,8 @@
     if (o.shape === 'box') { const h = o.size.map((n) => n / 2); return [o.at.map((v, j) => v - h[j]), o.at.map((v, j) => v + h[j])]; }
     if (o.shape === 'sphere') return [o.at.map((v) => v - o.r), o.at.map((v) => v + o.r)];
     if (o.shape === 'line' || o.shape === 'arrow') return [o.from, o.to];
-    if (o.shape === 'flow') return o.path;
+    if (o.shape === 'flow' || o.shape === 'tube') return o.path;
+    if (o.shape === 'cylinder') { const m = Math.max(o.r, o.r2 || 0, o.h / 2); return [o.at.map((v) => v - m), o.at.map((v) => v + m)]; }
     return [o.at];
   }
 
@@ -184,6 +202,8 @@
           if (n.path) n.path = n.path.map(P);
           if (n.size && n.shape === 'box') n.size = n.size.map((s) => s * scale);
           if (n.r) n.r *= scale;
+          if (n.r2) n.r2 *= scale;
+          if (n.h) n.h *= scale;
           return n;
         });
         if (shift.some((s) => s)) notes.moved = shift.map((s) => Math.round(s * 100) / 100);

@@ -150,7 +150,7 @@ test('3D answers in other spellings are tidied into something that draws', () =>
   for (const v of odd) {
     const { spec, notes } = VL.fix3d(v, { d: 1.5 });
     assert(spec.objects.length > 0, 'nothing left of ' + JSON.stringify(v));
-    for (const o of spec.objects) assert(['box', 'sphere', 'line', 'arrow', 'label', 'flow'].includes(o.shape), 'unknown shape ' + o.shape);
+    for (const o of spec.objects) assert(['box', 'sphere', 'cylinder', 'tube', 'line', 'arrow', 'label', 'flow'].includes(o.shape), 'unknown shape ' + o.shape);
     const el = mk('div');
     const inst = VL.plugins.scene3d.mount(el, v);
     run(600);
