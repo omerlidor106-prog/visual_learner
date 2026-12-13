@@ -94,7 +94,7 @@
     camera: { yaw: -0.85, pitch: 0.2, dist: 10.5 },
     ground: false,
     parts: {
-      sclera: { name: 'לובן העין', objects: [ball([0, 0, 0], 2.0, '#f4f1ea', { opacity: 0.35, zb: -2 })], pin: [-0.6, 1.9, -0.2] },
+      sclera: { name: 'לובן העין', objects: [ball([0, 0, 0], 2.0, '#f4f1ea', { opacity: 0.35, zb: -2 })], pin: [0.8, 1.8, 0.4] },
       vitreous: { name: 'זגוגית', objects: [ball([-0.15, 0, 0], 1.75, '#bde0fe', { mat: 'glass', opacity: 0.35, zb: -1.5 })], pin: [-0.4, -0.3, 0.6] },
       retina: { name: 'רשתית', objects: [tube(ring([-0.15, 0, 0], 1.85, Math.PI / 2, Math.PI / 2, 40, 2.1, 4.2).map((p) => [p[0], p[1], p[2]]), '#e76f51', 0, { w: 0.07 })], pin: [-1.95, 0.3, 0] },
       cornea: { name: 'קרנית', objects: [egg([1.95, 0, 0], [0.32, 0.9, 0.9], '#a8dadc', { mat: 'glass', opacity: 0.55 })], pin: [2.25, 0.5, 0] },

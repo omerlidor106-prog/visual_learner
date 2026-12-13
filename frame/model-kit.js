@@ -161,7 +161,13 @@
         // turn the part being read toward the reader (a three-quarter view, not head on)
         if (got.focus && got.def.turn !== false) {
           const x = got.focus[0] - got.centre[0], z = got.focus[2] - got.centre[2];
-          if (Math.hypot(x, z) > 0.45) cam.yaw = Math.atan2(-x, z) - 0.35;
+          if (Math.hypot(x, z) > 0.45) {
+            // never more than a little past side-on from the model's own view: its back is rarely the
+            // side that explains it (round 18: the eye was seen from behind, its nerve in front)
+            const base = +cam.yaw || 0;
+            const d = Math.atan2(Math.sin(Math.atan2(-x, z) - 0.35 - base), Math.cos(Math.atan2(-x, z) - 0.35 - base));
+            cam.yaw = base + Math.max(-1.1, Math.min(1.1, d));
+          }
         }
       }
     }
