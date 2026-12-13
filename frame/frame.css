@@ -85,3 +85,18 @@ html, body { margin: 0; height: 100%; background: transparent; color: var(--ink)
 .vl-pair.single, .vl-pair.single.tall { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 .vl-half.empty { display: none; }
 .vl-half > * { position: absolute; inset: 0; }
+
+/* how much text a picture shows (host.js; Omer, Dec 13: "the text often hides the picture") */
+.vl-textmode { position: absolute; top: 8px; inset-inline-start: 8px; z-index: 4; width: 34px; height: 34px; padding: 0;
+  border-radius: 50%; border: 1px solid var(--line); cursor: pointer; font: 700 14px/1 inherit; letter-spacing: -.02em;
+  font-family: system-ui, "Segoe UI", Arial, sans-serif; color: var(--ink);
+  background: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+  opacity: .72; transition: opacity .2s, border-color .2s, background .2s; }
+.vl-textmode:hover, .vl-textmode:focus-visible { opacity: 1; border-color: var(--acc); }
+.vl-textmode[data-mode="names"] { color: var(--acc); }
+.vl-textmode[data-mode="none"] { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--mute); }
+.tm-none .vl-note, .tm-none .vl-legend, .tm-none .vl-svg text:not(.keep) { display: none; }
+.tm-names .vl-legend .row:not(.on) { display: none; }
+.tm-names .vl-note { display: none; }
+.tm-names .vl-card .sub { display: none; }
+.tm-names .vl-card { padding: 10px 8px; }

@@ -21,11 +21,13 @@ export class Stage {
    * @param {() => string} [o.theme] 'auto' | 'light' | 'dark'
    * @param {(p: { code: string, detail?: string } | { clear: string }) => void} [o.onProblem]
    */
-  constructor({ frame, title, note, theme, onProblem, onFailed }) {
+  constructor({ frame, title, note, theme, textMode, onTextMode, onProblem, onFailed }) {
     this.frame = frame;
     this.titleEl = title;
     this.noteEl = note;
     this.theme = theme || (() => 'auto');
+    this.textMode = textMode || (() => 'auto'); // how much text the picture shows (frame/host.js)
+    this.onTextMode = onTextMode || (() => {});
     this.onProblem = onProblem || (() => {});
     this.onFailed = onFailed || (() => false); // a picture that couldn't be drawn: may be swapped for a simple one
     this.ready = false;
@@ -84,7 +86,9 @@ export class Stage {
   restyle() {
     if (!this.ready) return;
     this._post({ type: 'theme', theme: this.theme() });
-    this._post({ type: 'texts', texts: { rotate: t('rotateHint'), zoomIn: t('zoomIn'), zoomOut: t('zoomOut'), zoomReset: t('zoomReset') } });
+    this._post({ type: 'texts', texts: { rotate: t('rotateHint'), zoomIn: t('zoomIn'), zoomOut: t('zoomOut'), zoomReset: t('zoomReset'),
+      text_full: t('text_full'), text_names: t('text_names'), text_none: t('text_none') } });
+    this._post({ type: 'textMode', mode: this.textMode() });
   }
 
   _send(msg) {
@@ -96,6 +100,7 @@ export class Stage {
   _post(msg) { this.frame.contentWindow.postMessage(msg, '*'); }
 
   _fromFrame(msg) {
+    if (msg.type === 'textMode') { this.onTextMode(msg.mode); return; } // the "Aa" button in the picture
     if (msg.type === 'drawInfo') {
       this.draws.push({ key: msg.key, at: new Date().toISOString(), info: msg.info });
       if (this.draws.length > 60) this.draws.shift();

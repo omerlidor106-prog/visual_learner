@@ -10,9 +10,10 @@
 //
 // A model file (frame/models/<field>.js) calls
 //   VL.models.add(name, { title, camera?, turn?: false, parts: { partId: { name, objects, pin?, at? } } })
-// `name` is the part's Hebrew name (shown unless the AI gives its own label); `pin` is where its
-// name's leader line starts (default: the middle of its shapes). The helpers in VL.models.make
-// (ball, box, cyl, tube, ring, helix, flow, label) keep the model files short.
+// `name` is the part's Hebrew name (shown unless the AI gives its own label); `pin` is the point
+// its name's line points at (default: the middle of its shapes). `ground: false` = a model that
+// floats (no floor shadow). Shapes may say what they are made of (`mat`) and how thick a tube is (`w`). The helpers in VL.models.make
+// (ball, box, cyl, egg, rod, tube, ring, helix, flow, label) keep the model files short.
 (function () {
   const models = {};
   const DIM = 0.22; // how far the other parts fade while one is being read
@@ -63,6 +64,10 @@
     line: (from, to, color, more) => ({ shape: 'line', from, to, color, ...more }),
     flow: (path, count, color, more) => ({ shape: 'flow', path, count, color, ...more }),
     label: (at, text, color, more) => ({ shape: 'label', at, text, color, ...more }),
+    // an ellipsoid: size = its three half-widths [x, y, z]; tilt (radians) leans it about z
+    egg: (at, size, color, more) => ({ shape: 'ellipsoid', at, size, color, ...more }),
+    // a round rod (or a cone with r2) from one point to another
+    rod: (from, to, r, color, more) => ({ shape: 'cylinder', from, to, r, color, ...more }),
     ring, helix, scatter,
   };
 
@@ -113,27 +118,28 @@
         if (n.from) n.from = T(n.from);
         if (n.to) n.to = T(n.to);
         if (n.path) n.path = n.path.map(T);
-        for (const f of ['r', 'r2', 'h']) if (n[f] != null) n[f] *= k;
+        if (n.pin) n.pin = T(n.pin);
+        for (const f of ['r', 'r2', 'h', 'w']) if (n[f] != null) n[f] *= k;
         if (n.size != null) n.size = Array.isArray(n.size) ? n.size.map((v) => v * k) : n.size;
         n.opacity = (o.opacity == null ? 1 : o.opacity) * fade;
         if (lit && n.shape === 'sphere' && (o.r || 0) > 0.15 && part.objects.length <= 3) n.glow = true;
+        if (lit && n.shape !== 'label' && n.shape !== 'line') n.pulse = true;
         out.push(n);
       });
       const pin = T(part.pin || middle(part.objects));
       if (lit) focus = pin;
       const text = own[pid] != null ? own[pid] : part.name;
-      if (!showNames || !text || (active.length && !lit && own[pid] == null && !m.allNames)) continue;
-      // the name sits out from the model's middle, on a thin leader line
-      const c = T(centre);
-      let d = pin.map((v, j) => v - c[j]);
-      const len = Math.hypot(...d);
-      d = len > 0.2 ? d.map((v) => v / len) : [0, 1, 0];
-      const tip = part.label ? T(part.label) : pin.map((v, j) => v + d[j] * 0.9 * k + (j === 1 ? 0.25 * k : 0));
-      out.push({ id: id + '.' + pid + '.lead', shape: 'line', from: pin, to: tip, color: lit ? 'hl' : 'mute', sw: lit ? 1.6 : 1, opacity: lit ? 1 : 0.7 });
-      out.push({ id: id + '.' + pid + '.name', shape: 'label', at: tip, text, color: lit ? (part.tone || 'hl') : 'ink', size: lit ? 17 : 12.5, pill: lit, opacity: lit ? 1 : 0.85 });
+      if (!showNames || !text) continue;
+      // The name stands beside the model with a thin line to the part (frame/scene3d-labels.js
+      // lays the names out where they cover nothing). When a part is being read, the other
+      // names are "minor": shown only in full text mode.
+      const minor = !!(active.length && !lit && own[pid] == null && !m.allNames);
+      out.push({ id: id + '.' + pid + '.name', shape: 'label', at: pin, pin, text, color: lit ? (part.tone || 'hl') : 'ink', pill: lit, minor, opacity: lit ? 1 : 0.9 });
     }
     return { objects: out, focus, def, centre: T(centre) };
   }
+
+  const firstModel = (objs) => { for (const o of objs) if (o && (o.shape === 'model' || o.type === 'model' || o.model)) return String(o.model || o.name || '').toLowerCase().replace(/[\s-]/g, '_'); return ''; };
 
   // A scene that may hold models → the same scene with plain shapes only. Never throws.
   function expand(v) {
@@ -160,6 +166,7 @@
       }
     }
     const out = { ...v, objects: flat };
+    if (models[firstModel(objects)] && models[firstModel(objects)].ground === false && v.ground == null) out.ground = false;
     delete out.items; delete out.shapes; delete out.model;
     if (cam && Object.keys(cam).length && !(v.camera && typeof v.camera === 'object')) out.camera = cam;
     if (notes.length) out.modelNotes = notes;

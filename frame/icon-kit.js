@@ -1,6 +1,6 @@
 // Icons for the pictures (Omer, Dec 13: "beautiful, polished visuals across all of life, like the
-// range of emoji in WhatsApp"). About 300 flat colour illustrations in six packs by domain
-// (science, life, earth, history, economy, general; frame/icons/<pack>.js, made by
+// range of emoji in WhatsApp"). About 460 flat colour illustrations in ten packs by domain
+// (science, life, earth, history, economy, general, body, tech, food, arts; frame/icons/<pack>.js, made by
 // tools/build-icons.mjs from Microsoft's Fluent Emoji, MIT, plus a few of our own). The AI picks an
 // icon by its name ("dna", "classical-building", "capacitor"); an emoji it writes instead is turned
 // into the same icon when the packs have it. A pack is loaded only the first time a picture needs one

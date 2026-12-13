@@ -16,7 +16,9 @@ export const DEFAULTS = {
   uiLang: 'he', // 'he' | 'en'
   dockPinned: false,
   // visual app only:
-  split: 0.5, // the text's share of the screen
+  split: 0.5, // the text's share of the screen (side by side)
+  splitTall: 0.4, // the same on a tall screen, text under the picture (Omer, Dec 13: the picture was too small on a phone)
+  picText: 'auto', // how much text pictures show: 'auto' | 'full' | 'names' | 'none' (frame/host.js)
   aiProvider: 'auto', // 'auto' = Gemini (the try-out stand-in with ?tryout=1) | 'gemini' | 'tryout'
   aiKeys: {}, // { gemini: the person's own key }, kept on this device only
   aiPaid: false, // the person's Gemini key is on a paid plan (Google AI Studio billing)

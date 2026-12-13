@@ -62,7 +62,7 @@ else {
 }
 checkAi();
 
-const stage = new Stage({ frame: $('frame'), title: $('vTitle'), note: $('vNote'), theme: () => settings.get('theme'), onProblem: report,
+const stage = new Stage({ frame: $('frame'), title: $('vTitle'), note: $('vNote'), theme: () => settings.get('theme'), textMode: () => settings.get('picText'), onTextMode: (m) => settings.set('picText', m), onProblem: report,
   onFailed: (scene, message) => pictures.dropAi(scene, message) });
 let reading = null;
 let prepare = null;

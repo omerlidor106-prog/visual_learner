@@ -1,268 +1,349 @@
-// Drawing a 3D scene's objects for the "scene3d" picture type (frame/plugins/scene3d.js):
-// how far the scene reaches (sceneFit), colours with light and shade, and turning one object
-// (box, cylinder, sphere, line/arrow, tube, label, flow) into flat shapes sorted back to front
-// on a plain canvas. Cylinders (and cones and pyramids: r2 = 0, few sides) and tubes (a thick
-// line through many points: orbits, helices, wires) were added on Dec 13 for the ready-made
-// models (frame/model-kit.js); `zb` nudges an object in the back-to-front order (nested layers)
-// and `glow` puts a soft halo round a sphere. Split out of scene3d.js on Dec 12 (Omer's yes) with no change in what is drawn;
-// scene3d.js keeps the motion between steps, the camera, turning by hand and the frame loop.
+// Painting a 3D scene's objects for the "scene3d" picture type (frame/plugins/scene3d.js) on a
+// plain canvas, back to front. Dec 13, round 18 (Omer: "make the 3D as beautiful as possible"):
+// every surface is lit by frame/scene3d-light.js (key and fill light, a shiny spot, a soft rim,
+// what it is made of: `mat`); round things are shaded smoothly (cylinders, cones and rods
+// side by side in soft bands, balls and egg shapes with a highlight and a rim); arrows are
+// solid (a rod and a cone) unless `flat` or `dash`; tubes have a real thickness `w` in scene
+// units, with a darker edge and a light streak; solid things cast soft shadows on the floor.
+// With `lite` (a slow device) the gradients and shadows are left out.
+// The shapes as numbers are in frame/scene3d-geom.js, the labels in frame/scene3d-labels.js.
 (function () {
-  // How far the scene reaches from the centre. The AI's own `fit` is used unless the objects
-  // reach past it (they would be cut off) or it is far too big (they would be tiny).
-  function sceneFit(v, old, first) {
-    let far = 0;
-    const add = (p, extra) => {
-      if (!Array.isArray(p)) return;
-      const d = Math.hypot(+p[0] || 0, +p[1] || 0, +p[2] || 0) + (extra || 0);
-      if (Number.isFinite(d)) far = Math.max(far, d);
-    };
-    for (const o of v.objects || []) {
-      if (!o) continue;
-      if (o.shape === 'box') add(o.at, Math.hypot(...(Array.isArray(o.size) ? o.size : [1, 1, 1]).map((n) => (+n || 0) / 2)));
-      else if (o.shape === 'cylinder') add(o.at, Math.hypot(Math.max(+o.r || 0.5, +o.r2 || 0), (+o.h || 1) / 2));
-      else if (o.shape === 'tube') for (const p of o.path || []) add(p);
-      else if (o.shape === 'sphere') add(o.at, +o.r || 0.2);
-      else if (o.shape === 'line' || o.shape === 'arrow') { add(o.from); add(o.to); }
-      else if (o.shape === 'flow') for (const p of o.path || []) add(p);
-      else add(o.at, 0.3);
-    }
-    const asked = +v.fit > 0 ? +v.fit : 0;
-    if (!far) return asked || old;
-    if (!asked && !first && old >= far && old <= far * 3) return old; // no jump between steps
-    if (!asked || asked < far || asked > far * 3) return far * 1.12;
-    return asked;
-  }
-
-  const FACES = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]];
-
-  const rgb = (hex) => {
-    const m = /^#?([0-9a-f]{6})$/i.exec(hex);
-    if (!m) return [128, 128, 128];
-    const n = parseInt(m[1], 16);
-    return [n >> 16, (n >> 8) & 255, n & 255];
-  };
-  const shade = (hex, k, a = 1) => {
-    const [r, g, b] = rgb(hex);
-    const f = (c) => Math.max(0, Math.min(255, Math.round(c * k)));
-    return `rgba(${f(r)},${f(g)},${f(b)},${a})`;
-  };
-
-  // The corners of a cylinder (or cone / pyramid) as faces: `sides` around, along `axis`.
-  function cylFaces(o) {
-    const [x, y, z] = o.at || [0, 0, 0];
-    const r = o.r == null ? 0.5 : +o.r, r2 = o.r2 == null ? r : +o.r2, h = (o.h == null ? 1 : +o.h) / 2;
-    const n = Math.max(3, Math.min(48, Math.round(o.sides || 22)));
-    const rot = +o.rot || 0;
-    const put = (a, b, c) => (o.axis === 'x' ? [x + c, y + a, z + b] : o.axis === 'z' ? [x + a, y + b, z + c] : [x + a, y + c, z + b]);
-    const ring = (rr, hh) => Array.from({ length: n }, (_, i) => { const t = rot + (i / n) * Math.PI * 2; return put(rr * Math.cos(t), rr * Math.sin(t), hh); });
-    const lo = ring(r, -h), hi = ring(r2, h);
-    const faces = [];
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; faces.push(r2 > 0.001 ? [lo[i], lo[j], hi[j], hi[i]] : [lo[i], lo[j], hi[0]]); }
-    if (r > 0.001) faces.push(lo.slice().reverse());
-    if (r2 > 0.001) faces.push(hi);
-    return { faces, centre: [x, y, z], smooth: n > 8 };
-  }
+  const L = VL.light, G = VL.geom3d;
+  const css = L.css;
+  const mixc = (c, d, u) => [c[0] + (d[0] - c[0]) * u, c[1] + (d[1] - c[1]) * u, c[2] + (d[2] - c[2]) * u];
+  const scale = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+  const avg = (pts) => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length, s[2] + p[2] / pts.length], [0, 0, 0]);
 
   // One painter per canvas: collect() adds an object's parts to the list to sort and draw.
   function painter(ctx) {
-    function hint(W, H) {
+    function hint(W, H, a) {
       ctx.font = '12px system-ui, sans-serif';
       ctx.fillStyle = VL.color('mute');
+      ctx.globalAlpha = a;
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
       ctx.fillText(VL.texts.rotate, W - 10, H - 10);
+      ctx.globalAlpha = 1;
     }
 
-    // Flat faces of a solid, lit by their direction; the back ones are skipped when solid.
-    function solid(faces, centre, col, a, zb, smooth, list) {
-      const cc = toCamOf(centre);
-      for (const f of faces) {
-        const C = f.map(toCamOf), S = f.map(projOf);
-        const fc = C.reduce((s, p) => [s[0] + p[0] / C.length, s[1] + p[1] / C.length, s[2] + p[2] / C.length], [0, 0, 0]);
-        const u = C[1].map((v, j) => v - C[0][j]), w = C[C.length - 1].map((v, j) => v - C[0][j]);
-        let nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-        const ln = Math.hypot(...nn) || 1;
-        nn = nn.map((q) => q / ln);
-        if ((fc[0] - cc[0]) * nn[0] + (fc[1] - cc[1]) * nn[1] + (fc[2] - cc[2]) * nn[2] < 0) nn = nn.map((q) => -q);
-        if (a > 0.95 && nn[2] < -0.02) continue;
-        const light = 0.58 + 0.42 * Math.max(0, nn[0] * 0.3 + nn[1] * 0.55 + nn[2] * 0.78);
-        list.push({ z: fc[2] + zb, draw: () => {
-          ctx.beginPath();
-          S.forEach((p, q) => (q ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-          ctx.closePath();
-          ctx.fillStyle = shade(col, light, a);
-          ctx.fill();
-          ctx.strokeStyle = smooth ? shade(col, light, a) : shade(col, 0.7, Math.min(1, a + 0.2));
-          ctx.lineWidth = smooth ? 0.8 : 1;
-          ctx.stroke();
-        } });
-      }
-    }
-    let toCamOf = null, projOf = null;
+    const glass = (o) => o.mat === 'glass';
+    const seeA = (o, a) => (glass(o) ? a * L.MATS.glass.see : a);
 
-    function collect(o, a, now, proj, toCam, list, labels) {
-      const col = VL.color(o.color);
-      toCamOf = toCam; projOf = proj;
-      const zb = +o.zb || 0;
-      if (o.shape === 'cylinder') {
-        const c = cylFaces(o);
-        solid(c.faces, c.centre, col, a, zb, c.smooth, list);
-        if (o.label) labels.push(labelAt([c.centre[0], c.centre[1] + Math.max(+o.h || 1, 0) / 2 + 0.35, c.centre[2]], o.label, o.labelColor || o.color, o.labelSize, a, proj));
-        return;
-      }
-      if (o.shape === 'tube') {
-        const path = o.path || [];
-        const P = path.map(proj);
-        for (let i = 1; i < P.length; i++) {
-          const p = P[i - 1], q = P[i];
-          list.push({ z: (p.z + q.z) / 2 + zb, draw: () => {
-            ctx.strokeStyle = shade(col, 0.82 + 0.25 * Math.max(0, Math.min(1, (p.z + q.z) / 6 + 0.5)), a);
-            ctx.lineWidth = o.sw || 3;
-            ctx.lineCap = 'round';
-            ctx.setLineDash(o.dash ? [6, 6] : []);
-            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
-            ctx.setLineDash([]);
-          } });
-        }
-        return;
-      }
-      if (o.shape === 'box') {
-        const [x, y, z] = o.at || [0, 0, 0];
-        const [w, h, d] = (o.size || [1, 1, 1]).map((n) => n / 2);
-        const P = [[-w, -h, -d], [w, -h, -d], [w, h, -d], [-w, h, -d], [-w, -h, d], [w, -h, d], [w, h, d], [-w, h, d]].map(([i, j, l]) => [x + i, y + j, z + l]);
-        const S = P.map(proj);
-        const C = P.map(toCam);
-        for (const f of FACES) {
-          const zf = f.reduce((s, i) => s + C[i][2], 0) / 4;
-          // Face normal (in view space) for simple light-and-shade.
-          const [a0, a1, a3] = [C[f[0]], C[f[1]], C[f[3]]];
-          const u = [a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]], v = [a3[0] - a0[0], a3[1] - a0[1], a3[2] - a0[2]];
-          let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-          const ln = Math.hypot(...n) || 1;
-          n = n.map((q) => q / ln);
-          const cx = (C[0][0] + C[6][0]) / 2, cyy = (C[0][1] + C[6][1]) / 2, cz = (C[0][2] + C[6][2]) / 2;
-          const fc = f.reduce((s, i) => [s[0] + C[i][0] / 4, s[1] + C[i][1] / 4, s[2] + C[i][2] / 4], [0, 0, 0]);
-          if ((fc[0] - cx) * n[0] + (fc[1] - cyy) * n[1] + (fc[2] - cz) * n[2] < 0) n = n.map((q) => -q);
-          if (a > 0.95 && n[2] < -0.02) continue; // solid box: its back faces are hidden
-          const light = 0.62 + 0.38 * Math.max(0, n[0] * 0.3 + n[1] * 0.55 + n[2] * 0.78);
-          list.push({ z: zf + zb, draw: () => {
-            ctx.beginPath();
-            f.forEach((i, q) => (q ? ctx.lineTo(S[i].x, S[i].y) : ctx.moveTo(S[i].x, S[i].y)));
-            ctx.closePath();
-            ctx.fillStyle = shade(col, light, a);
-            ctx.fill();
-            ctx.strokeStyle = shade(col, 0.7, Math.min(1, a + 0.2));
-            ctx.lineWidth = 1;
-            ctx.stroke();
-          } });
-        }
-        if (o.label) labels.push(labelAt([x, y + h + 0.35, z], o.label, o.labelColor || o.color, o.labelSize, a, proj));
-      } else if (o.shape === 'sphere') {
-        const p = proj(o.at || [0, 0, 0]);
-        list.push({ z: p.z + zb, draw: () => {
-          if (o.glow) halo(p, (o.r || 0.2) * p.s, col, a, now);
-          ball(p, (o.r || 0.2) * p.s, col, o.text, a);
-        } });
-      } else if (o.shape === 'line' || o.shape === 'arrow') {
-        const p = proj(o.from), q = proj(o.to);
-        list.push({ z: (p.z + q.z) / 2 + zb, draw: () => {
-          ctx.strokeStyle = shade(col, 1, a);
-          ctx.fillStyle = shade(col, 1, a);
-          ctx.lineWidth = o.sw || 2.2;
-          ctx.setLineDash(o.dash ? [6, 6] : []);
-          let ex = q.x, ey = q.y;
-          const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
-          const hl = o.shape === 'arrow' ? Math.min(12, len * 0.4) : 0;
-          if (hl) { ex -= (dx / len) * hl; ey -= (dy / len) * hl; }
-          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(ex, ey); ctx.stroke();
-          ctx.setLineDash([]);
-          if (hl) {
-            const w = hl * 0.55, ux = dx / len, uy = dy / len;
-            ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(ex - uy * w, ey + ux * w); ctx.lineTo(ex + uy * w, ey - ux * w); ctx.closePath(); ctx.fill();
+    // A flat polygon: fill (a gradient across it if g is given), and a hairline in the same colour
+    // so neighbouring faces meet without a gap.
+    function poly(S, fill, edge, lw) {
+      ctx.beginPath();
+      S.forEach((p, q) => (q ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = lw || 0.7; ctx.lineJoin = 'round'; ctx.stroke(); }
+    }
+
+    // ---- solids ----
+    function boxOf(o, a, env, col) {
+      const { P, faces, nrm } = G.box(o);
+      const C = P.map(env.toCam), S = P.map(env.proj);
+      const aa = seeA(o, a);
+      faces.forEach((f, i) => {
+        const n = env.toCam(nrm[i]);
+        if (aa > 0.95 && n[2] < -0.02) return; // a solid box: its back faces are hidden
+        const zf = f.reduce((s, k) => s + C[k][2], 0) / 4;
+        const near = env.near(zf);
+        const c = L.lit(col, n, o.mat, near, env.boost(o));
+        env.list.push({ z: zf + (+o.zb || 0), draw: () => {
+          const pts = f.map((k) => S[k]);
+          let fill = css(c, aa);
+          if (!env.lite) { // a soft sheen across the face, lighter toward the light
+            const g = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[2].x, pts[2].y);
+            g.addColorStop(0, css(scale(c, 1.07), aa));
+            g.addColorStop(1, css(scale(c, 0.9), aa));
+            fill = g;
           }
+          poly(pts, fill, css(scale(c, 0.78), Math.min(1, aa + 0.15)), 0.8);
         } });
-      } else if (o.shape === 'label') {
-        labels.push(labelAt(o.at || [0, 0, 0], o.text, o.color, o.size, a, proj, o.pill));
-      } else if (o.shape === 'flow') {
-        const path = o.path || [];
-        if (path.length < 2) return;
-        const segs = [];
-        let total = 0;
-        for (let i = 1; i < path.length; i++) { const L = Math.hypot(...path[i].map((v, j) => v - path[i - 1][j])); segs.push(L); total += L; }
-        const n = Math.round(o.count || 6);
-        const speed = o.speed == null ? 0.12 : o.speed;
-        for (let i = 0; i < n; i++) {
-          let d = (((VL.still ? 0 : (now / 1000) * speed) + i / n) % 1) * total;
-          let si = 0;
-          while (si < segs.length - 1 && d > segs[si]) { d -= segs[si]; si++; }
-          const u = segs[si] ? d / segs[si] : 0;
-          const pt = path[si].map((v, j) => v + (path[si + 1][j] - v) * u);
-          const p = proj(pt);
-          list.push({ z: p.z, draw: () => ball(p, (o.r || 0.12) * p.s, col, o.text, a) });
-        }
+      });
+      if (o.label) env.labels.push(VL.labels3d.plain(ctx, [o.at[0], o.at[1] + o.size[1] / 2 + 0.35, o.at[2]], o.label, o.labelColor || o.color, o.labelSize, a, env.proj));
+    }
+
+    function cylOf(o, a, env, col) {
+      const c = G.cylinder(o);
+      const aa = seeA(o, a), boost = env.boost(o), zb = +o.zb || 0;
+      const Slo = c.lo.map(env.proj), Shi = c.hi.map(env.proj);
+      const N = c.nrm.map(env.toCam);
+      const near = env.near(env.toCam(c.centre)[2]);
+      const colAt = c.nrm.map((_, i) => L.lit(col, N[i], o.mat, near, boost));
+      const smooth = c.n > 8;
+      for (let i = 0; i < c.n; i++) {
+        const j = (i + 1) % c.n;
+        const nm = [(N[i][0] + N[j][0]) / 2, (N[i][1] + N[j][1]) / 2, (N[i][2] + N[j][2]) / 2];
+        if (aa > 0.95 && nm[2] < -0.12) continue;
+        const pts = c.r2 > 0.001 ? [Slo[i], Slo[j], Shi[j], Shi[i]] : [Slo[i], Slo[j], Shi[0]];
+        const z = (Slo[i].z + Slo[j].z + Shi[i].z + Shi[j].z) / 4;
+        const ci = colAt[i], cj = colAt[j];
+        env.list.push({ z: z + zb, draw: () => {
+          let fill;
+          if (smooth && !env.lite) {
+            const ax = (pts[0].x + pts[pts.length - 1].x) / 2, ay = (pts[0].y + pts[pts.length - 1].y) / 2;
+            const bx = (pts[1].x + pts[2].x) / 2, by = (pts[1].y + pts[2].y) / 2;
+            const g = ctx.createLinearGradient(ax, ay, bx, by);
+            g.addColorStop(0, css(ci, aa)); g.addColorStop(1, css(cj, aa));
+            fill = g;
+          } else fill = css(smooth ? mixc(ci, cj, 0.5) : L.lit(col, nm, o.mat, near, boost), aa);
+          poly(pts, fill, smooth ? fill : css(scale(mixc(ci, cj, 0.5), 0.75), Math.min(1, aa + 0.15)), smooth ? 0.9 : 0.8);
+        } });
+      }
+      // the end caps
+      for (const [ring, sgn, rr] of [[c.lo, -1, c.r], [c.hi, 1, c.r2]]) {
+        if (rr <= 0.001) continue;
+        const n = env.toCam(scale(c.A, sgn));
+        if (aa > 0.95 && n[2] < -0.02) continue;
+        const S = ring.map(env.proj);
+        const z = S.reduce((s, p) => s + p.z, 0) / S.length;
+        const cc = L.lit(col, n, o.mat, near, boost);
+        env.list.push({ z: z + zb + 0.001, draw: () => {
+          let fill = css(cc, aa);
+          if (!env.lite) {
+            const m = S.reduce((s, p) => ({ x: s.x + p.x / S.length, y: s.y + p.y / S.length }), { x: 0, y: 0 });
+            const R = Math.max(...S.map((p) => Math.hypot(p.x - m.x, p.y - m.y))) || 1;
+            const g = ctx.createRadialGradient(m.x - R * 0.3, m.y - R * 0.3, R * 0.1, m.x, m.y, R);
+            g.addColorStop(0, css(scale(cc, 1.1), aa)); g.addColorStop(1, css(scale(cc, 0.88), aa));
+            fill = g;
+          }
+          poly(S, fill, css(scale(cc, 0.72), Math.min(1, aa + 0.15)), 0.9);
+        } });
+      }
+      if (o.label) {
+        const top = c.A[1] >= 0 ? avg(c.hi) : avg(c.lo);
+        env.labels.push(VL.labels3d.plain(ctx, [top[0], top[1] + 0.35, top[2]], o.label, o.labelColor || o.color, o.labelSize, a, env.proj));
       }
     }
 
-    // A soft halo that breathes slowly (the part being read, a sun).
-    function halo(p, r, col, a, now) {
-      const k = 1.55 + (VL.still ? 0 : 0.12 * Math.sin(now / 420));
-      const g = ctx.createRadialGradient(p.x, p.y, r * 0.8, p.x, p.y, r * k);
-      g.addColorStop(0, shade(col, 1.3, 0.45 * a));
-      g.addColorStop(1, shade(col, 1.3, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r * k, 0, Math.PI * 2); ctx.fill();
-    }
-
-    function ball(p, r, col, text, a) {
-      const g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.05, p.x, p.y, r);
-      g.addColorStop(0, shade(col, 1.6, a));
-      g.addColorStop(0.45, shade(col, 1.08, a));
-      g.addColorStop(1, shade(col, 0.72, a));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, r), 0, Math.PI * 2); ctx.fill();
-      if (r > 5) { // a thin rim so a ball reads on any background
-        ctx.strokeStyle = shade(col, 0.6, 0.5 * a);
-        ctx.lineWidth = 1;
-        ctx.stroke();
+    // A ball (or an egg shape drawn into a squashed, turned frame): a lit gradient, a shiny
+    // spot, a rim on the edge, and for metal a reflected band.
+    function ballPaint(x, y, r, col, a, mat, boost, near, text) {
+      const m = L.matOf(mat);
+      const aa = mat === 'glass' ? a * m.see : a;
+      const hx = x + L.KEY[0] * r * 0.42, hy = y - L.KEY[1] * r * 0.42;
+      if (env0.lite) {
+        ctx.fillStyle = css(L.lit(col, [0, 0, 1], mat, near, boost), aa);
+        ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, r), 0, Math.PI * 2); ctx.fill();
+      } else {
+        const g = ctx.createRadialGradient(hx, hy, r * 0.04, x, y, r);
+        g.addColorStop(0, css(L.lit(col, L.HALF, mat, near, boost), aa));
+        g.addColorStop(0.35, css(L.lit(col, L.KEY, mat, near, boost), aa));
+        g.addColorStop(m.bands ? 0.62 : 0.75, css(L.lit(col, L.unit([0.55, -0.2, 0.8]), mat, near, boost), aa));
+        if (m.bands) g.addColorStop(0.8, css(scale(L.rgb(col), 0.45), aa));
+        g.addColorStop(1, css(L.lit(col, L.unit([0.75, -0.55, 0.2]), mat, near, boost), aa));
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, r), 0, Math.PI * 2); ctx.fill();
+        if (r > 4) {
+          // the rim: light on the edge that turns away (reads on any background)
+          const rim = ctx.createRadialGradient(x, y, r * 0.72, x, y, r);
+          const rc = mat === 'soft' ? [255, 220, 200] : VL.dark() ? [170, 200, 255] : [255, 255, 255];
+          rim.addColorStop(0, css(rc, 0));
+          rim.addColorStop(1, css(rc, Math.min(0.7, m.rim * 1.1) * aa));
+          ctx.fillStyle = rim;
+          ctx.fill();
+          // the shiny spot
+          if (m.ks > 0.1) {
+            const sr = r * (mat === 'glass' ? 0.3 : 0.34);
+            const sp = ctx.createRadialGradient(hx - r * 0.06, hy - r * 0.06, 0, hx, hy, sr);
+            sp.addColorStop(0, `rgba(255,255,255,${Math.min(0.95, m.ks) * aa})`);
+            sp.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = sp;
+            ctx.beginPath(); ctx.arc(hx, hy, sr, 0, Math.PI * 2); ctx.fill();
+          }
+        }
       }
       if (text && r > 6) {
         ctx.fillStyle = `rgba(255,255,255,${a})`;
-        ctx.font = `800 ${Math.round(r * 1.3)}px system-ui, sans-serif`;
+        ctx.font = `800 ${Math.round(r * 1.25)}px system-ui, sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
-        ctx.fillText(text, p.x, p.y + r * 0.06);
+        ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.strokeStyle = css(scale(L.rgb(col), 0.55), 0.6 * a);
+        ctx.strokeText(text, x, y + r * 0.06);
+        ctx.fillText(text, x, y + r * 0.06);
+      }
+    }
+    let env0 = { lite: false };
+
+    // A soft halo that breathes slowly (the part being read, a sun).
+    function halo(x, y, r, col, a, now) {
+      const k = 1.6 + (VL.still ? 0 : 0.14 * Math.sin(now / 420));
+      const g = ctx.createRadialGradient(x, y, r * 0.75, x, y, r * k);
+      const c = L.rgb(col);
+      g.addColorStop(0, css(scale(c, 1.25), 0.5 * a));
+      g.addColorStop(0.5, css(scale(c, 1.25), 0.16 * a));
+      g.addColorStop(1, css(c, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r * k, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function sphereOf(o, a, env, col) {
+      const p = env.proj(o.at || [0, 0, 0]);
+      const r = (o.r || 0.2) * p.s;
+      env.list.push({ z: p.z + (+o.zb || 0), draw: () => {
+        if (o.glow || o.mat === 'glow') halo(p.x, p.y, r, col, a, env.now);
+        ballPaint(p.x, p.y, r, col, a, o.mat, env.boost(o), env.near(p.z), o.text);
+      } });
+    }
+
+    function eggOf(o, a, env, col) {
+      const p = env.proj(o.at || [0, 0, 0]);
+      const e = G.ellipse(o, env.toCam);
+      env.list.push({ z: p.z + (+o.zb || 0), draw: () => {
+        const A = e.a * p.s, B = e.b * p.s;
+        if (o.glow) halo(p.x, p.y, Math.max(A, B) * 0.85, col, a, env.now);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(e.angle);
+        ctx.scale(A / Math.max(A, B), B / Math.max(A, B));
+        ctx.rotate(-e.angle);
+        ballPaint(0, 0, Math.max(A, B), col, a, o.mat, env.boost(o), env.near(p.z), null);
+        ctx.restore();
+      } });
+      if (o.label) env.labels.push(VL.labels3d.plain(ctx, [o.at[0], o.at[1] + Math.max(...o.size) + 0.3, o.at[2]], o.label, o.labelColor || o.color, o.labelSize, a, env.proj));
+    }
+
+    // ---- lines, tubes, arrows ----
+    function tubeOf(o, a, env, col) {
+      const P = (o.path || []).map(env.proj);
+      const zb = +o.zb || 0, aa = seeA(o, a), boost = env.boost(o);
+      const base = L.rgb(col);
+      for (let i = 1; i < P.length; i++) {
+        const p = P[i - 1], q = P[i];
+        const near = env.near((p.z + q.z) / 2);
+        const w = o.w ? Math.max(1, o.w * (p.s + q.s)) : o.sw || 3; // w is a radius in scene units
+        env.list.push({ z: (p.z + q.z) / 2 + zb, draw: () => {
+          ctx.lineCap = 'round';
+          ctx.setLineDash(o.dash ? [6, 6] : []);
+          const line = (lw, c, dx = 0, dy = 0) => { ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(p.x + dx, p.y + dy); ctx.lineTo(q.x + dx, q.y + dy); ctx.stroke(); };
+          const body = L.lit(base, [0, 0, 1], o.mat, near, boost);
+          if (env.lite || w < 2.5 || o.dash) line(w, css(body, aa));
+          else {
+            line(w + 1.2, css(scale(body, 0.62), aa));
+            line(w, css(body, aa));
+            line(Math.max(1, w * 0.32), css(L.lit(base, L.HALF, o.mat, near, boost), aa * 0.9), L.KEY[0] * w * 0.22, -L.KEY[1] * w * 0.22);
+          }
+          ctx.setLineDash([]);
+        } });
       }
     }
 
-    // A label; `pill` puts it on a rounded coloured badge (the part being read in a model).
-    function labelAt(at, text, color, size, a, proj, pill) {
-      const p = proj(at);
-      return { z: p.z, draw: () => {
-        const fs = Math.round(size || 15);
-        ctx.font = `700 ${fs}px system-ui, "Noto Sans Hebrew", sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.direction = VL.isHeb(text) ? 'rtl' : 'ltr';
-        if (pill) {
-          const w = ctx.measureText(text).width + fs * 1.1, h = fs * 1.75;
-          ctx.save();
-          ctx.shadowColor = 'rgba(0,0,0,' + 0.28 * a + ')'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
-          ctx.fillStyle = shade(VL.color(color || 'acc'), 1, 0.95 * a);
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(p.x - w / 2, p.y - h / 2, w, h, h / 2); else ctx.rect(p.x - w / 2, p.y - h / 2, w, h);
-          ctx.fill();
-          ctx.restore();
-          ctx.fillStyle = `rgba(255,255,255,${a})`;
-          ctx.fillText(text, p.x, p.y + 1);
-          return;
+    function flatLine(o, a, env, col) {
+      const p = env.proj(o.from), q = env.proj(o.to);
+      env.list.push({ z: (p.z + q.z) / 2 + (+o.zb || 0), draw: () => {
+        const c = css(L.rgb(col), a);
+        ctx.strokeStyle = c; ctx.fillStyle = c;
+        ctx.lineWidth = o.sw || 2.2;
+        ctx.lineCap = 'round';
+        ctx.setLineDash(o.dash ? [6, 6] : []);
+        let ex = q.x, ey = q.y;
+        const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
+        const hl = o.shape === 'arrow' ? Math.min(12, len * 0.4) : 0;
+        if (hl) { ex -= (dx / len) * hl; ey -= (dy / len) * hl; }
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.setLineDash([]);
+        if (hl) {
+          const w = hl * 0.55, ux = dx / len, uy = dy / len;
+          ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(ex - uy * w, ey + ux * w); ctx.lineTo(ex + uy * w, ey - ux * w); ctx.closePath(); ctx.fill();
         }
-        ctx.lineWidth = 4; ctx.lineJoin = 'round';
-        ctx.strokeStyle = shade(VL.color('paper'), 1, 0.85 * a);
-        ctx.strokeText(text, p.x, p.y);
-        ctx.fillStyle = shade(VL.color(color || 'ink'), 1, a);
-        ctx.fillText(text, p.x, p.y);
-      } };
+      } });
     }
-    return { hint, collect };
+
+    // A solid arrow: a rod and a cone, as thick as `w` (default: a little of the scene's size).
+    function arrowOf(o, a, env, col) {
+      const d = o.to.map((v, j) => v - o.from[j]);
+      const len = Math.hypot(...d);
+      if (len < 1e-4) return;
+      const w = +o.w > 0 ? +o.w : Math.max(0.02, Math.min(0.09, env.fit * 0.018));
+      const head = Math.min(len * 0.38, w * 6.5);
+      const neck = o.from.map((v, j) => v + d[j] * ((len - head) / len));
+      const rest = { color: o.color, mat: o.mat, zb: o.zb, pulse: o.pulse, sides: 14 };
+      if (len - head > 1e-3) cylOf({ shape: 'cylinder', from: o.from, to: neck, r: w, ...rest }, a, env, col);
+      cylOf({ shape: 'cylinder', from: neck, to: o.to, r: w * 2.5, r2: 0, ...rest, sides: 16 }, a, env, col);
+    }
+
+    function flowOf(o, a, env, col) {
+      const path = o.path || [];
+      if (path.length < 2) return;
+      const segs = [];
+      let total = 0;
+      for (let i = 1; i < path.length; i++) { const Ls = Math.hypot(...path[i].map((v, j) => v - path[i - 1][j])); segs.push(Ls); total += Ls; }
+      const n = Math.round(o.count || 6);
+      const speed = o.speed == null ? 0.12 : o.speed;
+      for (let i = 0; i < n; i++) {
+        let d = (((VL.still ? 0 : (env.now / 1000) * speed) + i / n) % 1) * total;
+        let si = 0;
+        while (si < segs.length - 1 && d > segs[si]) { d -= segs[si]; si++; }
+        const u = segs[si] ? d / segs[si] : 0;
+        const pt = path[si].map((v, j) => v + (path[si + 1][j] - v) * u);
+        const p = env.proj(pt);
+        env.list.push({ z: p.z, draw: () => {
+          const r = (o.r || 0.12) * p.s;
+          if (o.glow) halo(p.x, p.y, r, col, a * 0.7, env.now);
+          ballPaint(p.x, p.y, r, col, a, o.mat || 'glossy', env.boost(o), env.near(p.z), o.text);
+        } });
+      }
+    }
+
+    // ---- shadows on the floor ----
+    // A soft dark patch under each solid thing, fainter the higher it floats; and one wide, very
+    // soft patch under the whole scene, so the model stands on something.
+    function shadowOf(o, a, env) {
+      if (env.floor == null || env.lite || (o.opacity != null && o.opacity < 0.35) || o.mat === 'glow' || glass(o)) return;
+      let c, R, low;
+      if (o.shape === 'box') { c = o.at; R = Math.hypot(o.size[0], o.size[2]) / 2; low = o.at[1] - o.size[1] / 2; }
+      else if (o.shape === 'sphere') { c = o.at; R = o.r; low = o.at[1] - o.r; }
+      else if (o.shape === 'ellipsoid') { c = o.at; R = Math.max(o.size[0], o.size[2]); low = o.at[1] - o.size[1]; }
+      else if (o.shape === 'cylinder') {
+        const g = G.cylinder(o);
+        c = g.centre; R = Math.max(g.r, g.r2, Math.abs(g.A[1]) < 0.7 ? g.h / 2 : 0);
+        low = Math.min(...g.lo.concat(g.hi).map((p) => p[1]));
+      } else return;
+      const height = Math.max(0, low - env.floor);
+      const k = Math.max(0, 1 - height / (env.fit * 0.8));
+      if (k <= 0.02 || R <= 0) return;
+      env.shadows.push({ at: [c[0] + R * 0.18, env.floor, c[2] - R * 0.1], R: R * (1 + height / env.fit * 0.6), alpha: 0.26 * k * a });
+    }
+    function drawShadows(env) {
+      if (env.floor == null || env.lite) return;
+      const blob = (at, R, alpha) => {
+        const p = env.proj(at), px = env.proj([at[0] + R, at[1], at[2]]), pz = env.proj([at[0], at[1], at[2] + R]);
+        ctx.save();
+        ctx.transform(px.x - p.x, px.y - p.y, pz.x - p.x, pz.y - p.y, p.x, p.y);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        const ink = VL.dark() ? [0, 0, 0] : [30, 40, 60];
+        g.addColorStop(0, css(ink, alpha)); g.addColorStop(0.55, css(ink, alpha * 0.55)); g.addColorStop(1, css(ink, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      };
+      blob([0, env.floor, 0], env.fit * 0.95, VL.dark() ? 0.32 : 0.1);
+      for (const s of env.shadows) blob(s.at, s.R, VL.dark() ? s.alpha * 1.3 : s.alpha);
+    }
+
+    function collect(o, a, env) {
+      env0 = env;
+      const col = VL.color(o.color);
+      shadowOf(o, a, env);
+      if (o.shape === 'box') boxOf(o, a, env, col);
+      else if (o.shape === 'cylinder') cylOf(o, a, env, col);
+      else if (o.shape === 'sphere') sphereOf(o, a, env, col);
+      else if (o.shape === 'ellipsoid') eggOf(o, a, env, col);
+      else if (o.shape === 'tube') tubeOf(o, a, env, col);
+      else if (o.shape === 'arrow' && !o.flat && !o.dash) arrowOf(o, a, env, col);
+      else if (o.shape === 'line' || o.shape === 'arrow') flatLine(o, a, env, col);
+      else if (o.shape === 'flow') flowOf(o, a, env, col);
+      else if (o.shape === 'label') {
+        if (o.pin) env.callouts.push({ pin: o.pin, text: o.text, color: o.color, active: !!o.pill, minor: !!o.minor, a });
+        else env.labels.push(VL.labels3d.plain(ctx, o.at || [0, 0, 0], o.text, o.color, o.size, a, env.proj, o.pill));
+      }
+    }
+    return { hint, collect, drawShadows };
   }
 
-  VL.scene3d = { sceneFit, shade, painter };
+  // kept for older callers: a CSS colour from a colour, a brightness and an opacity
+  const shade = (hex, k, a = 1) => css(scale(L.rgb(hex), k), a);
+  VL.scene3d = { sceneFit: G.sceneFit, shade, painter };
 })();

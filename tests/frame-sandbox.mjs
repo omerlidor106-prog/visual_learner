@@ -2,7 +2,7 @@
 // animation frames and timers, and every frame script loaded in the order frame/frame.html loads
 // them. Shared by tests/frame-plugins.test.mjs and tests/concept-plugins.test.mjs.
 import fs from 'fs'; import vm from 'vm';
-const anyCtx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? (t) => ({ width: String(t).length * 7 }) : () => {})), set: (t, k, v) => { t[k] = v; return true; } });
+const anyCtx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? (t) => ({ width: String(t).length * 7 }) : () => {})), set: (t, k, v) => { t[k] = v; return true; } });
 let nodes = 0;
 export function mk(tag) {
   nodes++;
@@ -38,9 +38,9 @@ export const sandbox = {
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 // the scripts in the order frame/frame.html loads them
-export const FRAME_FILES = ['kit', 'icons/index', 'icon-kit', 'scene-fix', 'draw-report', 'scene3d-paint', 'model-kit', 'models/science', 'models/life', 'models/earth', 'concept-kit', 'plugins/diagram', 'plugins/graph',
-  'plugins/scene3d', 'plugins/cards', 'plugins/formula', 'plugins/pair', 'plugins/process', 'plugins/timeline', 'plugins/compare',
-  'plugins/cycle', 'plugins/tree', 'plugins/cause', 'plugins/plot', 'plugins/labelled', 'host'];
+// the scripts in the order frame/frame.html loads them (read from the page itself, so the two never differ)
+const page = fs.readFileSync(new URL('../frame/frame.html', import.meta.url), 'utf8');
+export const FRAME_FILES = [...page.matchAll(/<script src="([^"]+)\.js"><\/script>/g)].map((m) => m[1]).filter((f) => !f.startsWith('../') && f !== 'frame');
 for (const f of FRAME_FILES)
   vm.runInContext(fs.readFileSync(new URL(`../frame/${f}.js`, import.meta.url), 'utf8'), sandbox, { filename: f });
 export const VL = sandbox.VL;
