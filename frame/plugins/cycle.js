@@ -24,7 +24,10 @@
       const W = box.clientWidth || 400, H = box.clientHeight || 300;
       const cw = Math.max(90, Math.min(170, (Math.min(W, H * 1.3)) / (n > 5 ? 3.1 : 2.6)));
       box.style.setProperty('--cw', cw + 'px');
-      const rx = Math.max(40, W / 2 - cw / 2 - 10), ry = Math.max(40, H / 2 - 48);
+      // keep the top and bottom cards (with their glow) inside: measure the tallest card
+      let ch = 0;
+      for (const r of cards.map.values()) ch = Math.max(ch, (r.el && r.el.offsetHeight) || 0);
+      const rx = Math.max(40, W / 2 - cw / 2 - 10), ry = Math.max(40, H / 2 - Math.max(48, ch / 2 + 14));
       const rtl = box.getAttribute('dir') === 'rtl';
       const pts = nodes.map((_, i) => {
         const a = -Math.PI / 2 + (rtl ? -1 : 1) * (2 * Math.PI * i) / n; // clockwise from the top (anticlockwise for Hebrew)
