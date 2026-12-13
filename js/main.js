@@ -3,7 +3,8 @@
 // Gemini settings and the steps for connecting a free key (with a welcome on the first visit),
 // the text/both/picture switch, the start screen's level choice,
 // installing the site as an app, the background builder that makes every missing picture
-// (prepare.js) and its waiting screen, the marks under the progress bar, the picture menu
+// (prepare.js) and its waiting screen, the way back (back.js: the phone's Back button, the
+// arrow in the top bar, "Back" on the waiting screen), the marks under the progress bar, the picture menu
 // and the red warning sign in the top bar, and the "save a report to send" button (in
 // Settings, the picture menu and the red sign's list). Each part lives in its own file; this one only
 // connects them.
@@ -23,8 +24,9 @@ import { initSplit } from './app/split.js';
 import { initView } from './app/view.js';
 import { initStartLevels, aiReady } from './app/start-levels.js';
 import { initInstall, installRows } from './app/install.js';
-import { initPrepare } from './app/prepare.js';
+import { initPrepare, STUCK } from './app/prepare.js';
 import { initPrepScreen } from './app/prep-screen.js';
+import { initBack } from './app/back.js';
 import { initSectionMarks } from './app/section-marks.js';
 import { initProblems } from './app/problems.js';
 import { initPicsMenu } from './app/pics-menu.js';
@@ -108,7 +110,46 @@ const prepScreen = initPrepScreen({
   onStart: play,
   onStop: () => prepare.stop(),
   onEarly: play, // start with what's ready; the builder keeps going in the background
+  onBack: () => leavePrep(),
+  // "try again": while it runs, what hangs is asked afresh; after the end, the failed ones (Omer, Dec 13)
+  onRetry: () => {
+    if (prepare.running) { prepare.retry(); return; }
+    const m = prepScreen.mode;
+    prepScreen.open(m);
+    (m === 'smart' ? runSmart : runFull)((o) => prepare.retry(o));
+  },
 });
+
+// The two "build first" ways. begin(opts) starts the build (or tries the failed parts again).
+// flowId: a build from an earlier text or screen that ends late must not touch a newer screen.
+let flowId = 0;
+async function runSmart(begin) {
+  const my = ++flowId;
+  let open = true;
+  const check = (s) => {
+    if (!open || my !== flowId) return;
+    if (!s.stuck && enoughAhead(s)) { open = false; prepScreen.close(); smartReady(); } else prepScreen.step(s);
+  };
+  const r = await begin({ onStep: check });
+  if (!open || my !== flowId || !prepScreen.isOpen) return;
+  open = false;
+  if (r.stopped || r.failed) prepScreen.done(r); // the screen says why and offers Start
+  else { prepScreen.close(); smartReady(); }
+}
+async function runFull(begin) {
+  const my = ++flowId;
+  const r = await begin({ onStep: (s) => { if (my === flowId) prepScreen.step(s); } });
+  if (my === flowId && prepScreen.isOpen) prepScreen.done(r);
+}
+
+// Back from the waiting screen: the build stops and the start screen shows the same text again.
+let lastPending = null; // { c, result } of the text last taken on the start screen
+function leavePrep() {
+  const keep = lastPending;
+  prepScreen.close();
+  reading.goHome();
+  if (keep) start.take(keep.c, keep.result);
+}
 
 // The start screen after a paste: start now, or prepare every picture first and then read.
 const canPrepare = () => settings.get('maxLevel') > 0 && aiReady();
@@ -120,27 +161,13 @@ const start = initStartScreen({
   // reading gets there, show the reading, paused, waiting for ▶.
   onSmart: (c) => {
     prepScreen.open('smart');
-    afterLoad = async () => {
-      let open = true;
-      const check = (s) => {
-        if (!open) return;
-        if (enoughAhead(s)) { open = false; prepScreen.close(); smartReady(); } else prepScreen.step(s);
-      };
-      const r = await prepare.start({ onStep: check });
-      if (!open) return;
-      open = false;
-      if (r.stopped || r.failed) prepScreen.done(r); // the screen says why and offers Start
-      else { prepScreen.close(); smartReady(); }
-    };
+    afterLoad = () => runSmart((o) => prepare.start(o));
     reading.handleContent(c, { hold: true });
   },
   onPrep: (c) => {
     // a waiting screen covers the reading; the reading starts only when he presses Start (Omer, Dec 12)
     prepScreen.open();
-    afterLoad = async () => {
-      const r = await prepare.start({ onStep: (s) => prepScreen.step(s) });
-      prepScreen.done(r);
-    };
+    afterLoad = () => runFull((o) => prepare.start(o));
     reading.handleContent(c, { hold: true });
   },
 });
@@ -148,8 +175,8 @@ const start = initStartScreen({
 reading = initReading({
   onWord: (ti) => pictures.at(ti),
   onShown: (result, tokens, pos) => pictures.load(result, tokens, pos),
-  onHome: () => { prepare.reset(); prepScreen.close(); pictures.clear(); start.clear(); afterLoad = null; },
-  onPending: (c, result) => start.take(c, result),
+  onHome: () => { flowId++; prepare.reset(); prepScreen.close(); pictures.clear(); start.clear(); afterLoad = null; },
+  onPending: (c, result) => { lastPending = { c, result }; start.take(c, result); },
   settingsExtra: () => [...aiSettingsRows(() => reading.openSettings()), reportRow(), ...installRows()],
   onSetting: (k) => {
     if (k === 'theme' || k === 'uiLang') stage.restyle();
@@ -166,7 +193,18 @@ initSplit({ split: $('split'), divider: $('divider') });
 initView({ group: $('viewSwitch') });
 startLevels = initStartLevels({ box: $('startLevels'), connectKey: () => openKeyGuide() });
 initInstall();
-prepare = initPrepare({ pictures });
+prepare = initPrepare({ pictures, problems });
+// try-out only: &trystuck=1 makes requests hang for good; the stuck watch then speaks after 15 s, not 100
+if (/[?&]tryout=1\b/.test(location.search) && /[?&]trystuck=1\b/.test(location.search)) STUCK.secs = 15;
+initBack({
+  prepOpen: () => prepScreen.isOpen,
+  leavePrep,
+  textOpen: () => document.body.classList.contains('has-doc'),
+  home: () => reading.goHome(),
+  pending: () => !!start.pending,
+  dropPending: () => start.clear(),
+  arrow: $('btnBack'),
+});
 marks = initSectionMarks({ host: document.querySelector('.prog'), fracOf: (ti) => reading.fracOf(ti) });
 menu = initPicsMenu({
   button: $('btnPics'), badge: $('picsBadge'), hold: $('picsHold'), progress: $('vProgress'),

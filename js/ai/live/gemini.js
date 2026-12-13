@@ -2,7 +2,8 @@
 // Studio), straight from the browser: generateContent, plain fetch, answer asked for as JSON.
 // Gemini 3 models "think" before answering; a picture needs little of that, so thinking is
 // set to low, which makes answers much faster. If a model doesn't take that setting, the
-// request is sent once more without it.
+// request is sent once more without it. timeoutMs: the request is given up after that long
+// (http.js), so it can't hang for ever.
 
 import { AiError, postJSON } from './http.js';
 
@@ -14,7 +15,7 @@ export const gemini = {
   cheapModel: 'gemini-3.5-flash-lite',
   needsKey: true,
 
-  async complete({ key, model, system, user, maxTokens = 8000, signal }) {
+  async complete({ key, model, system, user, maxTokens = 8000, signal, timeoutMs }) {
     if (!key) throw new AiError('key', 'no key');
     if (!/^[\w.-]+$/.test(model)) throw new AiError('bad', 'model name');
     const body = (think) => ({
@@ -27,10 +28,10 @@ export const gemini = {
     const think = /^gemini-3/.test(model);
     let r;
     try {
-      r = await postJSON(url, { 'x-goog-api-key': key }, body(think), signal);
+      r = await postJSON(url, { 'x-goog-api-key': key }, body(think), signal, timeoutMs);
     } catch (e) {
       if (!(think && e && e.kind === 'bad' && /think/i.test(e.message))) throw e;
-      r = await postJSON(url, { 'x-goog-api-key': key }, body(false), signal);
+      r = await postJSON(url, { 'x-goog-api-key': key }, body(false), signal, timeoutMs);
     }
     if (r.promptFeedback && r.promptFeedback.blockReason) throw new AiError('refused', r.promptFeedback.blockReason);
     const cand = (r.candidates || [])[0];

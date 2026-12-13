@@ -57,3 +57,86 @@ test('money is said in cents or dollars', () => {
   assert.match(moneyText(0.004), /\S/);
   assert.notEqual(moneyText(0.04), moneyText(2.5));
 });
+
+// Dec 13 (Omer's phone: the build stopped halfway and nothing said so)
+function hangingPictures({ count = 4, hang = [0] } = {}) {
+  const ai = new Set();
+  const why = new Map();
+  const busy = new Map(); // k -> resolve of a hanging job
+  const made = [];
+  let moved = Date.now();
+  let hanging = new Set(hang);
+  const api = {
+    id: 1,
+    sections: Array.from({ length: count }, (_, k) => ({ k, at: k * 6, blocks: [] })),
+    tokens: [], prepared: false, stopped: false, here: 0,
+    has: (k) => ai.has(k),
+    busy: (k) => busy.has(k),
+    get anyBusy() { return busy.size > 0; },
+    get moved() { return moved; },
+    aiConfig: () => ({ provider: 'gemini', key: 'x', paid: true }),
+    failed: (k) => why.has(k),
+    failedWhy: (k) => why.get(k) || '',
+    make(k) {
+      made.push(k);
+      moved = Date.now();
+      if (hanging.has(k)) return new Promise((r) => busy.set(k, r)); // no answer, ever
+      return new Promise((r) => setTimeout(r, 3)).then(() => { ai.add(k); moved = Date.now(); });
+    },
+    retry({ all = false } = {}) {
+      for (const [k, w] of why) if (all || w === 'net') why.delete(k);
+      if (all) { hanging = new Set(); for (const [k, r] of busy) { busy.delete(k); r(); } }
+    },
+    fail(k, w) { why.set(k, w); ai.delete(k); },
+    preparing() {},
+  };
+  return { api, making: { batch() {} }, note() {}, made };
+}
+
+test('a build that stops moving is marked stuck, and "try again" finishes it', async () => {
+  const { STUCK } = await import('../js/app/prepare.js');
+  const old = { ...STUCK };
+  Object.assign(STUCK, { secs: 0.05, every: 0.02 });
+  try {
+    const p = hangingPictures({ count: 4, hang: [0] });
+    const sign = [];
+    const problems = { set: (code) => sign.push('set ' + code), clear: (code) => sign.push('clear ' + code) };
+    const prep = initPrepare({ pictures: p, problems });
+    const steps = [];
+    const run = prep.start({ onStep: (s) => steps.push(s) });
+    await new Promise((r) => setTimeout(r, 200));
+    assert.ok(prep.stuck, 'marked stuck');
+    assert.ok(steps.some((s) => s.stuck), 'the waiting screen hears of it');
+    assert.ok(sign.includes('set stuck'), 'the red sign says so');
+    prep.retry();
+    const r = await run;
+    assert.equal(r.failed, 0);
+    assert.ok(p.api.has(0), 'the part that hung was made on the second try');
+    assert.ok(sign.includes('clear stuck'));
+    assert.equal(prep.stuck, false);
+  } finally { Object.assign(STUCK, old); }
+});
+
+test('the progress counts each part once, also after a part is tried again', async () => {
+  const p = hangingPictures({ count: 3, hang: [] });
+  const prep = initPrepare({ pictures: p });
+  const steps = [];
+  await prep.start({ onStep: (s) => steps.push(s) });
+  const last = steps.at(-1);
+  assert.equal(last.total, 3);
+  assert.equal(last.done, 3);
+  assert.ok(steps.every((s) => s.done <= s.total));
+});
+
+test('parts that failed on a broken connection are asked for again when it comes back', async () => {
+  const p = hangingPictures({ count: 3, hang: [] });
+  const prep = initPrepare({ pictures: p });
+  await prep.start();
+  p.api.fail(1, 'net');
+  p.api.fail(2, 'key');
+  const before = p.made.length;
+  prep.comeBack();
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(p.made.length, before + 1, 'only the connection failure is asked for again');
+  assert.equal(p.made.at(-1), 1);
+});

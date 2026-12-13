@@ -31,6 +31,7 @@ export function errorText(e) {
     case 'refused': return t('aiErrRefused');
     case 'net': return t('aiErrNet');
     case 'busy': return t('aiErrBusy');
+    case 'slow': return t('aiErrSlow');
     default: return t('aiErrBad');
   }
 }
@@ -53,7 +54,7 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
 
   function fresh() {
     return { id: 0, tokens: [], doc: null, sections: [], plan: null, blockOf: new Map(), ai: new Map(), busy: new Map(),
-      failed: new Set(), broken: [], stopped: false, anchored: null, ti: 0, abort: null };
+      failed: new Map(), broken: [], stopped: false, anchored: null, ti: 0, abort: null, moved: 0 };
   }
 
   function aiConfig() {
@@ -142,14 +143,19 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
     const ai = aiConfig();
     if (!ai) return Promise.resolve();
     const id = s.id;
+    const ctl = s.abort; // a retry (api.retry) cancels this one and starts afresh: then its ending is ignored
+    const live = () => id === s.id && ctl === s.abort;
     const isHere = () => (sectionOf(s.ti) || {}).k === k;
     if (isHere()) els.note.hidden = true;
+    s.moved = Date.now();
     // the clock for "time left" starts when the request really goes out, not while it waits its turn
-    const job = makeScene({ section: s.sections[k], request, ai, signal: s.abort.signal,
-      onSend: () => { if (id === s.id) making.start(k, request.level, s.sections.length); },
-      onWait: (secs) => { if (id === s.id) making.waiting(secs); } })
+    const job = makeScene({ section: s.sections[k], request, ai, signal: ctl.signal,
+      onSend: () => { if (live()) { s.moved = Date.now(); making.start(k, request.level, s.sections.length); } },
+      // a known wait (Google's limit, a broken connection) is not "stuck": the clock starts after it
+      onWait: (secs) => { if (live()) { s.moved = Math.max(s.moved, Date.now() + secs * 1000); making.waiting(secs); } } })
       .then(({ scene, usage, cached }) => {
-        if (id !== s.id) return;
+        if (!live()) return;
+        s.moved = Date.now();
         if (usage) {
           const u = settings.get('aiUsed') || { input: 0, output: 0 };
           settings.set('aiUsed', { input: u.input + (usage.input || 0), output: u.output + (usage.output || 0) });
@@ -162,9 +168,10 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
         at(s.ti);
       })
       .catch((e) => {
-        if (id !== s.id) return;
+        if (!live()) return;
+        s.moved = Date.now();
         making.end(k, false);
-        if (auto) s.failed.add(k);
+        if (auto) s.failed.set(k, (e && e.kind) || (e && e.name === 'AbortError' ? 'cancel' : 'bad'));
         // don't keep knocking on a closed door: a refused key, today's allowance used up, the spending limit
         if (e && (e.kind === 'key' || e.kind === 'daily' || e.kind === 'limit')) s.stopped = true;
         const msg = errorText(e);
@@ -172,7 +179,7 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
         if (msg && (!auto || isHere())) note(msg, false);
         else if (isHere()) els.note.hidden = true;
       })
-      .finally(() => { if (id === s.id) { s.busy.delete(k); redrawBar(); changed(); } });
+      .finally(() => { if (id === s.id && s.busy.get(k) === job) { s.busy.delete(k); redrawBar(); changed(); } });
     s.busy.set(k, job);
     redrawBar();
     changed();
@@ -249,7 +256,7 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
     for (const [k, sc] of s.ai) {
       if (sc.id !== scene.id) continue;
       s.ai.delete(k);
-      s.failed.add(k);
+      s.failed.set(k, 'drawn');
       s.broken.push({ part: k, message: String(message || ''), scene: sc });
       rebuild();
       at(s.ti);
@@ -267,6 +274,27 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
     if (s.anchored) at(s.ti);
   }
 
+  /**
+   * Try again (Omer, Dec 13: building got stuck on his phone). Parts that failed for a reason
+   * that may pass (a broken connection, no answer in time, Google busy or its per-minute
+   * limit) are asked for again. With `all`, everything still running is cancelled and asked
+   * for afresh too (the "try again" after a stall), and an earlier stop is lifted.
+   */
+  function retry({ all = false } = {}) {
+    const again = new Set(['net', 'slow', 'busy', 'quota', 'bad', 'cut', 'cancel']);
+    for (const [k, kind] of s.failed) if (all ? kind !== 'drawn' : again.has(kind)) s.failed.delete(k);
+    if (all) {
+      s.stopped = false;
+      if (s.abort) s.abort.abort();
+      s.abort = new AbortController();
+      for (const k of [...s.busy.keys()]) making.end(k, false);
+      s.busy.clear();
+    }
+    s.moved = Date.now();
+    redrawBar();
+    changed();
+  }
+
   /** What prepare.js and the progress-bar marks need. */
   const api = {
     get id() { return s.id; },
@@ -278,6 +306,12 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
     has: (k) => s.ai.has(k),
     busy: (k) => s.busy.has(k),
     failed: (k) => s.failed.has(k),
+    /** why part k failed ('net', 'slow', 'key', ... or 'drawn'), or '' */
+    failedWhy: (k) => s.failed.get(k) || '',
+    get anyBusy() { return s.busy.size > 0; },
+    /** when the making last moved on (a request sent or answered); a known wait counts as moving until it ends */
+    get moved() { return s.moved; },
+    retry,
     aiConfig,
     make: (k) => make(k, { mode: 'upTo', level: settings.get('maxLevel') }, true),
     preparing(on) { s.preparing = on; redrawBar(); },

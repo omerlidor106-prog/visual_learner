@@ -27,9 +27,19 @@ export function startEntry({ section, request, model, provider }) {
   return e;
 }
 
-/** One request and its raw answer (or error) inside a record. */
+/** One request and its raw answer (or error) inside a record; returns it, so a request
+ *  written down when it goes out ("pending") can be finished later with updateTry. */
 export function addTry(e, t) {
-  e.tries.push({ ...t, userPrompt: cut(t.userPrompt, 6000), raw: cut(t.raw) });
+  const tr = { ...t, userPrompt: cut(t.userPrompt, 6000), raw: cut(t.raw) };
+  e.tries.push(tr);
+  save();
+  return tr;
+}
+
+/** A request written down with addTry has ended: its time, answer or error. */
+export function updateTry(e, tr, fields) {
+  Object.assign(tr, fields, { raw: cut(fields.raw) });
+  delete tr.pending;
   save();
 }
 

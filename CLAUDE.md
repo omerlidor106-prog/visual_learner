@@ -67,7 +67,15 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   `prepare.js` (the background builder: once a text opens, every part without an AI picture is
   made, nearest to the reading first, a few at a time within Google's limits, until all are done
   or Stop / key refused / daily allowance used up / spending limit; Omer Dec 12: "start now" made
-  two and stopped), `prep-screen.js` (the waiting screen for "prepare all, then start": progress,
+  two and stopped; Dec 13: progress counted from the run's set of parts; keeps the screen on with
+  `keep-awake.js`; a stuck watch (`STUCK`, 100 s with nothing sent, answered or knowingly waited)
+  tells the waiting screen, the picture menu and the red sign, which offer "try again" (`retry`:
+  cancels what hangs via `pictures.api.retry({all})` and asks afresh); parts that failed on the
+  connection / time limit / busy are asked for again when the page or the connection comes back
+  (`comeBack`)), `back.js` (the way back, Omer Dec 13: one step back closes the question box, the
+  panel, the waiting screen (back to the start screen with the same text), the open text, the text
+  waiting on the start screen; the phone's Back button does the same through one extra history
+  entry kept while there is somewhere to go back to; the arrow `#btnBack` in the top bar), `prep-screen.js` (the waiting screen for "prepare all, then start": progress,
   Stop, "start with what's ready" (reading starts, building goes on in the background), then a big
   Start; the reading starts only when he presses one), `section-marks.js` (the strip under the
   progress bar: which parts have an AI picture, which are being made), `start-screen.js` (after a
@@ -75,6 +83,10 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   enough pictures are ready" (the default with an AI: the waiting screen closes once the rest can be made
   before the reading gets there, with a spare of a fifth of the reading time + 30 s, and the reading waits
   for ▶; `enoughAhead` in `main.js`; Omer, Dec 12), "start now" or "prepare all the pictures, then start").
+  The waiting screen (`prep-screen.js`) also has "Back", a stuck note with "try again", and after
+  failures "try the failed ones again" (`runSmart` / `runFull` in `main.js`; `flowId` keeps a late
+  ending build off a newer screen). A failed part remembers why (`failedWhy`: net, slow, key, ...,
+  `drawn`), also in the report.
   An AI picture the frame can't draw at all is swapped for the part's simple picture (`pictures.dropAi`,
   via Stage `onFailed`), never an empty half.
 - `manifest.webmanifest`, `icons/`, `sw.js` — the installable app. `sw.js` is network-first
@@ -162,6 +174,12 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
     model is skipped; only when both are used up does the run stop. On a free key the main model allowed
     only 20 requests a day (Omer's report, Dec 12). A 503 / "high demand" is kind `busy`: waited out
     (`BUSY_WAIT`, 4 s then 10 s), then the other model. Paid key: 4 at a time, little spacing.
+  - Time limits (Omer's phone, Dec 13: three requests never answered and the build stood still; the
+    phone ran the new code, only the report's BUILD label in `report.js` was old: raise it every round):
+    every request has one (`limits.js timeLimit`, about 45-90 s; `http.js postJSON(..., timeoutMs)` gives
+    up as kind `slow`); a slow model goes last for 5 minutes (`isSlow`); a broken connection (`net`) waits
+    until the page is on screen and online (`waitBack`) and is tried twice more (`NET_WAIT`). Each request
+    is logged as soon as it goes out (`pending` in the report until it ends).
   - `live/gemini.js` the only real AI (the person's own key from AI Studio, plain `fetch`, JSON answer,
     thinking set to low on Gemini 3 for speed). `live/http.js` turns HTTP trouble into `AiError` kinds
     (key / quota with retryAfter / daily / limit / refused / cut / bad / net / busy; `aiErrBusy` in
@@ -170,6 +188,8 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
     fixed picture per level (never saved), written the way Gemini really writes (type, flags, nested
     objects, steps as id maps), with two steps tied to words of the section — to test the whole AI path without a key.
     `?tryout=1&pace=free` makes the stand-in keep the free key's spacing (12 s), to see the pacing.
+    `&tryhang=N`: the first N requests get no answer and are given up after 12 s (`slow`); with `&trystuck=1`
+    they never end and the stuck watch speaks after 15 s (to see the stuck note and "try again").
     `&tryshape=<type>` (or `mix`: each part the next type) answers with the idea pictures of `live/tryout-shapes.js`
     (history, biology, civics), written partly the way an AI slips. `&tryshape=art` is a labelled figure drawn as one illustration. `&trymodel=<name>` (or `mix`) answers with a ready-made 3D model, lighting its parts in turn (`live/tryout-models.js`). `&tryformula=1` puts a formula card beside the 3D model at level 3. A formula card never scrolls: a wide formula is made smaller to fit (`formula.js`, Omer Dec 12).
   - `cost.js` Gemini prices (checked Dec 11 2026; Gemini 3.8 Flash price doubles on Jan 1 2027), the

@@ -14,7 +14,7 @@ import { settings } from '../reader/store/settings.js';
 import { aiLog } from '../ai/ai-log.js';
 import { systemPrompt } from '../ai/prompt.js';
 
-const BUILD = '2026-12-12 round 11';
+const BUILD = '2026-12-13 round 17'; // raise it every round, so a report shows which version ran
 
 /** @param {{ pictures, stage, problems, reading }} app */
 export function buildReport(app) {
@@ -30,7 +30,7 @@ export function buildReport(app) {
       part: sec.k,
       words: sec.text,
       aiPicture: scene ? { level: scene.level, title: scene.title, visual: scene.visual, steps: scene.steps } : null,
-      making: s.busy && s.busy.has(sec.k) ? 'being made now' : s.failed && s.failed.has(sec.k) ? 'failed' : scene ? 'ready' : 'not made',
+      making: s.busy && s.busy.has(sec.k) ? 'being made now' : s.failed && s.failed.has(sec.k) ? 'failed (' + s.failed.get(sec.k) + ')' : scene ? 'ready' : 'not made',
       requests: log.filter((e) => e.section === sec.k && String(e.sectionText || '').slice(0, 200) === String(sec.text).slice(0, 200)),
       drawn: draws.filter((d) => sceneId && String(d.key).startsWith(sceneId + '/')).slice(-3),
     };
