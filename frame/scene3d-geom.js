@@ -92,12 +92,20 @@
   // reach past it (they would be cut off) or it is far too big (they would be tiny).
   function reachOf(o) {
     if (!o) return [];
-    if (o.shape === 'box') return [[o.at, Math.hypot(...(Array.isArray(o.size) ? o.size : [1, 1, 1]).map((n) => (+n || 0) / 2))]];
+    if (o.shape === 'box' || o.shape === 'ellipsoid') {
+      // the corners of the box around it (exact for a shape that isn't tilted; a tilted one gets a margin)
+      const sz = Array.isArray(o.size) ? o.size.map((n) => Math.abs(+n || 0)) : [o.shape === 'box' ? 1 : 0.6, 0.6, 0.6];
+      const h = o.shape === 'box' ? sz.map((n) => n / 2) : sz;
+      const c = Array.isArray(o.at) ? o.at.map((n) => +n || 0) : [0, 0, 0];
+      const pad = Array.isArray(o.tilt) ? Math.max(...h) * 0.4 : 0;
+      const out = [];
+      for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) out.push([[c[0] + i * h[0], c[1] + j * h[1], c[2] + k * h[2]], pad]);
+      return out;
+    }
     if (o.shape === 'cylinder') {
       if (Array.isArray(o.from) && Array.isArray(o.to)) return [[o.from, +o.r || 0.2], [o.to, +o.r || 0.2]];
       return [[o.at, Math.hypot(Math.max(+o.r || 0.5, +o.r2 || 0), (+o.h || 1) / 2)]];
     }
-    if (o.shape === 'ellipsoid') return [[o.at, Math.max(...(Array.isArray(o.size) ? o.size.map((v) => +v || 0) : [0.3]))]];
     if (o.shape === 'tube' || o.shape === 'flow') return (o.path || []).map((p) => [p, +o.w || 0]);
     if (o.shape === 'sphere') return [[o.at, +o.r || 0.2]];
     if (o.shape === 'line' || o.shape === 'arrow') return [[o.from, 0], [o.to, 0]];
@@ -130,7 +138,7 @@
       if (!o || !SOLID[o.shape] || (o.opacity != null && o.opacity < 0.3)) continue;
       if (o.shape === 'box') lo = Math.min(lo, o.at[1] - o.size[1] / 2);
       else if (o.shape === 'sphere') lo = Math.min(lo, o.at[1] - o.r);
-      else if (o.shape === 'ellipsoid') lo = Math.min(lo, o.at[1] - Math.max(...o.size));
+      else if (o.shape === 'ellipsoid') lo = Math.min(lo, o.at[1] - (Array.isArray(o.tilt) ? Math.max(...o.size) : o.size[1]));
       else { const c = cylinder(o); for (const p of c.lo.concat(c.hi)) lo = Math.min(lo, p[1]); }
     }
     return Number.isFinite(lo) ? lo - fit * 0.02 : null;
