@@ -56,6 +56,7 @@
     let user = { yaw: 0, pitch: 0, last: -1e9 };
     let alive = true;
     let zoomZ = 1;
+    let view = null; // how big and where the model is drawn, eased towards what fills the room (frameTo)
     const born = performance.now();
     let lite = false, slow = 0, frames = 0;
 
@@ -134,6 +135,27 @@
     canvas.addEventListener('pointerup', stopDrag);
     canvas.addEventListener('pointercancel', stopDrag);
 
+    // The model fills the room left beside the names: the size and centre that make what is on
+    // the scene now, as seen from the camera, take up most of that room (Omer, Dec 13: the model
+    // was small, with much empty space around it). Never more than twice the plain fit.
+    function frameTo(live, toCam, dist, fit, x0, x1, y0, y1) {
+      let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+      for (const [o, al] of live) {
+        if (al < 0.15) continue;
+        for (const [p, extra] of G.reachOf(o)) {
+          if (!Array.isArray(p)) continue;
+          const [x, y, z] = toCam(p.map((n) => +n || 0));
+          const s = dist / Math.max(0.5, dist - z), e = (extra || 0) * 0.8;
+          a = Math.min(a, (x - e) * s); b = Math.max(b, (x + e) * s);
+          c = Math.min(c, (y - e) * s); d = Math.max(d, (y + e) * s);
+        }
+      }
+      const w = x1 - x0, h = y1 - y0, plain = (Math.max(40, Math.min(w, h)) * 0.46) / fit;
+      if (!(b > a) || !(d > c)) return { k: plain, cx: 0, cy: 0 };
+      const k = Math.max(plain * 0.8, Math.min(plain * 2, Math.min((w * 0.86) / (b - a), (h * 0.8) / (d - c))));
+      return { k, cx: (a + b) / 2, cy: (c + d) / 2 };
+    }
+
     // ---- drawing ----
     function frame(now) {
       if (!alive) return;
@@ -173,8 +195,11 @@
       }
       const room = VL.labels3d.reserve(ctx, pinned, W, H, (p) => toCam(p));
       const x0 = room.left, x1 = W - room.right, y0 = room.top, y1 = H - room.bottom;
-      const k = ((Math.max(40, Math.min(x1 - x0, y1 - y0)) * 0.46) / fit) * zoomZ;
-      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      const aim = frameTo(live, toCam, c.dist, fit, x0, x1, y0, y1);
+      if (!view) view = aim;
+      else for (const key of ['k', 'cx', 'cy']) view[key] += (aim[key] - view[key]) * 0.07;
+      const k = view.k * zoomZ;
+      const mx = (x0 + x1) / 2 - view.cx * k, my = (y0 + y1) / 2 + view.cy * k;
       const proj = (p) => {
         const [x, y, z] = toCam(p);
         const s = (c.dist / Math.max(0.5, c.dist - z)) * k;
