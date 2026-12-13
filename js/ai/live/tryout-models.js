@@ -1,6 +1,6 @@
 // Ready-made 3D model answers for the try-out stand-in (tryout.js): open the site with
 // ?tryout=1&trymodel=<name> (every part gets that model, e.g. cell, volcano, capacitor) or
-// &trymodel=mix (each part the next model). The answer names a model from the 3D library
+// &trymodel=mix (each part the next model), or a list such as heart,lungs,eye (each part the next one). The answer names a model from the 3D library
 // (frame/models/, catalog js/visual/model-names.js) and lights its parts one after another
 // with the reading, written partly the way an AI slips ("model" inside the objects list, a part
 // given as "highlight"), so the whole path (tidy, merge steps, draw) is checked live.
@@ -12,7 +12,8 @@ let turn = 0;
 
 /** The answer text for one part: the named model (or the next one for "mix"). */
 export function modelAnswer(name, text) {
-  const m = MODELS[name] ? name : NAMES[turn++ % NAMES.length];
+  const list = String(name || '').split(',').filter(n => MODELS[n]);
+  const m = list.length === 1 ? list[0] : (list.length ? list : NAMES)[turn++ % (list.length || NAMES.length)];
   const parts = Object.keys(MODELS[m].parts);
   const odd = turn % 2 === 0;
   // every second answer puts the model inside the objects list, with a renamed label

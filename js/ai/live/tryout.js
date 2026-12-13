@@ -93,7 +93,7 @@ export const tryout = {
     await new Promise((r) => setTimeout(r, 600)); // a short wait, like a real answer
     const sec = /"""\n([\s\S]*?)\n"""/.exec(user || '');
     const shape = typeof location !== 'undefined' && /[?&]tryshape=([a-z]+)/.exec(location.search || '');
-    const model = typeof location !== 'undefined' && /[?&]trymodel=([a-z_]+)/.exec(location.search || '');
+    const model = typeof location !== 'undefined' && /[?&]trymodel=([a-z_,]+)/.exec(location.search || '');
     const body = sec ? sec[1] : '';
     const text = model ? modelAnswer(model[1], body) : shape ? shapeAnswer(shape[1], body) : tryoutAnswer(want ? +want[1] : 3, '', body);
     return { text, usage: { input: 0, output: 0 } };
