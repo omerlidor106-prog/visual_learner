@@ -269,6 +269,18 @@ function labelled(v, rawNodes) {
     p.id = String(p.id ?? 'p' + i);
     return p;
   });
+  // on an illustration with no view of its own, points written as percentages (all 0-100) are
+  // spread over the default 300 x 300 view, so they land on the picture and not in its corner
+  const viewless = !(Array.isArray(v.view) && +v.view[0] > 0 && +v.view[1] > 0);
+  const nums = v.parts.flatMap((p) => [p.x, p.y].filter((n) => n != null).map(Number));
+  if (v.art && viewless && nums.length && nums.every((n) => Number.isFinite(n) && n >= 0 && n <= 100)) {
+    for (const p of v.parts) {
+      if (p.x != null) p.x = +p.x * 3;
+      if (p.y != null) p.y = +p.y * 3;
+      if (p.shape === 'icon' && p.size != null && +p.size <= 100) p.size = +p.size * 3;
+      if (p.r != null && +p.r <= 100) p.r = +p.r * 3;
+    }
+  }
   return v;
 }
 
