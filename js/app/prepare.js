@@ -178,11 +178,12 @@ export function initPrepare({ pictures, problems }) {
    * "Try again": cancel whatever hangs and ask again, and ask again for parts that failed.
    * Joins the running build when there is one, else starts a new one.
    */
-  function retry() {
+  function retry(opts = {}) {
     if (stoppedByHand === api.id) stoppedByHand = -1;
     api.retry({ all: true });
     const me = run && run.id === api.id ? run : null;
-    if (!me) return start();
+    if (!me) return start(opts);
+    if (opts.onStep && !me.watchers.includes(opts.onStep)) { me.watchers.push(opts.onStep); }
     for (const sec of missing()) me.parts.add(sec.k);
     unstick(me);
     // workers that ended because nothing was left come back for the parts now open again
