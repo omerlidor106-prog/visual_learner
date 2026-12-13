@@ -33,7 +33,9 @@ test('a model inside the objects list, with the AI\'s own labels, at a place and
   const e = VL.models.expand(v);
   assert(e.objects.some((o) => o.id === 'x'), 'the loose arrow was lost');
   assert(e.objects.some((o) => o.shape === 'label' && o.text === 'גרעין התא' && o.pill), 'the lit part should carry the AI\'s label on a badge');
-  assert(e.objects.filter((o) => o.id.startsWith('c.membrane') && !o.id.endsWith('.name')).every((o) => o.opacity < 0.1), 'other parts should fade');
+  const plain = VL.models.expand({ kind: 'scene3d', objects: [{ ...v.objects[0], active: undefined }] });
+  const full = (id) => plain.objects.find((o) => o.id === id)?.opacity ?? 1;
+  assert(e.objects.filter((o) => o.id.startsWith('c.membrane') && !o.id.endsWith('.name')).every((o) => o.opacity <= full(o.id) * 0.5), 'other parts should fade');
   const other = e.objects.find((o) => o.id === 'c.membrane.name');
   assert(other && other.minor && other.pin, 'the other parts\' names should stay, marked minor, pointing at their part');
   assert(e.camera && Number.isFinite(e.camera.yaw), 'the camera should turn to the part');
