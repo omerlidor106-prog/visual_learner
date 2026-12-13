@@ -88,7 +88,7 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   that has that id); after the merge, missing shapes are guessed and text with no x is centred.
   It also fixes pictures saved on the device before the change. `tidy-concept.js` does the same for the eight idea
   types (other type words such as flowchart/hierarchy/pros_cons, field names, a nested tree or `root`, compare built
-  from each side's own list, cause arrows written inside nodes, steps as {highlight: id}). `texText` (in tidy.js):
+  from each side's own list, cause arrows written inside nodes, steps as {highlight: id}; on a labelled illustration (`art`) with no view, points written 0-100 are spread over the 300 x 300 view). `texText` (in tidy.js):
   a diagram text that is really a formula ("W = \\Delta U") becomes a `tex` item; mixed text gets readable symbols. `sync.js` — where each scene starts in the text
   and which picture goes with a word. `stage.js` — the only file that talks to the sealed
   frame (show / clear / theme); if the frame doesn't start in 8 s it says so under the red sign.
