@@ -8,9 +8,12 @@
 // With &tryformula=1 the level-3 answer puts a formula card with its legend beside the 3D
 // model in place of the graph (Omer's real part 2, Dec 12: C = κC0), to check that card.
 // With &tryshape=<type> or &tryshape=mix every part gets one of the general idea pictures
-// (process, timeline, compare, cycle, tree, cause, plot, labelled; ./tryout-shapes.js).
+// (process, timeline, compare, cycle, tree, cause, plot, labelled, art; ./tryout-shapes.js).
+// With &trymodel=<name> or &trymodel=mix every part gets a ready-made 3D model from the library
+// (cell, volcano, capacitor...; ./tryout-models.js).
 
 import { shapeAnswer } from './tryout-shapes.js';
+import { modelAnswer } from './tryout-models.js';
 
 export const tryoutOn = () => typeof location !== 'undefined' && /[?&]tryout=1\b/.test(location.search || '');
 
@@ -71,7 +74,9 @@ export const tryout = {
     await new Promise((r) => setTimeout(r, 600)); // a short wait, like a real answer
     const sec = /"""\n([\s\S]*?)\n"""/.exec(user || '');
     const shape = typeof location !== 'undefined' && /[?&]tryshape=([a-z]+)/.exec(location.search || '');
-    const text = shape ? shapeAnswer(shape[1], sec ? sec[1] : '') : tryoutAnswer(want ? +want[1] : 3, '', sec ? sec[1] : '');
+    const model = typeof location !== 'undefined' && /[?&]trymodel=([a-z_]+)/.exec(location.search || '');
+    const body = sec ? sec[1] : '';
+    const text = model ? modelAnswer(model[1], body) : shape ? shapeAnswer(shape[1], body) : tryoutAnswer(want ? +want[1] : 3, '', body);
     return { text, usage: { input: 0, output: 0 } };
   },
 };

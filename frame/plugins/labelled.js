@@ -9,6 +9,11 @@
 //     tone? (fill colour), text?, note?, at?: [x, y] (where the label line ends) }],
 //   active?: id, reveal?: n }
 // A part without a text is only drawn (an outline, a background); a part with one is labelled.
+// Since Dec 13 a figure can also be an illustration from the icon library (frame/icon-kit.js):
+//   art?: icon name, drawn large as the whole figure; its parts are then { id, x, y, text, note }
+//     (a point on the illustration, shape "spot", drawn as a dot that glows when it is read);
+//   a part may itself be an illustration: { shape: 'icon', name, x, y (its centre), size }, so a
+//     figure can be put together from pictures (a sun, a cloud and a drop for the water cycle).
 (function () {
   const C = VL.concept;
   const NS = 'http://www.w3.org/2000/svg';
@@ -24,6 +29,11 @@
       case 'polygon': return set(svgEl('polygon'), { points: (Array.isArray(p.points) ? p.points : []).filter(Array.isArray).map((q) => q.join(',')).join(' ') });
       case 'path': return set(svgEl('path'), { d: String(p.d || '') });
       case 'line': return set(svgEl('line'), { x1: n0(p.x1, 0), y1: n0(p.y1, 0), x2: n0(p.x2, 0), y2: n0(p.y2, 0) });
+      case 'spot': return set(svgEl('circle'), { cx: n0(p.x, 0), cy: n0(p.y, 0), r: Math.max(2, n0(p.r, 7)) });
+      case 'icon': {
+        const g = svgEl('g'), sz = Math.max(4, n0(p.size, n0(p.r, 30) * 2));
+        return VL.icons && VL.icons.into(g, p.name || p.icon, [n0(p.x, 0) - sz / 2, n0(p.y, 0) - sz / 2, sz]) ? g : null;
+      }
       default: return null;
     }
   }
@@ -104,7 +114,12 @@
 
     function draw(nv) {
       cur = nv;
-      const parts = (Array.isArray(nv.parts) ? nv.parts : []).filter((p) => p && typeof p === 'object');
+      const parts = (Array.isArray(nv.parts) ? nv.parts : []).filter((p) => p && typeof p === 'object').map((p) => {
+        if (p.shape) return p;
+        if ((p.name || p.icon) && VL.icons && VL.icons.has(p.name || p.icon)) return { ...p, shape: 'icon' };
+        if (p.x != null && p.y != null && p.r == null && p.w == null) return { ...p, shape: 'spot' };
+        return p;
+      });
       const [vw, vh] = view(nv);
       set(svg, { viewBox: `0 0 ${vw} ${vh}` });
       const named = parts.map((p, i) => ({ p, i, id: C.idOf(p, i) })).filter((x) => x.p.text);
@@ -118,13 +133,20 @@
       box.classList.toggle('narrow', lay.narrow);
       box.classList.toggle('short', lay.short);
       svg.textContent = '';
+      if (nv.art && VL.icons) {
+        const pad = Math.min(vw, vh) * 0.04, size = Math.min(vw, vh) - pad * 2;
+        const g = set(svgEl('g'), { class: 'art' });
+        if (VL.icons.into(g, nv.art, [(vw - size) / 2, (vh - size) / 2, size])) svg.appendChild(g);
+      }
       parts.forEach((p, i) => {
         const node = shapeOf(p);
         if (!node) return;
         const id = C.idOf(p, i);
         const col = C.tone(p.tone, i);
         const lineish = p.shape === 'line' || (p.shape === 'path' && p.fill === 'none');
-        set(node, { class: 'part ' + (stOf.get(id) || 'on') + (act.has(id) ? ' lit' : ''), fill: lineish ? 'none' : col, stroke: lineish ? col : null });
+        const kind = p.shape === 'icon' ? ' pic' : p.shape === 'spot' ? ' spot' : '';
+        set(node, { class: 'part' + kind + ' ' + (stOf.get(id) || 'on') + (act.has(id) ? ' lit' : ''),
+          fill: lineish ? 'none' : kind === ' pic' ? null : col, stroke: lineish ? col : null });
         node.style.setProperty('--c', col);
         svg.appendChild(node);
       });

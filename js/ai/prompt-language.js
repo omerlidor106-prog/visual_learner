@@ -3,12 +3,31 @@
 // kind of text. Since Dec 12 (Omer: "a tool for any kind of text, not just physics") the first
 // choice is one of eight general "idea" types (process, timeline, compare, cycle, tree, cause,
 // plot, labelled), each drawn richly by the frame; the AI only picks the type and fills it in.
+// Since Dec 13 (Omer: "beautiful, polished pictures for every field of life") the AI also picks
+// illustrations by name from the app's own library (ICON_NAMES, frame/icons/) for node icons,
+// labelled drawings and flat diagrams, and ready-made 3D models (MODELS, frame/models/) whose
+// part being read lights up.
+
+import { ICON_NAMES } from '../visual/icon-names.js';
+import { MODELS } from '../visual/model-names.js';
+
+// "field: name, name, …" for each field, every name once
+const ICON_CATALOG = (() => {
+  const seen = new Set();
+  return Object.entries(ICON_NAMES).map(([dom, names]) => {
+    const own = names.filter((n) => !seen.has(n));
+    own.forEach((n) => seen.add(n));
+    return dom + ': ' + own.join(', ');
+  }).join('\n');
+})();
+const MODEL_CATALOG = Object.entries(MODELS)
+  .map(([name, m]) => name + ' (' + m.title + '): ' + Object.keys(m.parts).join(', ')).join('\n');
 
 export const LEVEL_RULES = `Levels:
 1 = still picture: an idea type (process, timeline, compare, cycle, tree, cause, plot, labelled) or a still diagram; no movement.
 2 = the same picture built up with the reading: steps light the nodes one by one ("active"), arrows run, flat drawings may move (flow, along, blink, glow).
 3 = 3D: a "scene3d" (or a "pair" of an idea picture beside a 3D model) ONLY when the subject really has a shape in space
-    (a body part, a molecule, a machine, a building, a landscape, a device). For anything else (history, ideas, language, economics,
+    (a body part, a molecule, a machine, a building, a landscape, a device). If one of the ready-made 3D models fits, use it. For anything else (history, ideas, language, economics,
     law, a method) make the richest level-2 idea picture instead.
 4 = a model to play with: a level 2 or 3 picture plus "controls" sliders that change it (best with "plot", "diagram" or "scene3d").`;
 
@@ -25,8 +44,9 @@ export const LANGUAGE = `Choose the picture type by WHAT THE TEXT EXPLAINS, for 
 - a physical situation drawn as it looks -> "diagram" (flat) or "scene3d" (3D)
 Use the idea types for most texts; they are drawn richly by the app (cards, colours, icons, lit arrows).
 
-Idea types. A "node" is {"id":"n1","text":"short name (1-4 words)","note":"one short line explaining it","icon":"one emoji","tone":"..."}.
-Give every node a unique string id, a fitting emoji icon and a short note. Use 3 to 7 nodes. "tone" colours by MEANING and is one of:
+Idea types. A "node" is {"id":"n1","text":"short name (1-4 words)","note":"one short line explaining it","icon":"illustration name","tone":"..."}.
+Give every node a unique string id, a fitting icon and a short note. "icon" is a NAME from the illustration library below (drawn as
+a polished colour illustration); only if nothing there fits, one emoji. Pick icons that show the meaning, not decoration. Use 3 to 7 nodes. "tone" colours by MEANING and is one of:
 good, bad, warn, info, neutral, plus, minus, or a colour name (blue, green, red, orange, purple, teal, pink); the same tone for the same kind of thing.
 - "process": {"kind":"process","nodes":[node,...] (in order),"active":"n1","dir":"row"|"col" (optional)}
 - "timeline": {"kind":"timeline","nodes":[{...node,"date":"1914"},...] (in time order),"active":"n1"}
@@ -43,6 +63,9 @@ good, bad, warn, info, neutral, plus, minus, or a colour name (blue, green, red,
     "text":"part name","note":"what it does"},...]}. Draw the object from simple shapes in a w x h box (rect {x,y,w,h} top-left corner;
     circle {x,y,r}; ellipse {x,y,rx,ry}; polygon {points:[[x,y],...]}; path {d}; line {x1,y1,x2,y2}), bigger parts first, inner parts after.
     Every named part gets a numbered label beside the drawing. 3 to 8 parts.
+    If an illustration in the library shows the whole object, add "art":"its name": it is drawn filling the view (keep "view" square,
+    e.g. [300,300]), and each part may then be just a point on it: {"id":"p1","shape":"spot","x":120,"y":90,"text":"...","note":"..."}.
+    A part may also be a small illustration: {"id":"p2","shape":"icon","name":"illustration name","x":220,"y":200,"size":60,"text":"..."}.
 Steps in idea types light the part being read: {"active":"n2"} (the node, row, curve, point or part with that id). Lit nodes stay lit;
 later ones are shown faint until the reading reaches them, so the picture builds up with the text. To show exactly the first n nodes: {"reveal":n}.
 In the first "visual" set "active" to the first node, so the picture starts small and grows step by step.
@@ -54,7 +77,8 @@ Other types:
   and a "shape" field naming what it is, with its numbers beside it (never nested), e.g.
   {"id":"plate1","shape":"rect","x":120,"y":60,"w":20,"h":180,"fill":"metal"} or {"id":"t1","shape":"text","x":200,"y":30,"text":"..."}.
   Shapes: rect {x,y,w,h,r?} (x,y = top-left corner); circle {x,y,r}; line|arrow {x1,y1,x2,y2}; polygon {points:[[x,y],...]}; path {d};
-  text {x,y,text,size?,weight?,anchor?:"middle"|"start"(left edge at x)|"end"}; tex {x,y,w,h,tex} (a LaTeX formula centred in its box).
+  text {x,y,text,size?,weight?,anchor?:"middle"|"start"(left edge at x)|"end"}; tex {x,y,w,h,tex} (a LaTeX formula centred in its box);
+  icon {x,y,name,size?} (an illustration from the library, centred on x,y; size in px, default 40).
   Style on any item: fill, stroke, sw (line width), opacity, dash:true. Movement (level 2+ only): flow:true (dashes travel along a line),
   blink:true, glow:true, along:[[x,y],...] + dur (seconds): the shape keeps travelling through these points.
   A formula in a diagram is a "tex" item, never a "text" item.
@@ -63,10 +87,17 @@ Other types:
 - "cards": a few cards side by side. {kind:"cards", columns?, active?:id, cards:[{id,big,tex?:true (big is LaTeX),title?,sub?,color?}]}
 - "formula": one big formula with a legend. {kind:"formula", tex, note?, legend?:[{id,sym,text}], active?:id,
   triangle?:{top,left,right,hide?:"top"|"left"|"right"}}
-- "scene3d": 3D scene the reader can turn. {kind:"scene3d", fit? (scene radius), camera?:{yaw,pitch,dist}, objects:[...]}. Every object
+- "scene3d": 3D scene the reader can turn. FIRST CHOICE: a ready-made model, polished and labelled by the app:
+  {"kind":"scene3d","model":"cell","active":"nucleus"} — "active" is the part being read (it lights up, gets its name on a badge,
+  the others fade and the model turns to show it); a step changes only {"active":"mitochondria"}. Optional "labels":{"part":"own name"}
+  to rename parts in the text's words. The models and their part ids:
+${MODEL_CATALOG}
+  Otherwise build the scene: {kind:"scene3d", fit? (scene radius), camera?:{yaw,pitch,dist}, objects:[...]}. Every object
   has an "id" and a "shape" field, e.g. {"id":"p1","shape":"box","at":[-1,0,0],"size":[0.1,2,2],"color":"metal"}. Shapes:
-  box {at:[x,y,z],size:[w,h,d],color,opacity?,label?}; sphere {at,r,color,text?}; line|arrow {from:[x,y,z],to,color,dash?};
-  label {at,text,color?,size?}; flow {path:[[x,y,z],...],count,r?,color,text?,speed?} (balls travelling along a path).
+  box {at:[x,y,z],size:[w,h,d],color,opacity?,label?}; sphere {at,r,color,text?,glow?}; line|arrow {from:[x,y,z],to,color,dash?};
+  cylinder {at,r,h,r2? (top radius; 0 = cone),axis?:"x"|"y"|"z",sides? (4 with r2 0 = pyramid)}; tube {path:[[x,y,z],...],color,sw?};
+  label {at,text,color?,size?}; flow {path:[[x,y,z],...],count,r?,color,text?,speed?} (balls travelling along a path);
+  a model may also be one object among others: {"id":"m","shape":"model","model":"atom","active":"electrons","at":[0,0,0],"scale":1}.
   Axes: x right, y up, z toward the viewer. Keep the scene within about 3 units of the centre.
 - "pair": two pictures side by side (one above the other on a tall screen). {kind:"pair", a:{...any picture above}, b:{...}}.
   Use it to show the same idea two ways, e.g. a plot or a labelled drawing beside a 3D model. A step changes a half
@@ -80,4 +111,7 @@ the text "=expression" using the slider ids (e.g. "x":"=40+30*V"; + - * / ^, sin
 may contain "{id}" or "{id:2}" to show a slider's value. Use this so moving a slider changes the picture in a way that teaches.
 A number that follows a slider must start with "=" ("r":"=0.5+V/10"), never a bare name. Never put "{id}" inside a LaTeX formula (tex, sym, big with tex:true):
 write formulas with plain letters, and show values in a separate text such as "d = {d} mm". In a "plot", a curve's "f" uses slider ids directly.
-In scene3d use exactly the field names above (at, size, r, from, to, path) with plain numbers, so every object can be drawn.`;
+In scene3d use exactly the field names above (at, size, r, from, to, path) with plain numbers, so every object can be drawn.
+
+Illustration library (use these exact names for "icon", "art" and icon items), by field:
+${ICON_CATALOG}`;
