@@ -79,6 +79,8 @@ test('the AI\'s own words for idea pictures are understood', () => {
   const art = tidyVisual(SHAPES.art().visual);
   assert.equal(art.art, 'volcano');
   assert.equal(art.parts[0].shape, 'spot');
+  // points written as percentages are spread over the 300 x 300 view, so they sit on the picture
+  assert.deepEqual([art.parts[0].x, art.parts[0].y, art.parts[3].size], [150, 42, 48]);
   assert.deepEqual([art.parts[3].shape, art.parts[3].name, art.parts[3].text], ['icon', 'cloud', 'ענן אפר']);
   const tl = tidyVisual(SHAPES.timeline().visual);
   assert.equal(tl.nodes[2].date, '1917');
