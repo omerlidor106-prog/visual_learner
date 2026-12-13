@@ -124,13 +124,15 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   name covers it), `scene3d-paint.js` (`VL.scene3d.painter`: shaded boxes, smooth cylinders and rods, egg shapes,
   glossy balls, solid arrows, round tubes with `w` thickness, soft floor shadows unless `ground: false`).
   `plugins/scene3d.js` adds an entrance (objects rise in one after another, the camera swings in), a soft breathing
-  of the part being read (`pulse`), and a light mode on slow phones (no gradients or shadows once frames take > 24 ms).
+  of the part being read (`pulse`), a light mode on slow phones (no gradients or shadows once frames take > 24 ms), and auto-framing (`frameTo`: the
+  visible objects, through `VL.geom3d.reachOf`, are fitted to fill the frame, zoom eased; Omer Dec 13: models looked small).
   Text modes (`host.js`): full / names / none, chosen with the "Aa" button in the picture's corner (setting
   `picText`, default auto = names only on a small frame); in names mode a tap on a card shows its note.
   The 3D model library (Omer, Dec 13: ready-made models, the AI picks a model and the part to light):
   `model-kit.js` (`VL.models`: add / names / partsOf / expand; a scene `{model, active, labels?}` or an object
   `{shape:'model', model, at, scale, active}` becomes plain 3D objects; the lit part keeps full colour and a
-  badge, the others fade, the camera turns toward it) and one file per domain in `models/` (`science.js`:
+  badge, the others fade to `DIM` 0.38, the camera turns toward it but never more than about 60° from the model's
+  own view, so a model is never shown from behind) and one file per domain in `models/` (`science.js`:
   capacitor, atom, water, lever; `life.js`: cell, dna, plant, flower; `earth.js`: earth_layers, solar_system, volcano,
   pyramid; `body.js`: heart, lungs, eye, brain, neuron, digestive; `chem.js`: methane, carbon_dioxide, salt_crystal,
   states_of_matter; `physics.js`: pendulum, magnet, lens, circuit; `tech.js`: engine_piston, gears, lightbulb;
@@ -205,7 +207,7 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
     `&tryhang=N`: the first N requests get no answer and are given up after 12 s (`slow`); with `&trystuck=1`
     they never end and the stuck watch speaks after 15 s (to see the stuck note and "try again").
     `&tryshape=<type>` (or `mix`: each part the next type) answers with the idea pictures of `live/tryout-shapes.js`
-    (history, biology, civics), written partly the way an AI slips. `&tryshape=art` is a labelled figure drawn as one illustration. `&trymodel=<name>` (or `mix`) answers with a ready-made 3D model, lighting its parts in turn (`live/tryout-models.js`). `&tryformula=1` puts a formula card beside the 3D model at level 3. A formula card never scrolls: a wide formula is made smaller to fit (`formula.js`, Omer Dec 12).
+    (history, biology, civics), written partly the way an AI slips. `&tryshape=art` is a labelled figure drawn as one illustration. `&trymodel=<name>` (or `mix`, or a list `a,b,c`) answers with a ready-made 3D model, lighting its parts in turn (`live/tryout-models.js`). `&tryformula=1` puts a formula card beside the 3D model at level 3. A formula card never scrolls: a wide formula is made smaller to fit (`formula.js`, Omer Dec 12).
   - `cost.js` Gemini prices (checked Dec 11 2026; Gemini 3.8 Flash price doubles on Jan 1 2027), the
     expected answer length per level (learned in `aiOut`), and the month's spending (`aiSpent`)
     against the limit `aiLimit` (only when `aiPaid` is on).
