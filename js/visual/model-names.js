@@ -1,385 +1,86 @@
 // Made by tools/build-model-list.mjs from frame/models/*.js; do not edit by hand.
-// The ready-made 3D models: name → { title, parts: { part id → Hebrew name } }.
-export const MODELS = {
- "capacitor": {
-  "title": "קבל",
-  "parts": {
-   "plate_pos": "לוח חיובי",
-   "plate_neg": "לוח שלילי",
-   "dielectric": "חומר מבודד",
-   "charges_pos": "מטען חיובי",
-   "charges_neg": "מטען שלילי",
-   "field": "שדה חשמלי",
-   "wires": "מוליכים",
-   "battery": "סוללה"
-  }
- },
- "atom": {
-  "title": "אטום",
-  "parts": {
-   "protons": "פרוטונים",
-   "neutrons": "נייטרונים",
-   "shells": "קליפות",
-   "electrons": "אלקטרונים"
-  }
- },
- "water": {
-  "title": "מולקולת מים",
-  "parts": {
-   "oxygen": "חמצן",
-   "hydrogen": "מימן",
-   "bonds": "קשרים קוולנטיים",
-   "charges": "מטען חלקי",
-   "angle": "זווית 104.5°"
-  }
- },
- "lever": {
-  "title": "מנוף",
-  "parts": {
-   "beam": "מוט",
-   "fulcrum": "נקודת משען",
-   "load": "משא",
-   "effort": "כוח מופעל",
-   "arm_load": "זרוע המשא",
-   "arm_effort": "זרוע הכוח"
-  }
- },
- "cell": {
-  "title": "תא בעל חיים",
-  "parts": {
-   "membrane": "קרום התא",
-   "nucleus": "גרעין",
-   "nucleolus": "גרעינון",
-   "mitochondria": "מיטוכונדריה",
-   "ribosomes": "ריבוזומים",
-   "er": "רשתית תוך־תאית",
-   "golgi": "מערכת גולג׳י"
-  }
- },
- "dna": {
-  "title": "DNA",
-  "parts": {
-   "backbone": "שלד סוכר־זרחה",
-   "at_pairs": "זוגות A–T",
-   "gc_pairs": "זוגות G–C"
-  }
- },
- "plant": {
-  "title": "צמח",
-  "parts": {
-   "flower": "פרח",
-   "leaves": "עלים",
-   "stem": "גבעול",
-   "roots": "שורשים",
-   "water": "מים ומינרלים",
-   "light": "אור השמש",
-   "soil": "קרקע"
-  }
- },
- "flower": {
-  "title": "מבנה הפרח",
-  "parts": {
-   "petals": "עלי כותרת",
-   "sepals": "עלי גביע",
-   "filament": "זיר",
-   "anther": "מאבק",
-   "stigma": "צלקת",
-   "style": "עמוד עלי",
-   "ovary": "שחלה",
-   "stalk": "עוקץ",
-   "pollen": "אבקה"
-  }
- },
- "earth_layers": {
-  "title": "שכבות כדור הארץ",
-  "parts": {
-   "crust": "קרום",
-   "mantle": "מעטפת",
-   "outer_core": "גלעין חיצוני",
-   "inner_core": "גלעין פנימי"
-  }
- },
- "solar_system": {
-  "title": "מערכת השמש",
-  "parts": {
-   "sun": "השמש",
-   "mercury": "כוכב חמה",
-   "venus": "נוגה",
-   "earth": "כדור הארץ",
-   "mars": "מאדים",
-   "jupiter": "צדק",
-   "saturn": "שבתאי",
-   "uranus": "אורנוס",
-   "neptune": "נפטון",
-   "orbits": "מסלולים"
-  }
- },
- "volcano": {
-  "title": "הר געש",
-  "parts": {
-   "cone": "הר הגעש",
-   "chamber": "מאגר מאגמה",
-   "vent": "ארובה",
-   "crater": "לוע",
-   "lava": "לבה",
-   "ash": "ענן אפר"
-  }
- },
- "pyramid": {
-  "title": "פירמידה",
-  "parts": {
-   "pyramid": "הפירמידה",
-   "base": "בסיס",
-   "chamber": "חדר הקבורה",
-   "passage": "מעבר",
-   "capstone": "אבן הפסגה"
-  }
- },
- "heart": {
-  "title": "הלב",
-  "parts": {
-   "right_atrium": "עלייה ימנית",
-   "left_atrium": "עלייה שמאלית",
-   "right_ventricle": "חדר ימני",
-   "left_ventricle": "חדר שמאלי",
-   "septum": "מחיצה",
-   "aorta": "אבי העורקים",
-   "pulmonary_artery": "עורק הריאה",
-   "vena_cava": "וריד נבוב",
-   "pulmonary_veins": "ורידי הריאה",
-   "valves": "מסתמים",
-   "blood_flow": "זרימת הדם"
-  }
- },
- "lungs": {
-  "title": "מערכת הנשימה",
-  "parts": {
-   "trachea": "קנה הנשימה",
-   "bronchi": "סימפונות",
-   "left_lung": "ריאה שמאלית",
-   "right_lung": "ריאה ימנית",
-   "alveoli": "נאדיות",
-   "diaphragm": "סרעפת",
-   "air": "אוויר נכנס"
-  }
- },
- "eye": {
-  "title": "העין",
-  "parts": {
-   "sclera": "לובן העין",
-   "vitreous": "זגוגית",
-   "retina": "רשתית",
-   "cornea": "קרנית",
-   "iris": "קשתית",
-   "pupil": "אישון",
-   "lens": "עדשה",
-   "optic_nerve": "עצב הראייה",
-   "light": "קרן אור"
-  }
- },
- "brain": {
-  "title": "המוח",
-  "parts": {
-   "frontal": "אונה מצחית",
-   "parietal": "אונה קודקודית",
-   "occipital": "אונה עורפית",
-   "temporal": "אונה רקתית",
-   "cerebellum": "מוח קטן",
-   "brain_stem": "גזע המוח",
-   "folds": "קפלי קליפת המוח"
-  }
- },
- "neuron": {
-  "title": "תא עצב",
-  "parts": {
-   "cell_body": "גוף התא",
-   "nucleus": "גרעין",
-   "dendrites": "דנדריטים",
-   "axon": "אקסון",
-   "myelin": "מעטפת מיאלין",
-   "terminals": "סיומות העצב",
-   "signal": "אות חשמלי"
-  }
- },
- "digestive": {
-  "title": "מערכת העיכול",
-  "parts": {
-   "esophagus": "ושט",
-   "stomach": "קיבה",
-   "liver": "כבד",
-   "small_intestine": "מעי דק",
-   "large_intestine": "מעי גס",
-   "food": "מזון בדרכו"
-  }
- },
- "methane": {
-  "title": "מולקולת מתאן",
-  "parts": {
-   "carbon": "פחמן",
-   "hydrogen": "מימנים",
-   "bonds": "קשרים קוולנטיים",
-   "angle": "זווית 109.5°"
-  }
- },
- "carbon_dioxide": {
-  "title": "פחמן דו־חמצני",
-  "parts": {
-   "carbon": "פחמן",
-   "oxygen": "חמצנים",
-   "double_bonds": "קשרים כפולים",
-   "straight": "מולקולה קווית 180°"
-  }
- },
- "salt_crystal": {
-  "title": "גביש מלח (NaCl)",
-  "parts": {
-   "sodium": "יוני נתרן Na⁺",
-   "chloride": "יוני כלור Cl⁻",
-   "ionic_bonds": "קשר יוני",
-   "lattice": "סריג גבישי"
-  }
- },
- "states_of_matter": {
-  "title": "מצבי צבירה",
-  "parts": {
-   "solid": "מוצק",
-   "liquid": "נוזל",
-   "gas": "גז"
-  }
- },
- "pendulum": {
-  "title": "מטוטלת",
-  "parts": {
-   "stand": "מתקן",
-   "string": "חוט",
-   "bob": "משקולת",
-   "swing": "מסלול התנודה",
-   "rest": "נקודת שיווי משקל",
-   "gravity": "כוח הכובד",
-   "length": "אורך החוט L"
-  }
- },
- "magnet": {
-  "title": "מגנט ושדה מגנטי",
-  "parts": {
-   "north": "קוטב צפוני N",
-   "south": "קוטב דרומי S",
-   "field": "קווי שדה",
-   "compass": "מצפן"
-  }
- },
- "lens": {
-  "title": "עדשה מרכזת",
-  "parts": {
-   "lens": "עדשה",
-   "axis": "ציר אופטי",
-   "rays": "קרני אור",
-   "refraction": "שבירת האור",
-   "focus": "מוקד F",
-   "focal_length": "מרחק מוקד f"
-  }
- },
- "circuit": {
-  "title": "מעגל חשמלי",
-  "parts": {
-   "battery": "סוללה",
-   "wires": "תיילים",
-   "switch": "מפסק",
-   "bulb": "נורה",
-   "current": "זרם חשמלי"
-  }
- },
- "engine_piston": {
-  "title": "בוכנה במנוע",
-  "parts": {
-   "cylinder": "צילינדר",
-   "piston": "בוכנה",
-   "connecting_rod": "מוט מחבר",
-   "crankshaft": "גל ארכובה",
-   "intake_valve": "שסתום יניקה",
-   "exhaust_valve": "שסתום פליטה",
-   "spark_plug": "מצת",
-   "combustion": "בעירה",
-   "fuel_air": "אוויר ודלק נכנסים",
-   "exhaust": "גזי פליטה"
-  }
- },
- "gears": {
-  "title": "גלגלי שיניים",
-  "parts": {
-   "driver": "גלגל מניע",
-   "driven": "גלגל מונע",
-   "teeth": "שיניים משתלבות",
-   "rotation": "כיוון הסיבוב"
-  }
- },
- "lightbulb": {
-  "title": "נורת להט",
-  "parts": {
-   "glass": "בועת זכוכית",
-   "filament": "חוט להט",
-   "supports": "תומכים",
-   "base": "בסיס הברגה",
-   "contact": "מגע חשמלי"
-  }
- },
- "moon_phases": {
-  "title": "מופעי הירח",
-  "parts": {
-   "sun_light": "אור השמש",
-   "earth": "כדור הארץ",
-   "orbit": "מסלול הירח",
-   "moon_new": "מולד",
-   "moon_first_quarter": "רבע ראשון",
-   "moon_full": "ירח מלא",
-   "moon_last_quarter": "רבע אחרון"
-  }
- },
- "seasons": {
-  "title": "עונות השנה",
-  "parts": {
-   "sun": "השמש",
-   "orbit": "מסלול כדור הארץ",
-   "summer_north": "קיץ בחצי הצפוני",
-   "autumn": "סתיו",
-   "winter_north": "חורף בחצי הצפוני",
-   "spring": "אביב",
-   "axis_tilt": "נטיית הציר 23.5°"
-  }
- },
- "water_cycle": {
-  "title": "מחזור המים",
-  "parts": {
-   "sea": "ים",
-   "land": "יבשה והר",
-   "sun": "השמש",
-   "evaporation": "אידוי",
-   "condensation": "עיבוי ועננים",
-   "precipitation": "משקעים",
-   "runoff": "זרימה חזרה לים",
-   "groundwater": "מי תהום"
-  }
- },
- "greek_temple": {
-  "title": "מקדש יווני",
-  "parts": {
-   "steps": "מדרגות (קרפידומה)",
-   "columns": "עמודים",
-   "capitals": "כותרות",
-   "entablature": "כרכוב",
-   "pediment": "גמלון וגג",
-   "cella": "חדר הפסל (נאוס)"
-  }
- },
- "castle": {
-  "title": "טירה מימי הביניים",
-  "parts": {
-   "walls": "חומות",
-   "towers": "מגדלים",
-   "keep": "מגדל מרכזי (דונז׳ון)",
-   "gate": "שער",
-   "moat": "חפיר",
-   "bridge": "גשר זחיח"
-  }
- }
+// The ready-made 3D models: name → { title, family, parts: { part id → Hebrew name }, words }.
+export const FAMILIES = {
+ "ancient": "העולם העתיק",
+ "atoms": "אטומים ומולקולות",
+ "body_organs": "איברי הגוף",
+ "cells": "תאים וגנטיקה",
+ "earth_inside": "מבנה כדור הארץ",
+ "electricity": "חשמל ומגנטיות",
+ "forces": "כוחות ותנועה",
+ "light_sound": "אור, גלים וקול",
+ "machines": "מכונות",
+ "matter": "חומר ומעבדה",
+ "medieval": "ימי הביניים",
+ "plants": "צמחים",
+ "space": "חלל",
+ "weather": "מזג אוויר ואקלים"
 };
+export const MODELS = {"pyramid":{"title":"פירמידה","family":"ancient","parts":{"pyramid":"הפירמידה","base":"בסיס","chamber":"חדר הקבורה","passage":"מעבר","capstone":"אבן הפסגה"},
+"words":["פירמידה","פירמידות","מצרים העתיקה","פרעה","פרעונים","pyramid","egypt","pharaoh","קבורה"]},
+"greek_temple":{"title":"מקדש יווני","family":"ancient","parts":{"steps":"מדרגות (קרפידומה)","columns":"עמודים","capitals":"כותרות","entablature":"כרכוב","pediment":"גמלון וגג","cella":"חדר הפסל (נאוס)"},
+"words":["מקדש","מקדש יווני","יוון העתיקה","עמודים","פרתנון","אקרופוליס","temple","greek","parthenon","אתונה"]},
+"atom":{"title":"אטום","family":"atoms","parts":{"protons":"פרוטונים","neutrons":"נייטרונים","shells":"קליפות","electrons":"אלקטרונים"},
+"words":["אטום","אטומים","פרוטון","נייטרון","אלקטרון","גרעין האטום","atom","proton","electron","neutron","מספר אטומי"]},
+"water":{"title":"מולקולת מים","family":"atoms","parts":{"oxygen":"חמצן","hydrogen":"מימן","bonds":"קשרים קוולנטיים","charges":"מטען חלקי","angle":"זווית 104.5°"},
+"words":["מולקולת מים","H2O","מים","קשר מימני","water molecule","קוטביות"]},
+"methane":{"title":"מולקולת מתאן","family":"atoms","parts":{"carbon":"פחמן","hydrogen":"מימנים","bonds":"קשרים קוולנטיים","angle":"זווית 109.5°"},
+"words":["מתאן","CH4","פחמימן","methane","גז טבעי","פחמן"]},
+"carbon_dioxide":{"title":"פחמן דו־חמצני","family":"atoms","parts":{"carbon":"פחמן","oxygen":"חמצנים","double_bonds":"קשרים כפולים","straight":"מולקולה קווית 180°"},
+"words":["פחמן דו חמצני","CO2","דו תחמוצת הפחמן","carbon dioxide","גז חממה"]},
+"salt_crystal":{"title":"גביש מלח (NaCl)","family":"atoms","parts":{"sodium":"יוני נתרן Na⁺","chloride":"יוני כלור Cl⁻","ionic_bonds":"קשר יוני","lattice":"סריג גבישי"},
+"words":["מלח","נתרן כלורי","גביש","יונים","קשר יוני","NaCl","salt","crystal","ionic"]},
+"heart":{"title":"הלב","family":"body_organs","parts":{"right_atrium":"עלייה ימנית","left_atrium":"עלייה שמאלית","right_ventricle":"חדר ימני","left_ventricle":"חדר שמאלי","septum":"מחיצה","aorta":"אבי העורקים","pulmonary_artery":"עורק הריאה","vena_cava":"וריד נבוב","pulmonary_veins":"ורידי הריאה","valves":"מסתמים","blood_flow":"זרימת הדם"},
+"words":["לב","הלב","דופק","מחזור הדם","עורקים","ורידים","heart","blood","circulation","פעימות"]},
+"lungs":{"title":"מערכת הנשימה","family":"body_organs","parts":{"trachea":"קנה הנשימה","bronchi":"סימפונות","left_lung":"ריאה שמאלית","right_lung":"ריאה ימנית","alveoli":"נאדיות","diaphragm":"סרעפת","air":"אוויר נכנס"},
+"words":["ריאות","ריאה","נשימה","קנה הנשימה","סרעפת","נאדיות","lungs","breathing","respiration","alveoli","חמצן"]},
+"eye":{"title":"העין","family":"body_organs","parts":{"sclera":"לובן העין","vitreous":"זגוגית","retina":"רשתית","cornea":"קרנית","iris":"קשתית","pupil":"אישון","lens":"עדשה","optic_nerve":"עצב הראייה","light":"קרן אור"},
+"words":["עין","עיניים","ראייה","רשתית","אישון","קרנית","eye","vision","retina","pupil"]},
+"brain":{"title":"המוח","family":"body_organs","parts":{"frontal":"אונה מצחית","parietal":"אונה קודקודית","occipital":"אונה עורפית","temporal":"אונה רקתית","cerebellum":"מוח קטן","brain_stem":"גזע המוח","folds":"קפלי קליפת המוח"},
+"words":["מוח","המוח","קליפת המוח","אונה","מוח קטן","brain","cortex","cerebellum","חשיבה","זיכרון"]},
+"digestive":{"title":"מערכת העיכול","family":"body_organs","parts":{"esophagus":"ושט","stomach":"קיבה","liver":"כבד","small_intestine":"מעי דק","large_intestine":"מעי גס","food":"מזון בדרכו"},
+"words":["עיכול","מערכת העיכול","קיבה","מעיים","כבד","ושט","digestion","stomach","intestine","liver","מזון"]},
+"cell":{"title":"תא בעל חיים","family":"cells","parts":{"membrane":"קרום התא","nucleus":"גרעין","nucleolus":"גרעינון","mitochondria":"מיטוכונדריה","ribosomes":"ריבוזומים","er":"רשתית תוך־תאית","golgi":"מערכת גולג׳י"},
+"words":["תא","תאים","מיטוכונדריה","גרעין התא","אברונים","cell","mitochondria","organelle","ריבוזום"]},
+"dna":{"title":"DNA","family":"cells","parts":{"backbone":"שלד סוכר־זרחה","at_pairs":"זוגות A–T","gc_pairs":"זוגות G–C"},
+"words":["DNA","דנ\"א","גנים","גן","סליל כפול","תורשה","גנטיקה","כרומוזום","gene","genetics","double helix"]},
+"neuron":{"title":"תא עצב","family":"cells","parts":{"cell_body":"גוף התא","nucleus":"גרעין","dendrites":"דנדריטים","axon":"אקסון","myelin":"מעטפת מיאלין","terminals":"סיומות העצב","signal":"אות חשמלי"},
+"words":["נוירון","תא עצב","עצבים","אקסון","דנדריט","סינפסה","neuron","nerve","axon","synapse","מערכת העצבים"]},
+"earth_layers":{"title":"שכבות כדור הארץ","family":"earth_inside","parts":{"crust":"קרום","mantle":"מעטפת","outer_core":"גלעין חיצוני","inner_core":"גלעין פנימי"},
+"words":["שכבות כדור הארץ","קרום כדור הארץ","מעטפת","גלעין","ליבה","earth layers","crust","mantle","core"]},
+"volcano":{"title":"הר געש","family":"earth_inside","parts":{"cone":"הר הגעש","chamber":"מאגר מאגמה","vent":"ארובה","crater":"לוע","lava":"לבה","ash":"ענן אפר"},
+"words":["הר געש","הרי געש","לבה","מאגמה","התפרצות","volcano","lava","magma","eruption","לוע"]},
+"capacitor":{"title":"קבל","family":"electricity","parts":{"plate_pos":"לוח חיובי","plate_neg":"לוח שלילי","dielectric":"חומר מבודד","charges_pos":"מטען חיובי","charges_neg":"מטען שלילי","field":"שדה חשמלי","wires":"מוליכים","battery":"סוללה"},
+"words":["קבל","קבלים","קיבול","מטען חשמלי","capacitor","capacitance","פרד"]},
+"magnet":{"title":"מגנט ושדה מגנטי","family":"electricity","parts":{"north":"קוטב צפוני N","south":"קוטב דרומי S","field":"קווי שדה","compass":"מצפן"},
+"words":["מגנט","מגנטים","שדה מגנטי","קוטב צפוני","מגנטיות","magnet","magnetic","מצפן"]},
+"circuit":{"title":"מעגל חשמלי","family":"electricity","parts":{"battery":"סוללה","wires":"תיילים","switch":"מפסק","bulb":"נורה","current":"זרם חשמלי"},
+"words":["מעגל חשמלי","זרם חשמלי","סוללה","מתג","נורה","חשמל","circuit","current","מוליך","מתח"]},
+"lightbulb":{"title":"נורת להט","family":"electricity","parts":{"glass":"בועת זכוכית","filament":"חוט להט","supports":"תומכים","base":"בסיס הברגה","contact":"מגע חשמלי"},
+"words":["נורה","נורת להט","חוט להט","תאורה","אדיסון","lightbulb","bulb","edison"]},
+"lever":{"title":"מנוף","family":"forces","parts":{"beam":"מוט","fulcrum":"נקודת משען","load":"משא","effort":"כוח מופעל","arm_load":"זרוע המשא","arm_effort":"זרוע הכוח"},
+"words":["מנוף","מנופים","נקודת משען","lever","fulcrum","זרוע","מומנט"]},
+"pendulum":{"title":"מטוטלת","family":"forces","parts":{"stand":"מתקן","string":"חוט","bob":"משקולת","swing":"מסלול התנודה","rest":"נקודת שיווי משקל","gravity":"כוח הכובד","length":"אורך החוט L"},
+"words":["מטוטלת","תנודה","זמן מחזור","pendulum","oscillation","גלילאו"]},
+"lens":{"title":"עדשה מרכזת","family":"light_sound","parts":{"lens":"עדשה","axis":"ציר אופטי","rays":"קרני אור","refraction":"שבירת האור","focus":"מוקד F","focal_length":"מרחק מוקד f"},
+"words":["עדשה","עדשות","מוקד","שבירת אור","lens","focus","refraction","זכוכית מגדלת","משקפיים"]},
+"engine_piston":{"title":"בוכנה במנוע","family":"machines","parts":{"cylinder":"צילינדר","piston":"בוכנה","connecting_rod":"מוט מחבר","crankshaft":"גל ארכובה","intake_valve":"שסתום יניקה","exhaust_valve":"שסתום פליטה","spark_plug":"מצת","combustion":"בעירה","fuel_air":"אוויר ודלק נכנסים","exhaust":"גזי פליטה"},
+"words":["מנוע","בוכנה","מנוע בעירה","צילינדר","בעירה פנימית","engine","piston","combustion","דלק"]},
+"gears":{"title":"גלגלי שיניים","family":"machines","parts":{"driver":"גלגל מניע","driven":"גלגל מונע","teeth":"שיניים משתלבות","rotation":"כיוון הסיבוב"},
+"words":["גלגל שיניים","גלגלי שיניים","תמסורת","gear","gears","transmission","יחס העברה"]},
+"states_of_matter":{"title":"מצבי צבירה","family":"matter","parts":{"solid":"מוצק","liquid":"נוזל","gas":"גז"},
+"words":["מצבי צבירה","מוצק","נוזל","גז","התאדות","התכה","קיפאון","solid","liquid","gas","states of matter","חלקיקים"]},
+"castle":{"title":"טירה מימי הביניים","family":"medieval","parts":{"walls":"חומות","towers":"מגדלים","keep":"מגדל מרכזי (דונז׳ון)","gate":"שער","moat":"חפיר","bridge":"גשר זחיח"},
+"words":["טירה","טירות","ימי הביניים","אבירים","מבצר","חומה","castle","medieval","fortress","knight","אביר","פאודליזם"]},
+"plant":{"title":"צמח","family":"plants","parts":{"flower":"פרח","leaves":"עלים","stem":"גבעול","roots":"שורשים","water":"מים ומינרלים","light":"אור השמש","soil":"קרקע"},
+"words":["צמח","צמחים","פוטוסינתזה","הטמעה","שורש","גבעול","עלי הצמח","plant","photosynthesis","root","stem"]},
+"flower":{"title":"מבנה הפרח","family":"plants","parts":{"petals":"עלי כותרת","sepals":"עלי גביע","filament":"זיר","anther":"מאבק","stigma":"צלקת","style":"עמוד עלי","ovary":"שחלה","stalk":"עוקץ","pollen":"אבקה"},
+"words":["פרח","פרחים","האבקה","אבקן","עלי כותרת","flower","pollination","petal","stamen","pistil"]},
+"solar_system":{"title":"מערכת השמש","family":"space","parts":{"sun":"השמש","mercury":"כוכב חמה","venus":"נוגה","earth":"כדור הארץ","mars":"מאדים","jupiter":"צדק","saturn":"שבתאי","uranus":"אורנוס","neptune":"נפטון","orbits":"מסלולים"},
+"words":["מערכת השמש","כוכבי לכת","כוכב לכת","השמש","מאדים","צדק","שבתאי","נוגה","solar system","planets","planet","orbit"]},
+"moon_phases":{"title":"מופעי הירח","family":"space","parts":{"sun_light":"אור השמש","earth":"כדור הארץ","orbit":"מסלול הירח","moon_new":"מולד","moon_first_quarter":"רבע ראשון","moon_full":"ירח מלא","moon_last_quarter":"רבע אחרון"},
+"words":["מופעי הירח","ירח","ירח מלא","מולד","סהר","moon","phases","lunar","ליקוי"]},
+"seasons":{"title":"עונות השנה","family":"weather","parts":{"sun":"השמש","orbit":"מסלול כדור הארץ","summer_north":"קיץ בחצי הצפוני","autumn":"סתיו","winter_north":"חורף בחצי הצפוני","spring":"אביב","axis_tilt":"נטיית הציר 23.5°"},
+"words":["עונות השנה","עונות","קיץ","חורף","אביב","סתיו","נטיית הציר","seasons","summer","winter","equinox"]},
+"water_cycle":{"title":"מחזור המים","family":"weather","parts":{"sea":"ים","land":"יבשה והר","sun":"השמש","evaporation":"אידוי","condensation":"עיבוי ועננים","precipitation":"משקעים","runoff":"זרימה חזרה לים","groundwater":"מי תהום"},
+"words":["מחזור המים","התאדות","עננים","גשם","משקעים","עיבוי","water cycle","evaporation","condensation","precipitation","rain"]}};

@@ -7,7 +7,7 @@ import fs from 'fs';
 import { VL, run, mk, sandbox } from './frame-sandbox.mjs';
 import { MODELS } from '../js/visual/model-names.js';
 import { ICON_NAMES } from '../js/visual/icon-names.js';
-import { modelList } from '../tools/build-model-list.mjs';
+import { modelList, indexText } from '../tools/build-model-list.mjs';
 import { visualAt } from '../js/visual/plan.js';
 
 const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
@@ -45,6 +45,7 @@ test('a model inside the objects list, with the AI\'s own labels, at a place and
 
 test('the model list the AI is shown matches the models (run node tools/build-model-list.mjs)', () => {
   assert(JSON.stringify(modelList()) === JSON.stringify(MODELS), 'js/visual/model-names.js is out of date');
+  assert(fs.readFileSync(new URL('../frame/models/index.js', import.meta.url), 'utf8') === indexText(), 'frame/models/index.js is out of date');
 });
 
 test('a step that names a model part goes to the 3D half of a pair', () => {

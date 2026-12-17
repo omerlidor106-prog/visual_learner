@@ -1,29 +1,9 @@
-// Ready-made 3D models, history and architecture: a Greek temple and a medieval castle. (The
-// pyramid is in earth.js, made before this file.) Stone uses `mat: 'matte'`.
+// Ready-made 3D models, family "ימי הביניים" (medieval): castle.
+// Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
-  const { box, cyl, rod, tube, ring } = VL.models.make;
+  VL.models.family('medieval', 'ימי הביניים');
+  const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter } = VL.models.make;
   const stone = (more) => ({ mat: 'matte', ...more });
-
-  // ---- a Greek temple: steps, a row of columns all round, the beam above them, the
-  // triangular gable and the inner room
-  {
-    const cols = [];
-    for (let i = 0; i < 6; i++) for (const z of [-1.3, 1.3]) cols.push(cyl([-2.5 + i, 0, z], 0.2, 2.2, '#f1e9da', stone({ r2: 0.17, sides: 16 })));
-    for (const x of [-2.5, 2.5]) for (const z of [-0.43, 0.43]) cols.push(cyl([x, 0, z], 0.2, 2.2, '#f1e9da', stone({ r2: 0.17, sides: 16 })));
-    VL.models.add('greek_temple', {
-      title: 'מקדש יווני',
-      camera: { yaw: -0.6, pitch: 0.25, dist: 12 },
-      turn: false,
-      parts: {
-        steps: { name: 'מדרגות (קרפידומה)', objects: [0, 1, 2].map((i) => box([0, -1.25 - i * 0.18, 0], [6.0 + i * 0.4, 0.18, 3.4 + i * 0.4], '#ddd2bd', stone())), pin: [2.9, -1.5, 1.7] },
-        columns: { name: 'עמודים', objects: cols, pin: [-0.5, 0.2, 1.3] },
-        capitals: { name: 'כותרות', objects: cols.filter((_, i) => i % 2 === 1).map((c) => box([c.at[0], 1.15, c.at[2]], [0.55, 0.12, 0.55], '#e9dfc9', stone())), pin: [1.5, 1.15, 1.3] },
-        entablature: { name: 'כרכוב', objects: [box([0, 1.4, 0], [5.7, 0.38, 3.1], '#e6dcc5', stone())], pin: [-2.0, 1.4, 1.55] },
-        pediment: { name: 'גמלון וגג', objects: [box([0, 1.95, 0.78], [5.95, 0.12, 1.78], '#efe6d2', stone({ tilt: [0.4, 0, 0] })), box([0, 1.95, -0.78], [5.95, 0.12, 1.78], '#efe6d2', stone({ tilt: [-0.4, 0, 0] })), box([0, 1.66, 0], [5.8, 0.06, 3.2], '#d8ccb2', stone())], pin: [2.85, 2.1, 0] },
-        cella: { name: 'חדר הפסל (נאוס)', objects: [box([0, 0, 0], [3.6, 2.2, 1.7], '#cdbf9f', stone({ opacity: 0.85, zb: -1 }))], pin: [-1.0, 0.3, 0.86] },
-      },
-    });
-  }
 
   // ---- a medieval castle: the walls, four towers, the keep, the gate and the moat
   {
@@ -39,6 +19,7 @@
     for (let i = -4; i <= 4; i += 2) crenels.push(box([i * 0.45, 0.95, 2.3], [0.3, 0.3, 0.38], '#b8b2aa', stone()));
     VL.models.add('castle', {
       title: 'טירה מימי הביניים',
+      words: ['טירה', 'טירות', 'ימי הביניים', 'אבירים', 'מבצר', 'חומה', 'castle', 'medieval', 'fortress', 'knight', 'אביר', 'פאודליזם'],
       camera: { yaw: -0.55, pitch: 0.4, dist: 14 },
       turn: false,
       parts: {

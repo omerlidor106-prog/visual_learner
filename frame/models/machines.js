@@ -1,12 +1,15 @@
-// Ready-made 3D models, technology: the cylinder of a car engine, a pair of gears and a light
-// bulb. Metal parts use `mat: 'metal'`, glass `mat: 'glass'`, light `mat: 'glow'`.
+// Ready-made 3D models, family "מכונות" (machines): engine_piston, gears.
+// Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
-  const { ball, box, cyl, rod, tube, flow, ring, scatter } = VL.models.make;
+  VL.models.family('machines', 'מכונות');
+  const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter } = VL.models.make;
+
 
   // ---- one cylinder of a four-stroke engine: cylinder, piston, rod, crankshaft, valves,
   // spark plug, fuel coming in and exhaust going out
   VL.models.add('engine_piston', {
     title: 'בוכנה במנוע',
+    words: ['מנוע', 'בוכנה', 'מנוע בעירה', 'צילינדר', 'בעירה פנימית', 'engine', 'piston', 'combustion', 'דלק'],
     camera: { yaw: -0.55, pitch: 0.2, dist: 12 },
     parts: {
       cylinder: { name: 'צילינדר', objects: [cyl([0, 0.9, 0], 1.0, 3.0, '#adb5bd', { mat: 'glass', opacity: 0.22, sides: 32, zb: -2 })], pin: [-1.0, 1.6, 0] },
@@ -42,6 +45,7 @@
     });
     VL.models.add('gears', {
       title: 'גלגלי שיניים',
+      words: ['גלגל שיניים', 'גלגלי שיניים', 'תמסורת', 'gear', 'gears', 'transmission', 'יחס העברה'],
       camera: { yaw: -0.3, pitch: 0.4, dist: 10 },
       turn: false,
       ground: false,
@@ -54,26 +58,6 @@
           objects: [tube(turn([-1.15, 0, 0], 1.4, 1), '#e63946', 0, { w: 0.04 }), tube(turn([1.35, 0, 0], 0.8, -1), '#2a9d8f', 0, { w: 0.04 })],
           pin: [-1.15, 1.9, 0.3],
         },
-      },
-    });
-  }
-
-  // ---- a light bulb: glass, the glowing filament, its supports, the base and its contact
-  {
-    const fil = Array.from({ length: 41 }, (_, i) => {
-      const t = i / 40;
-      return [-0.45 + 0.9 * t, 0.85 + 0.07 * Math.sin(t * Math.PI * 14), 0.07 * Math.cos(t * Math.PI * 14)];
-    });
-    VL.models.add('lightbulb', {
-      title: 'נורת להט',
-      camera: { yaw: -0.35, pitch: 0.2, dist: 9 },
-      turn: false,
-      parts: {
-        glass: { name: 'בועת זכוכית', objects: [ball([0, 0.9, 0], 1.25, '#e0fbfc', { mat: 'glass', opacity: 0.35, zb: -2 }), cyl([0, -0.35, 0], 0.55, 0.6, '#e0fbfc', { r2: 0.75, mat: 'glass', opacity: 0.35, zb: -2 })], pin: [-0.9, 1.6, 0.3] },
-        filament: { name: 'חוט להט', objects: [tube(fil, '#ffba08', 0, { w: 0.035, mat: 'glow' }), ball([0, 0.88, 0], 0.5, '#ffdd00', { mat: 'glow', opacity: 0.18 })], pin: [0, 0.95, 0.1] },
-        supports: { name: 'תומכים', objects: [rod([-0.45, 0.85, 0], [-0.2, -0.4, 0], 0.025, '#adb5bd', { mat: 'metal' }), rod([0.45, 0.85, 0], [0.2, -0.4, 0], 0.025, '#adb5bd', { mat: 'metal' }), rod([0, -0.5, 0], [0, 0.2, 0], 0.08, '#e9ecef', { mat: 'glass' })], pin: [0.32, 0.25, 0] },
-        base: { name: 'בסיס הברגה', objects: [cyl([0, -1.0, 0], 0.5, 0.75, '#ced4da', { mat: 'metal', sides: 28 }), ...[-0.75, -0.95, -1.15].map((y) => tube(ring([0, y, 0], 0.52, 0, 0, 28), '#868e96', 0, { w: 0.04 }))], pin: [0.5, -1.0, 0.2] },
-        contact: { name: 'מגע חשמלי', objects: [cyl([0, -1.45, 0], 0.2, 0.15, '#495057', { mat: 'metal' })], pin: [0, -1.5, 0.2] },
       },
     });
   }
