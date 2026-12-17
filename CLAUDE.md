@@ -132,13 +132,36 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   `model-kit.js` (`VL.models`: add / names / partsOf / expand; a scene `{model, active, labels?}` or an object
   `{shape:'model', model, at, scale, active}` becomes plain 3D objects; the lit part keeps full colour and a
   badge, the others fade to `DIM` 0.38, the camera turns toward it but never more than about 60° from the model's
-  own view, so a model is never shown from behind) and one file per domain in `models/` (`science.js`:
-  capacitor, atom, water, lever; `life.js`: cell, dna, plant, flower; `earth.js`: earth_layers, solar_system, volcano,
-  pyramid; `body.js`: heart, lungs, eye, brain, neuron, digestive; `chem.js`: methane, carbon_dioxide, salt_crystal,
-  states_of_matter; `physics.js`: pendulum, magnet, lens, circuit; `tech.js`: engine_piston, gears, lightbulb;
-  `space.js`: moon_phases, seasons, water_cycle; `history.js`: greek_temple, castle). Helpers: ball, box, cyl, egg
-  (ellipsoid), rod (cylinder between two points), tube (`w` = thickness), flow, label, ring, helix, scatter. New model = `VL.models.add(...)` in a domain file, then `node tools/build-model-list.mjs` (writes
-  `js/visual/model-names.js`, the names and Hebrew part names the AI is shown).
+  own view, so a model is never shown from behind).
+  Families (Omer, Dec 17: "as many families as possible, but small, so what goes to Gemini is small and exact"):
+  one small file per family in `frame/models/<family>.js`, which starts with `VL.models.family('id', 'Hebrew title')`.
+  The frame loads none of them at start: `frame/models/index.js` (`VL.modelIndex`, model → family, generated) lets
+  `host.js` see which models a picture names (`VL.models.missingIn`), load just those families (`VL.models.need`,
+  one `<script>` each) and then draw. 109 models in 30 families (Dec 17): ancient: pyramid, greek_temple, colosseum,
+  trireme; animals: fish, bird, insect, butterfly_cycle; atoms: atom, water, methane, carbon_dioxide, salt_crystal;
+  body_frame: skeleton, arm_muscles, tooth; body_organs: heart, lungs, eye, brain, digestive; body_systems: ear,
+  kidneys, skin; cells: cell, dna, neuron, plant_cell, bacterium, virus; city: house, skyscraper, bridge, factory;
+  computers: computer, smartphone, network; earth_inside: earth_layers, volcano, tectonic_plates; ecology: food_chain,
+  recycling, forest_layers; economy: money, market, bank, growth_chart; electricity: capacitor, magnet, circuit,
+  lightbulb, battery, electric_motor; energy: wind_turbine, solar_panel, dam, power_grid; food: food_plate,
+  food_pyramid; forces: lever, pendulum, pulley, inclined_plane; geometry: solids, coordinate_axes, fraction_wall,
+  pythagoras; government: parliament, scales_of_justice, ballot_box; landscapes: river, ocean_floor; light_sound:
+  lens, prism, wave; machines: engine_piston, gears, crane; maps: globe, compass, contour_map; matter:
+  states_of_matter, lab_setup; medieval: castle, catapult; music: guitar, piano, drum; plants: plant, flower, tree,
+  seed_germination; space: solar_system, moon_phases, rocket, satellite, galaxy; sports: soccer_field,
+  olympic_podium, running_track; transport: car, airplane, train, ship, bicycle; weather: seasons, water_cycle,
+  thunderstorm, greenhouse_effect.
+  Each model has `words` (Hebrew and English words a text about it would use). `js/ai/model-pick.js` matches a
+  section's text against every model's title, words and part names (Hebrew prefixes ו ה ב ל מ ש כ and plural
+  endings forgiven) and only the best few (at most 6, level 3+) are listed in that section's request
+  (`prompt.js userPrompt`); the instructions themselves list no models, so they stay short and the same for
+  every request. Watch for Hebrew words with two meanings (עלה = leaf / went up: removed from `plants`).
+  Helpers: ball, box, cyl, egg (ellipsoid), rod (cylinder between two points), tube (`w` = thickness), flow, label,
+  ring, helix, scatter; `zb` pushes an object forward or back in the drawing order (a big flat plate under small
+  things needs a negative `zb`). New model = `VL.models.add(...)` in a family file (keep a family to 2-6 models; a
+  new family = a new file), then `node tools/build-model-list.mjs` (writes `js/visual/model-names.js` and
+  `frame/models/index.js`; a test fails if the index is stale). See it: `node tools/model-sheet.cjs out.png
+  <names or families> [--big] [--dark] [--part]` draws them through the real frame into one sheet.
   The illustration library (Omer, Dec 13: pictures for many fields of life, like the range of emoji):
   `icon-kit.js` (`VL.icons`: has / into / put / load; packs load lazily, one `<script>` per domain) and
   `icons/<domain>.js` (science, life, earth, history, economy, general, body, tech, food, arts; `icons/index.js` says which pack holds

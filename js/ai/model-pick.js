@@ -47,14 +47,12 @@ const TABLE = Object.entries(MODELS).map(([name, m]) => {
   return { name, keys: [...keys] };
 });
 
-// a phrase of several words appears in the text, its first word perhaps with a prefix ("ממערכת השמש")
-function phrase(flat, k) {
-  if (flat.includes(' ' + k + ' ')) return true;
-  const i = flat.indexOf(k.slice(k.indexOf(' ')));
-  for (let at = i; at > 0; at = flat.indexOf(k.slice(k.indexOf(' ')), at + 1)) {
-    const before = flat.slice(flat.lastIndexOf(' ', at - 1) + 1, at);
-    if (forms(before).has(k.slice(0, k.indexOf(' ')))) return true;
-  }
+// a phrase of several words appears in the text, each word perhaps with a prefix or an ending
+// ("ממערכת השמש" for "מערכת השמש", "שרשרת המזון" for "שרשרת מזון")
+function phrase(list, k) {
+  const ks = k.split(' ');
+  const fits = (w, kw) => { const f = forms(w); return f.has(kw) || [...bare(kw)].some((x) => x.length >= 3 && f.has(x)); };
+  for (let i = 0; i + ks.length <= list.length; i++) if (ks.every((kw, j) => fits(list[i + j], kw))) return true;
   return false;
 }
 
@@ -67,14 +65,14 @@ export function pickModels(text, max = 6) {
   const list = wordsOf(text);
   const seen = new Set();
   for (const w of list) for (const f of forms(w)) seen.add(f);
-  const flat = ' ' + list.join(' ') + ' ';
   const scored = [];
   for (const { name, keys } of TABLE) {
     let score = 0, strong = 0;
     for (const [k, wt] of keys) {
-      const hit = k.includes(' ') ? phrase(flat, k) : seen.has(k) || [...bare(k)].some((f) => f !== k && f.length >= 3 && seen.has(f));
+      const many = k.includes(' ');
+      const hit = many ? phrase(list, k) : seen.has(k) || [...bare(k)].some((f) => f !== k && f.length >= 3 && seen.has(f));
       if (!hit) continue;
-      score += wt;
+      score += many ? wt + 2 : wt; // a phrase is surer than one word
       if (wt >= 3) strong++;
     }
     // a model needs one of its own words, or several of its parts' names, to count

@@ -1,8 +1,9 @@
-// Ready-made 3D models, family "העולם העתיק" (ancient): pyramid, greek_temple.
+// Ready-made 3D models, family "העולם העתיק" (ancient): pyramid, greek_temple, colosseum, trireme.
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('ancient', 'העולם העתיק');
   const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter } = VL.models.make;
+  const PI = Math.PI;
   const stone = (more) => ({ mat: 'matte', ...more });
 
   // ---- pyramid (history): the pyramid, its base, the burial chamber, a passage, the capstone
@@ -38,6 +39,48 @@
         entablature: { name: 'כרכוב', objects: [box([0, 1.4, 0], [5.7, 0.38, 3.1], '#e6dcc5', stone())], pin: [-2.0, 1.4, 1.55] },
         pediment: { name: 'גמלון וגג', objects: [box([0, 1.95, 0.78], [5.95, 0.12, 1.78], '#efe6d2', stone({ tilt: [0.4, 0, 0] })), box([0, 1.95, -0.78], [5.95, 0.12, 1.78], '#efe6d2', stone({ tilt: [-0.4, 0, 0] })), box([0, 1.66, 0], [5.8, 0.06, 3.2], '#d8ccb2', stone())], pin: [2.85, 2.1, 0] },
         cella: { name: 'חדר הפסל (נאוס)', objects: [box([0, 0, 0], [3.6, 2.2, 1.7], '#cdbf9f', stone({ opacity: 0.85, zb: -1 }))], pin: [-1.0, 0.3, 0.86] },
+      },
+    });
+  }
+
+  // ---- the Colosseum in Rome: the outer wall of arches in three storeys, the arena, the seats, the passages under the arena
+  {
+    const arches = [], R = 2.3, n = 28;
+    for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) {
+      const t = (i / n) * PI * 2;
+      if (Math.sin(t) > 0.55) continue; // the front is broken away, so the inside shows (as it is today)
+      arches.push(box([R * Math.cos(t), -0.85 + k * 0.6, R * 0.8 * Math.sin(t)], [0.12, 0.55, 0.18], '#e9d8a6', stone({ tilt: [0, -t, 0] })));
+    }
+    VL.models.add('colosseum', {
+      title: 'הקולוסיאום',
+      words: ['קולוסיאום', 'רומא', 'רומא העתיקה', 'האימפריה הרומית', 'גלדיאטורים', 'זירה', 'אמפיתיאטרון', 'colosseum', 'rome', 'roman', 'gladiators', 'arena', 'amphitheatre'],
+      camera: { yaw: -0.3, pitch: 0.5, dist: 11 },
+      parts: {
+        outer_wall: { name: 'חומה חיצונית וקשתות', objects: [...arches, ...[0, 1, 2].map((k) => tube(ring([0, -0.55 + k * 0.6, 0], R, 0, 0, 56).map((p) => [p[0], p[1], p[2] * 0.8]).filter((p) => p[2] / (R * 0.8) < 0.6), '#ddb892', 0, { w: 0.06 }))], pin: [-R, 0.6, 0] },
+        seats: { name: 'מושבי הצופים', objects: [0, 1, 2, 3].map((k) => tube(ring([0, -1.0 + k * 0.25, 0], 1.25 + k * 0.28, 0, 0, 48).map((p) => [p[0], p[1], p[2] * 0.8]), '#cdb891', 0, { w: 0.12, mat: 'matte' })), pin: [1.6, -0.3, -1.0] },
+        arena: { name: 'הזירה', objects: [cyl([0, -1.15, 0], 1.05, 0.06, '#e9c46a', { mat: 'matte', sides: 40 })], pin: [0, -1.1, 0.4] },
+        hypogeum: { name: 'מעברים תת־קרקעיים', objects: [-0.5, -0.2, 0.1, 0.4].map((x) => box([x, -1.25, 0], [0.12, 0.2, 1.2], '#9c6644', stone({ opacity: 0.8 }))), pin: [0.4, -1.3, 0.6] },
+        gladiators: { name: 'לוחמים בזירה', objects: [[-0.3, 0.2], [0.3, -0.2]].flatMap(([x, z]) => [cyl([x, -0.95, z], 0.07, 0.35, '#9c2f2f', { mat: 'matte' }), ball([x, -0.72, z], 0.07, '#f4c7a1', { mat: 'soft' })]), pin: [0.3, -0.7, -0.2] },
+      },
+    });
+  }
+
+  // ---- a trireme, the warship of ancient Greece: the hull, three rows of oars, the sail and mast, the bronze ram, the steering oar
+  {
+    const oars = [];
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 8; i++) for (const s of [1, -1]) oars.push(rod([-1.6 + i * 0.45, -0.15 + k * 0.18, s * 0.45], [-1.75 + i * 0.45, -0.75 + k * 0.05, s * (1.3 + k * 0.15)], 0.02, '#d4a373'));
+    VL.models.add('trireme', {
+      title: 'טרירמה (ספינת מלחמה עתיקה)',
+      words: ['טרירמה', 'ספינה עתיקה', 'ספינת מלחמה', 'משוטים', 'חותרים', 'קרב ימי', 'סלמיס', 'הפניקים', 'trireme', 'galley', 'ancient ship', 'oars', 'naval battle', 'יוון העתיקה'],
+      camera: { yaw: -0.6, pitch: 0.38, dist: 10 },
+      parts: {
+        hull: { name: 'גוף הספינה', objects: [box([0, -0.2, 0], [4.2, 0.6, 0.9], '#7f5539', stone({ mat: 'glossy' })), cyl([2.1, -0.2, 0], 0.45, 0.6, '#7f5539', { sides: 3, mat: 'glossy' }), tube([[-2.1, -0.1, 0], [-2.5, 0.3, 0], [-2.4, 0.8, 0]], '#7f5539', 0, { w: 0.12 })], pin: [-1.0, 0.1, 0.45] },
+        oars: { name: 'שלוש שורות משוטים', objects: oars, pin: [0.2, -0.6, 1.4] },
+        mast: { name: 'תורן ומפרש', objects: [rod([0, 0.1, 0], [0, 2.6, 0], 0.05, '#5c3d2e'), rod([0, 2.4, -1.0], [0, 2.4, 1.0], 0.03, '#5c3d2e'), box([0.02, 1.65, 0], [0.02, 1.4, 1.9], '#f1e3c8', { mat: 'soft' }), box([0.04, 1.65, 0], [0.02, 0.3, 1.9], '#9c2f2f', { mat: 'soft' })], pin: [0.05, 2.2, 0.9] },
+        ram: { name: 'חרטום ניגוח מברונזה', objects: [cyl([2.65, -0.42, 0], 0.12, 0.5, '#b08968', { axis: 'x', r2: 0, mat: 'metal' })], pin: [2.85, -0.42, 0] },
+        rudder: { name: 'משוט היגוי', objects: [rod([-1.9, 0.3, 0.5], [-2.4, -0.7, 0.6], 0.04, '#5c3d2e'), box([-2.4, -0.7, 0.6], [0.06, 0.5, 0.25], '#5c3d2e', { tilt: [0, 0, 0.45] })], pin: [-2.4, -0.6, 0.6] },
+        eye: { name: 'עין מצוירת', objects: [ball([2.05, -0.05, 0.42], 0.09, '#ffffff', { mat: 'glossy' }), ball([2.08, -0.05, 0.48], 0.05, '#212529')], pin: [2.05, 0.0, 0.5] },
+        sea: { name: 'ים', objects: [box([0, -0.82, 0], [6.4, 0.04, 3.8], '#48cae4', { mat: 'glossy', opacity: 0.45 })], pin: [2.9, -0.82, 1.6] },
       },
     });
   }
