@@ -167,8 +167,13 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   `icons/<domain>.js` (science, life, earth, history, economy, general, body, tech, food, arts; `icons/index.js` says which pack holds
   each name). Made by `node tools/build-icons.mjs` from Fluent Emoji Flat (Microsoft, MIT licence,
   `icons/LICENSE-fluent-emoji.txt`; npm @iconify-json/fluent-emoji-flat) plus hand-drawn science icons in
-  `tools/icons/custom.json`; the chosen names are in `tools/icons/list.json`, and the catalog the AI is shown
-  in `js/visual/icon-names.js`. Cards, diagram items (`icon`) and labelled figures (`art`, parts `spot` /
+  `tools/icons/custom.json`; the chosen names are in `tools/icons/list.json`, the full catalog in
+  `js/visual/icon-names.js`. Since Dec 17 the AI is not shown the whole catalog (it was about a third of the
+  instructions): `js/visual/icon-words.js` gives each name Hebrew words, `js/ai/icon-pick.js` picks the names
+  that fit the section plus a small general set (`CORE`: people, arrows, yes/no, time ...), at most 50, and
+  `prompt.js userPrompt` lists them after the section text. Both pickers share `js/ai/word-match.js` (Hebrew
+  prefixes and endings; a 3-letter word with ה also stands for itself without it: הלב = לב). A new icon wants
+  Hebrew words in `icon-words.js` (avoid words hidden inside others: חירות in בחירות). `tests/pick.test.mjs`. Cards, diagram items (`icon`) and labelled figures (`art`, parts `spot` /
   `icon`) use them; an unknown name falls back to an emoji or nothing.
   `scene3d-paint.js` (`VL.scene3d`: how far a 3D scene reaches, light and shade, drawing each object back
   to front; split from `plugins/scene3d.js` on Dec 12 with Omer's yes, which keeps motion, camera, turning by hand);
