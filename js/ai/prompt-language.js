@@ -9,19 +9,8 @@
 // read lights up. Since Dec 17 the models are not listed here: only the few that fit the section
 // go with it (prompt.js userPrompt, js/ai/model-pick.js), so these instructions stay the same for
 // every request (Google answers repeated instructions faster and cheaper) and short however many
-// models there are.
-
-import { ICON_NAMES } from '../visual/icon-names.js';
-
-// "field: name, name, …" for each field, every name once
-const ICON_CATALOG = (() => {
-  const seen = new Set();
-  return Object.entries(ICON_NAMES).map(([dom, names]) => {
-    const own = names.filter((n) => !seen.has(n));
-    own.forEach((n) => seen.add(n));
-    return dom + ': ' + own.join(', ');
-  }).join('\n');
-})();
+// models there are. The same for the illustrations: only those that fit the section go with it
+// (js/ai/icon-pick.js).
 
 export const LEVEL_RULES = `Levels:
 1 = still picture: an idea type (process, timeline, compare, cycle, tree, cause, plot, labelled) or a still diagram; no movement.
@@ -47,7 +36,7 @@ A story, a news item, a letter or any text that teaches nothing still gets a pic
 (where and when, the people, the key objects) as "labelled" with "art", or "cards" with icons; a plot that moves on -> "timeline" or "cause".
 
 Idea types. A "node" is {"id":"n1","text":"short name (1-4 words)","note":"one short line explaining it","icon":"illustration name","tone":"..."}.
-Give every node a unique string id, a fitting icon and a short note. "icon" is a NAME from the illustration library below (drawn as
+Give every node a unique string id, a fitting icon and a short note. "icon" is a NAME from the illustration list given after the section text (drawn as
 a polished colour illustration); only if nothing there fits, one emoji. Pick icons that show the meaning, not decoration. Use 3 to 7 nodes. "tone" colours by MEANING and is one of:
 good, bad, warn, info, neutral, plus, minus, or a colour name (blue, green, red, orange, purple, teal, pink); the same tone for the same kind of thing.
 - "process": {"kind":"process","nodes":[node,...] (in order),"active":"n1","dir":"row"|"col" (optional)}
@@ -120,6 +109,5 @@ may contain "{id}" or "{id:2}" to show a slider's value. Use this so moving a sl
 A number that follows a slider must start with "=" ("r":"=0.5+V/10"), never a bare name. Never put "{id}" inside a LaTeX formula (tex, sym, big with tex:true):
 write formulas with plain letters, and show values in a separate text such as "d = {d} mm". In a "plot", a curve's "f" uses slider ids directly.
 In scene3d use exactly the field names above (at, size, r, from, to, path) with plain numbers, so every object can be drawn.
-
-Illustration library (use these exact names for "icon", "art" and icon items), by field:
-${ICON_CATALOG}`;
+Illustrations: after the section text comes a list of illustration names that fit it. Use those exact names for "icon",
+"art" and icon items; never invent a name. If none fits, use one emoji instead.`;
