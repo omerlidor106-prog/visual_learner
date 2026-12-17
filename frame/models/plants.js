@@ -1,4 +1,4 @@
-// Ready-made 3D models, family "צמחים" (plants): plant, flower.
+// Ready-made 3D models, family "צמחים" (plants): plant, flower, tree, seed_germination.
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('plants', 'צמחים');
@@ -72,6 +72,47 @@
         ovary: { name: 'שחלה', objects: [egg([0, 0.45, 0], [0.32, 0.38, 0.32], '#80ed99', { mat: 'glass', opacity: 0.6 }), ...[[-0.1, 0.4, 0.1], [0.1, 0.5, -0.05], [0.02, 0.32, -0.12]].map((p) => ball(p, 0.07, '#ffd166', { zb: 0.5 }))], pin: [0.3, 0.4, 0.2] },
         stalk: { name: 'עוקץ', objects: [rod([0, -2.2, 0], [0, 0.05, 0], 0.11, '#52b788', { mat: 'soft' }), egg([0, 0.08, 0], [0.32, 0.14, 0.32], '#52b788', { mat: 'soft' })], pin: [0, -1.2, 0.1] },
         pollen: { name: 'אבקה', objects: [flow([[0.55, 1.75, 0], [0.9, 2.6, 0.5], [0.3, 2.7, 0.2], [0, 2.15, 0]], 5, '#ffbe0b', { r: 0.05, speed: 0.15 })], pin: [0.9, 2.6, 0.5] },
+      },
+    });
+  }
+
+  // ---- a tree: the crown of leaves, branches, trunk and bark, roots under the ground, fruit, the air it takes and gives
+  {
+    const crown = [[0, 2.4, 0, 1.2], [-0.9, 2.0, 0.3, 0.85], [0.95, 2.05, -0.2, 0.9], [0.2, 3.05, -0.3, 0.8], [-0.3, 2.2, -0.8, 0.8], [0.4, 2.0, 0.8, 0.75]].map(([x, y, z, r], i) => ball([x, y, z], r, i % 2 ? '#40916c' : '#52b788', { mat: 'soft' }));
+    const roots = [[1.3, -2.0, 0.3], [-1.2, -1.9, 0.5], [0.3, -2.4, -0.9], [-0.5, -2.3, -0.7], [0.9, -2.2, 1.0]].map((p) => tube([[0, -1.2, 0], [p[0] * 0.4, -1.5, p[2] * 0.4], p], '#9c6644', 0, { w: 0.06, mat: 'matte' }));
+    VL.models.add('tree', {
+      title: 'עץ',
+      words: ['עץ', 'עצים', 'יער', 'יערות', 'גזע', 'ענפים', 'צמרת', 'קליפה', 'tree', 'trees', 'forest', 'trunk', 'branches', 'פרי', 'פירות'],
+      camera: { yaw: -0.4, pitch: 0.15, dist: 12 },
+      turn: false,
+      parts: {
+        crown: { name: 'צמרת ועלים', objects: crown, pin: [0.2, 3.7, 0] },
+        branches: { name: 'ענפים', objects: [rod([0, 0.9, 0], [-0.9, 1.9, 0.3], 0.1, '#7f5539', { mat: 'matte' }), rod([0, 1.1, 0], [0.9, 1.95, -0.2], 0.1, '#7f5539', { mat: 'matte' }), rod([0, 1.4, 0], [0.3, 2.6, -0.3], 0.09, '#7f5539', { mat: 'matte' })], pin: [-0.6, 1.55, 0.3] },
+        trunk: { name: 'גזע וקליפה', objects: [cyl([0, -0.15, 0], 0.32, 2.3, '#7f5539', { r2: 0.22, mat: 'matte', sides: 18 })], pin: [0.3, -0.3, 0.2] },
+        roots: { name: 'שורשים', objects: roots, pin: [1.3, -2.0, 0.3] },
+        ground: { name: 'אדמה', objects: [box([0, -1.75, 0], [4.4, 1.2, 3.0], '#b08968', { mat: 'matte', opacity: 0.4, zb: 1 }), box([0, -1.15, 0], [4.4, 0.04, 3.0], '#74c69d', { mat: 'matte', opacity: 0.8 })], pin: [-2.0, -1.5, 1.4] },
+        fruit: { name: 'פירות', objects: [[-0.6, 1.6, 1.0], [0.9, 1.5, 0.7], [0.3, 2.3, 1.15], [-1.2, 2.0, 0.9]].map((p) => ball(p, 0.13, '#e63946', { mat: 'glossy' })), pin: [0.9, 1.5, 0.8] },
+        air: { name: 'פחמן דו־חמצני נכנס, חמצן יוצא', objects: [flow([[-3.0, 3.2, 0.5], [-2.0, 2.8, 0.4], [-1.2, 2.5, 0.3]], 4, '#adb5bd', { r: 0.07, speed: 0.1 }), flow([[1.2, 2.6, 0.2], [2.1, 3.0, 0.3], [3.0, 3.4, 0.4]], 4, '#4cc9f0', { r: 0.07, speed: 0.1 })], pin: [2.6, 3.3, 0.4] },
+      },
+    });
+  }
+
+  // ---- a seed sprouting, in four stages side by side: the seed in the soil, the first root, the first leaves, a young plant
+  {
+    const xs = [-2.4, -0.8, 0.8, 2.4];
+    VL.models.add('seed_germination', {
+      title: 'נביטת זרע',
+      words: ['נביטה', 'זרע', 'זרעים', 'נבט', 'שתיל', 'פסיגים', 'עלי פסיג', 'germination', 'seed', 'seeds', 'seedling', 'sprout', 'צמיחה'],
+      camera: { yaw: -0.15, pitch: 0.2, dist: 11 },
+      turn: false,
+      parts: {
+        soil: { name: 'אדמה', objects: [box([0, -0.9, 0], [6.4, 1.6, 1.4], '#9c6644', { mat: 'matte', opacity: 0.28, zb: 1 }), box([0, -0.1, 0], [6.4, 0.03, 1.4], '#6f4518', { mat: 'matte', opacity: 0.8 })], pin: [-3.1, -1.3, 0.7] },
+        seed: { name: 'זרע וקליפת הזרע', objects: xs.slice(0, 2).map((x) => egg([x, -0.7, 0], [0.28, 0.2, 0.2], '#d4a373', { mat: 'glossy' })), pin: [xs[0], -0.55, 0.2] },
+        root: { name: 'שורשון', objects: xs.slice(1).map((x, i) => tube([[x, -0.7, 0], [x + 0.05, -1.05 - i * 0.1, 0], [x - 0.02, -1.4 - i * 0.12, 0]], '#f1e9da', 0, { w: 0.03 + i * 0.01 })), pin: [xs[1], -1.2, 0.1] },
+        shoot: { name: 'נבטון (גבעול)', objects: xs.slice(2).map((x, i) => tube([[x, -0.65, 0], [x + 0.1, -0.1, 0], [x, 0.4 + i * 0.6, 0]], '#80b918', 0, { w: 0.04 + i * 0.015 })), pin: [xs[2] + 0.1, 0.1, 0.1] },
+        cotyledons: { name: 'עלי פסיג', objects: xs.slice(2).flatMap((x, i) => [1, -1].map((s) => egg([x + s * 0.22, 0.45 + i * 0.45, 0], [0.24, 0.05, 0.13], '#a7c957', { mat: 'soft', tilt: [0, 0, s * 0.35] }))), pin: [xs[2] + 0.25, 0.5, 0.1] },
+        leaves: { name: 'עלים אמיתיים', objects: [1, -1].map((s) => egg([xs[3] + s * 0.3, 1.45, 0], [0.38, 0.05, 0.2], '#2b9348', { mat: 'soft', tilt: [0, s * 0.4, s * 0.5] })), pin: [xs[3] + 0.4, 1.6, 0] },
+        water: { name: 'מים', objects: [flow([[-3.0, 1.6, 0.3], [-2.6, 0.6, 0.3], [-2.4, -0.5, 0.2]], 4, '#4cc9f0', { r: 0.06, speed: 0.12 })], pin: [-2.9, 1.3, 0.3] },
       },
     });
   }

@@ -1,4 +1,4 @@
-// Ready-made 3D models, family "מכונות" (machines): engine_piston, gears.
+// Ready-made 3D models, family "מכונות" (machines): engine_piston, gears, crane.
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('machines', 'מכונות');
@@ -58,6 +58,27 @@
           objects: [tube(turn([-1.15, 0, 0], 1.4, 1), '#e63946', 0, { w: 0.04 }), tube(turn([1.35, 0, 0], 0.8, -1), '#2a9d8f', 0, { w: 0.04 })],
           pin: [-1.15, 1.9, 0.3],
         },
+      },
+    });
+  }
+
+  // ---- a tower crane: its base, the tower (mast), the operator's cab, the jib, the counterweight, the trolley, the hook and its load
+  {
+    const lattice = [];
+    for (let i = 0; i < 9; i++) lattice.push(rod([-0.25, -1.6 + i * 0.45, 0.25], [0.25, -1.15 + i * 0.45, 0.25], 0.02, '#ffb703', { mat: 'metal' }), rod([0.25, -1.6 + i * 0.45, -0.25], [-0.25, -1.15 + i * 0.45, -0.25], 0.02, '#ffb703', { mat: 'metal' }));
+    VL.models.add('crane', {
+      title: 'מנוף בנייה',
+      words: ['עגורן', 'עגורנים', 'מנוף בנייה', 'אתר בנייה', 'הרמה', 'משקל נגד', 'crane', 'tower crane', 'construction', 'counterweight', 'מומנט', 'שיווי משקל'],
+      camera: { yaw: -0.5, pitch: 0.2, dist: 13 },
+      parts: {
+        base: { name: 'בסיס', objects: [box([0, -1.85, 0], [1.4, 0.4, 1.4], '#adb5bd', { mat: 'matte' })], pin: [0.7, -1.8, 0.7] },
+        mast: { name: 'תורן', objects: [...[[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]].map(([x, z]) => rod([x, -1.65, z], [x, 2.4, z], 0.04, '#ffb703', { mat: 'metal' })), ...lattice], pin: [0.3, 0.4, 0.3] },
+        cab: { name: 'תא המפעיל', objects: [box([0.45, 2.3, 0.45], [0.5, 0.45, 0.5], '#f8f9fa', { mat: 'glossy' }), box([0.71, 2.33, 0.45], [0.02, 0.3, 0.4], '#48cae4', { mat: 'glass' })], pin: [0.7, 2.4, 0.5] },
+        jib: { name: 'זרוע', objects: [rod([-1.6, 2.6, 0], [3.8, 2.6, 0], 0.07, '#ffb703', { mat: 'metal' }), rod([0, 3.4, 0], [3.8, 2.65, 0], 0.025, '#495057', { mat: 'metal' }), rod([0, 3.4, 0], [-1.6, 2.65, 0], 0.025, '#495057', { mat: 'metal' }), rod([0, 2.4, 0], [0, 3.45, 0], 0.05, '#ffb703', { mat: 'metal' })], pin: [3.0, 2.75, 0] },
+        counterweight: { name: 'משקל נגד', objects: [box([-1.35, 2.3, 0], [0.6, 0.5, 0.5], '#6c757d', { mat: 'matte' })], pin: [-1.35, 2.0, 0.3] },
+        trolley: { name: 'עגלה נעה', objects: [box([2.6, 2.45, 0], [0.4, 0.18, 0.3], '#e63946', { mat: 'glossy' })], pin: [2.6, 2.35, 0.2] },
+        hook: { name: 'כבל ווו', objects: [rod([2.6, 2.4, 0], [2.6, 0.3, 0], 0.015, '#212529', { mat: 'metal' }), cyl([2.6, 0.25, 0], 0.09, 0.15, '#495057', { mat: 'metal' })], pin: [2.6, 1.0, 0] },
+        load: { name: 'מטען', objects: [box([2.6, -0.15, 0], [0.9, 0.5, 0.5], '#9c6644', { mat: 'matte' }), rod([2.6, 0.2, 0], [2.2, 0.1, 0], 0.012, '#212529'), rod([2.6, 0.2, 0], [3.0, 0.1, 0], 0.012, '#212529')], pin: [3.05, -0.15, 0.25] },
       },
     });
   }

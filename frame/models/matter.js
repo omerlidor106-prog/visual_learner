@@ -1,4 +1,4 @@
-// Ready-made 3D models, family "חומר ומעבדה" (matter): states_of_matter.
+// Ready-made 3D models, family "חומר ומעבדה" (matter): states_of_matter, lab_setup.
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('matter', 'חומר ומעבדה');
@@ -25,4 +25,21 @@
       },
     });
   }
+
+  // ---- a chemistry lab: a burner, a stand with a flask heating a liquid, a thermometer, test tubes in a rack, a beaker, goggles
+  VL.models.add('lab_setup', {
+    title: 'מעבדת כימיה',
+    words: ['מעבדה', 'ניסוי', 'ניסויים', 'מבחנה', 'מבחנות', 'כוס כימית', 'מבער', 'בונזן', 'חימום', 'תגובה כימית', 'laboratory', 'lab', 'experiment', 'test tube', 'beaker', 'flask', 'burner'],
+    camera: { yaw: -0.4, pitch: 0.3, dist: 10 },
+    parts: {
+      burner: { name: 'מבער', objects: [cyl([0, -1.25, 0], 0.4, 0.15, '#495057', { mat: 'metal' }), rod([0, -1.2, 0], [0, -0.55, 0], 0.09, '#adb5bd', { mat: 'metal' }), egg([0, -0.3, 0], [0.12, 0.28, 0.12], '#4361ee', { mat: 'glow', opacity: 0.85 })], pin: [0.4, -1.0, 0.2] },
+      stand: { name: 'כן ותפסנית', objects: [box([-0.9, -1.3, 0], [0.9, 0.06, 0.7], '#343a40', { mat: 'metal' }), rod([-1.2, -1.3, 0], [-1.2, 1.4, 0], 0.04, '#adb5bd', { mat: 'metal' }), rod([-1.2, 0.85, 0], [-0.1, 0.85, 0], 0.03, '#adb5bd', { mat: 'metal' }), cyl([0, 0.1, 0], 0.55, 0.03, '#868e96', { mat: 'metal', sides: 20 })], pin: [-1.2, 1.2, 0] },
+      flask: { name: 'בקבוק ארלנמאייר', objects: [cyl([0, 0.5, 0], 0.55, 0.75, '#e0fbfc', { r2: 0.14, mat: 'glass', opacity: 0.35 }), cyl([0, 1.05, 0], 0.14, 0.4, '#e0fbfc', { mat: 'glass', opacity: 0.35 })], pin: [0.5, 0.6, 0.2] },
+      liquid: { name: 'תמיסה רותחת', objects: [cyl([0, 0.3, 0], 0.5, 0.35, '#2ec4b6', { r2: 0.38, mat: 'glossy', opacity: 0.8 }), flow([[0.1, 0.3, 0], [0.05, 0.6, 0], [0, 1.0, 0], [0, 1.6, 0]], 5, '#e0fbfc', { r: 0.05, speed: 0.12, opacity: 0.8 })], pin: [-0.3, 0.3, 0.3] },
+      thermometer: { name: 'מדחום', objects: [rod([0.1, 1.9, 0], [0.08, 0.35, 0], 0.03, '#f8f9fa', { mat: 'glass' }), rod([0.08, 0.95, 0.02], [0.08, 0.4, 0.02], 0.015, '#e63946')], pin: [0.1, 1.8, 0] },
+      test_tubes: { name: 'מבחנות', objects: [box([1.7, -0.85, 0], [1.3, 0.1, 0.5], '#7f5539', { mat: 'matte' }), ...[1.3, 1.7, 2.1].flatMap((x, i) => [cyl([x, -0.6, 0], 0.11, 0.9, '#e0fbfc', { mat: 'glass', opacity: 0.4 }), cyl([x, -0.85, 0], 0.1, 0.4, ['#e63946', '#ffd60a', '#8338ec'][i], { mat: 'glossy', opacity: 0.85 })])], pin: [2.1, -0.15, 0] },
+      beaker: { name: 'כוס כימית', objects: [cyl([-2.0, -0.85, 0.3], 0.45, 0.9, '#e0fbfc', { mat: 'glass', opacity: 0.35 }), cyl([-2.0, -1.05, 0.3], 0.43, 0.5, '#90e0ef', { mat: 'glossy', opacity: 0.7 })], pin: [-2.0, -0.4, 0.3] },
+      bench: { name: 'שולחן מעבדה', objects: [box([0, -1.45, 0], [5.0, 0.2, 2.0], '#adb5bd', { mat: 'matte' })], pin: [2.2, -1.4, 0.9] },
+    },
+  });
 })();

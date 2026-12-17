@@ -1,4 +1,4 @@
-// Ready-made 3D models, family "חשמל ומגנטיות" (electricity): capacitor, magnet, circuit, lightbulb.
+// Ready-made 3D models, family "חשמל ומגנטיות" (electricity): capacitor, magnet, circuit, lightbulb, battery, electric_motor.
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('electricity', 'חשמל ומגנטיות');
@@ -123,4 +123,36 @@
       },
     });
   }
+
+  // ---- a battery (dry cell): the case, the + and − ends, the paste inside, the carbon rod, electrons flowing out through a wire
+  VL.models.add('battery', {
+    title: 'סוללה',
+    words: ['סוללה', 'סוללות', 'תא חשמלי', 'מצבר', 'אנרגיה כימית', 'קוטב חיובי', 'קוטב שלילי', 'battery', 'batteries', 'cell', 'anode', 'cathode', 'electrolyte', 'אלקטרוליט'],
+    camera: { yaw: -0.45, pitch: 0.25, dist: 8 },
+    parts: {
+      case: { name: 'מעטפת (אבץ, הקוטב השלילי)', objects: [cyl([0, 0, 0], 0.8, 2.6, '#adb5bd', { mat: 'metal', sides: 32, opacity: 0.35, zb: -1 }), cyl([0, -1.2, 0], 0.82, 0.25, '#212529', { mat: 'glossy', sides: 32 })], pin: [-0.8, -0.3, 0.3] },
+      positive: { name: 'קוטב חיובי (+)', objects: [cyl([0, 1.4, 0], 0.28, 0.2, '#ced4da', { mat: 'metal' }), cyl([0, 1.2, 0], 0.82, 0.2, '#e63946', { mat: 'glossy', sides: 32 })], pin: [0, 1.55, 0.2] },
+      negative: { name: 'קוטב שלילי (−)', objects: [cyl([0, -1.38, 0], 0.7, 0.06, '#ced4da', { mat: 'metal', sides: 32 })], pin: [0.6, -1.4, 0.2] },
+      electrolyte: { name: 'משחת אלקטרוליט', objects: [cyl([0, 0, 0], 0.68, 2.2, '#e9c46a', { mat: 'soft', sides: 28, opacity: 0.55 })], pin: [0.68, 0.3, 0.2] },
+      carbon_rod: { name: 'מוט פחם', objects: [rod([0, 1.1, 0], [0, -0.9, 0], 0.12, '#343a40', { mat: 'matte' })], pin: [0.05, -0.5, 0.12] },
+      electrons: { name: 'זרם אלקטרונים', objects: [tube([[0.75, -1.35, 0], [1.8, -1.3, 0], [2.0, 0, 0], [1.8, 1.45, 0], [0.25, 1.5, 0]], '#b08968', 0, { w: 0.03 }), flow([[0.75, -1.35, 0], [1.8, -1.3, 0], [2.0, 0, 0], [1.8, 1.45, 0], [0.25, 1.5, 0]], 6, '#3a86ff', { r: 0.06, speed: 0.12 }), ball([2.0, 0.0, 0], 0.18, '#ffd60a', { mat: 'glow' })], pin: [2.0, 0.3, 0] },
+    },
+  });
+
+  // ---- an electric motor: magnets, the coil (armature) between them, the commutator and brushes, the shaft, the current and the turning
+  VL.models.add('electric_motor', {
+    title: 'מנוע חשמלי',
+    words: ['מנוע חשמלי', 'מנועים חשמליים', 'סליל', 'אלקטרומגנט', 'שדה מגנטי', 'electric motor', 'motor', 'coil', 'armature', 'commutator', 'electromagnet'],
+    camera: { yaw: -0.5, pitch: 0.35, dist: 9 },
+    parts: {
+      magnet_n: { name: 'מגנט צפון (N)', objects: [box([-1.5, 0.3, 0], [0.6, 1.6, 1.2], '#e63946', { mat: 'glossy' })], pin: [-1.5, 1.1, 0] },
+      magnet_s: { name: 'מגנט דרום (S)', objects: [box([1.5, 0.3, 0], [0.6, 1.6, 1.2], '#3a86ff', { mat: 'glossy' })], pin: [1.5, 1.1, 0] },
+      field: { name: 'שדה מגנטי', objects: [-0.4, 0.3, 1.0].map((y) => arrow([-1.15, y, 0.7], [1.15, y, 0.7], '#adb5bd', { w: 0.02, dash: true })), pin: [0, 1.0, 0.7] },
+      coil: { name: 'סליל (עוגן)', objects: [tube([[-0.8, 0.3, -0.6], [-0.8, 0.3, 0.5], [0.8, 0.3, 0.5], [0.8, 0.3, -0.6]], '#d4a373', 0, { w: 0.06, mat: 'metal' }), tube([[-0.75, 0.32, -0.6], [-0.75, 0.32, 0.45], [0.75, 0.32, 0.45], [0.75, 0.32, -0.6]], '#bc6c25', 0, { w: 0.05, mat: 'metal' })], pin: [0, 0.35, 0.55] },
+      commutator: { name: 'מחלף ומברשות', objects: [cyl([0, 0.3, -0.95], 0.2, 0.3, '#d4a373', { axis: 'z', mat: 'metal' }), box([-0.3, 0.3, -0.95], [0.18, 0.12, 0.2], '#343a40'), box([0.3, 0.3, -0.95], [0.18, 0.12, 0.2], '#343a40')], pin: [0, 0.55, -0.95] },
+      shaft: { name: 'ציר מסתובב', objects: [rod([0, 0.3, -1.4], [0, 0.3, 1.5], 0.05, '#adb5bd', { mat: 'metal' }), cyl([0, 0.3, 1.5], 0.25, 0.1, '#495057', { axis: 'z', mat: 'metal' })], pin: [0, 0.3, 1.5] },
+      current: { name: 'זרם חשמלי', objects: [tube([[-0.4, 0.3, -0.95], [-0.8, -0.6, -1.2], [-0.3, -1.0, -1.2]], '#212529', 0, { w: 0.03 }), tube([[0.4, 0.3, -0.95], [0.8, -0.6, -1.2], [0.3, -1.0, -1.2]], '#212529', 0, { w: 0.03 }), box([0, -1.0, -1.2], [0.7, 0.35, 0.35], '#ffb703', { mat: 'glossy' }), flow([[-0.3, -1.0, -1.2], [-0.8, -0.6, -1.2], [-0.4, 0.3, -0.95], [-0.8, 0.3, -0.6], [-0.8, 0.3, 0.5], [0.8, 0.3, 0.5], [0.8, 0.3, -0.6]], 6, '#ffd60a', { r: 0.05, speed: 0.12 })], pin: [0, -1.0, -1.2] },
+      rotation: { name: 'סיבוב', objects: [tube(VL.models.make.ring([0, 0.3, 1.6], 0.55, Math.PI / 2, 0, 20, 0.3, 4.5), '#2a9d8f', 0, { w: 0.035 })], pin: [0.55, 0.3, 1.6] },
+    },
+  });
 })();

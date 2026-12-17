@@ -1,7 +1,8 @@
 // Draws ready-made 3D models into one picture sheet (a grid of small pictures), to look at many
 // models at once while making them. Runs the real picture frame in a headless browser.
 // Run:  node tools/model-sheet.cjs out.png [model names or family names ...] [--part] [--dark]
-//   no names = every model; --part = each model with its first part lit; --dark = dark page.
+//   no names = every model; --part = each model with its first part lit; --dark = dark page;
+//   --big = bigger pictures.
 // Needs Playwright with a browser (there is one in Claude's cloud).
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -15,7 +16,8 @@ const { startServer } = require('./server.cjs');
   const want = args.filter((a) => !a.startsWith('--') && !a.endsWith('.png'));
   const { server, base } = startServer(0);
   const browser = await chromium.launch();
-  const W = 300, H = 240;
+  const big = flags.has('--big');
+  const W = big ? 520 : 300, H = big ? 400 : 240;
   const page = await browser.newPage({ viewport: { width: W, height: H }, colorScheme: flags.has('--dark') ? 'dark' : 'light' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
