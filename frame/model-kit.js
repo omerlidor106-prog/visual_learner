@@ -14,11 +14,59 @@
 // its name's line points at (default: the middle of its shapes). `ground: false` = a model that
 // floats (no floor shadow). Shapes may say what they are made of (`mat`) and how thick a tube is (`w`). The helpers in VL.models.make
 // (ball, box, cyl, egg, rod, tube, ring, helix, flow, label) keep the model files short.
+//
+// Families (Omer, Dec 17: "families of subjects, like the emoji"): each file in frame/models/ is
+// one small family (heart and lungs, machines, ancient buildings ...) and starts with
+//   VL.models.family('body_organs', 'איברי הגוף')
+// The page loads no family at first: frame/models/index.js (made by tools/build-model-list.mjs)
+// says which family holds which model, and a family's file is loaded only the first time a
+// picture names one of its models (VL.models.need / missingIn, called by host.js), so hundreds
+// of models cost nothing until they are used. A model may also list `words`: Hebrew and English
+// words a text about it would use; the app uses them to show the AI only the models that fit
+// the part being read (js/ai/model-pick.js).
 (function () {
   const models = {};
   const DIM = 0.38; // how far the other parts fade while one is being read
+  let family = ''; // the family whose file is running now (files run one at a time)
+  const loaded = {}; // family -> true once its file has run
+  const waiting = {}; // family -> [callbacks]
+  const failed = {};
 
-  const add = (name, def) => { models[name] = def; };
+  const add = (name, def) => { models[name] = { ...def, family: def.family || family }; };
+  const setFamily = (id) => { family = id; loaded[id] = true; const w = waiting[id] || []; delete waiting[id]; setTimeout(() => w.forEach((f) => f(true)), 0); };
+  const norm = (n) => String(n || '').toLowerCase().trim().replace(/[\s-]+/g, '_');
+  const index = () => VL.modelIndex || {};
+
+  // Load one family's file once; done(true/false) when it has run (or failed to load).
+  function loadFamily(fam, done) {
+    if (loaded[fam]) { done(true); return; }
+    if (failed[fam]) { done(false); return; }
+    (waiting[fam] = waiting[fam] || []).push(done);
+    if (waiting[fam].length > 1) return;
+    try {
+      const s = document.createElement('script');
+      s.src = 'models/' + fam + '.js';
+      s.onerror = () => { failed[fam] = true; const w = waiting[fam] || []; delete waiting[fam]; w.forEach((f) => f(false)); };
+      (document.head || document.documentElement).appendChild(s);
+    } catch (e) { failed[fam] = true; delete waiting[fam]; done(false); }
+  }
+  /** The models named anywhere in a picture (also inside pairs and steps) that are not loaded yet. */
+  function missingIn(v) {
+    const out = new Set();
+    const walk = (x, depth) => {
+      if (!x || typeof x !== 'object' || depth > 8) return;
+      if (Array.isArray(x)) { x.forEach((y) => walk(y, depth + 1)); return; }
+      if (typeof x.model === 'string') { const n = norm(x.model); if (!models[n] && index()[n]) out.add(n); }
+      for (const k in x) if (x[k] && typeof x[k] === 'object') walk(x[k], depth + 1);
+    };
+    walk(v, 0);
+    return [...out];
+  }
+  /** Loads the families of these models; resolves (never rejects) when all have run or failed. */
+  function need(names) {
+    const fams = [...new Set((names || []).map(norm).filter((n) => !models[n] && index()[n]).map((n) => index()[n]))];
+    return Promise.all(fams.map((f) => new Promise((res) => loadFamily(f, res))));
+  }
   const has = (name) => !!models[name];
   const names = () => Object.keys(models);
   const partsOf = (name) => (models[name] ? Object.keys(models[name].parts).filter((p) => models[name].parts[p].name) : []);
@@ -179,5 +227,5 @@
     return out;
   }
 
-  VL.models = { add, has, names, partsOf, expand, make, info: (n) => models[n] };
+  VL.models = { add, family: setFamily, has, names, partsOf, expand, make, info: (n) => models[n], need, missingIn, loaded: () => Object.keys(loaded) };
 })();

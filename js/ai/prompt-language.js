@@ -5,11 +5,13 @@
 // plot, labelled), each drawn richly by the frame; the AI only picks the type and fills it in.
 // Since Dec 13 (Omer: "beautiful, polished pictures for every field of life") the AI also picks
 // illustrations by name from the app's own library (ICON_NAMES, frame/icons/) for node icons,
-// labelled drawings and flat diagrams, and ready-made 3D models (MODELS, frame/models/) whose
-// part being read lights up.
+// labelled drawings and flat diagrams, and ready-made 3D models (frame/models/) whose part being
+// read lights up. Since Dec 17 the models are not listed here: only the few that fit the section
+// go with it (prompt.js userPrompt, js/ai/model-pick.js), so these instructions stay the same for
+// every request (Google answers repeated instructions faster and cheaper) and short however many
+// models there are.
 
 import { ICON_NAMES } from '../visual/icon-names.js';
-import { MODELS } from '../visual/model-names.js';
 
 // "field: name, name, …" for each field, every name once
 const ICON_CATALOG = (() => {
@@ -20,8 +22,6 @@ const ICON_CATALOG = (() => {
     return dom + ': ' + own.join(', ');
   }).join('\n');
 })();
-const MODEL_CATALOG = Object.entries(MODELS)
-  .map(([name, m]) => name + ' (' + m.title + '): ' + Object.keys(m.parts).join(', ')).join('\n');
 
 export const LEVEL_RULES = `Levels:
 1 = still picture: an idea type (process, timeline, compare, cycle, tree, cause, plot, labelled) or a still diagram; no movement.
@@ -92,8 +92,8 @@ Other types:
 - "scene3d": 3D scene the reader can turn. FIRST CHOICE: a ready-made model, polished and labelled by the app:
   {"kind":"scene3d","model":"cell","active":"nucleus"} — "active" is the part being read (it lights up, gets its name on a badge,
   the others fade and the model turns to show it); a step changes only {"active":"mitochondria"}. Optional "labels":{"part":"own name"}
-  to rename parts in the text's words. The models and their part ids:
-${MODEL_CATALOG}
+  to rename parts in the text's words. The ready-made models that fit the section, with their part ids, are listed after the
+  section text; use only those names. When none is listed, no model fits: build the scene as below.
   Otherwise build the scene: {kind:"scene3d", fit? (scene radius), camera?:{yaw,pitch,dist}, objects:[...]}. Every object
   has an "id" and a "shape" field, e.g. {"id":"p1","shape":"box","at":[-1,0,0],"size":[0.1,2,2],"color":"metal"}. Shapes:
   box {at:[x,y,z],size:[w,h,d],color,opacity?,label?,tilt?:[ax,ay,az] radians}; sphere {at,r,color,text?,glow?};

@@ -1,385 +1,252 @@
 // Made by tools/build-model-list.mjs from frame/models/*.js; do not edit by hand.
-// The ready-made 3D models: name → { title, parts: { part id → Hebrew name } }.
-export const MODELS = {
- "capacitor": {
-  "title": "קבל",
-  "parts": {
-   "plate_pos": "לוח חיובי",
-   "plate_neg": "לוח שלילי",
-   "dielectric": "חומר מבודד",
-   "charges_pos": "מטען חיובי",
-   "charges_neg": "מטען שלילי",
-   "field": "שדה חשמלי",
-   "wires": "מוליכים",
-   "battery": "סוללה"
-  }
- },
- "atom": {
-  "title": "אטום",
-  "parts": {
-   "protons": "פרוטונים",
-   "neutrons": "נייטרונים",
-   "shells": "קליפות",
-   "electrons": "אלקטרונים"
-  }
- },
- "water": {
-  "title": "מולקולת מים",
-  "parts": {
-   "oxygen": "חמצן",
-   "hydrogen": "מימן",
-   "bonds": "קשרים קוולנטיים",
-   "charges": "מטען חלקי",
-   "angle": "זווית 104.5°"
-  }
- },
- "lever": {
-  "title": "מנוף",
-  "parts": {
-   "beam": "מוט",
-   "fulcrum": "נקודת משען",
-   "load": "משא",
-   "effort": "כוח מופעל",
-   "arm_load": "זרוע המשא",
-   "arm_effort": "זרוע הכוח"
-  }
- },
- "cell": {
-  "title": "תא בעל חיים",
-  "parts": {
-   "membrane": "קרום התא",
-   "nucleus": "גרעין",
-   "nucleolus": "גרעינון",
-   "mitochondria": "מיטוכונדריה",
-   "ribosomes": "ריבוזומים",
-   "er": "רשתית תוך־תאית",
-   "golgi": "מערכת גולג׳י"
-  }
- },
- "dna": {
-  "title": "DNA",
-  "parts": {
-   "backbone": "שלד סוכר־זרחה",
-   "at_pairs": "זוגות A–T",
-   "gc_pairs": "זוגות G–C"
-  }
- },
- "plant": {
-  "title": "צמח",
-  "parts": {
-   "flower": "פרח",
-   "leaves": "עלים",
-   "stem": "גבעול",
-   "roots": "שורשים",
-   "water": "מים ומינרלים",
-   "light": "אור השמש",
-   "soil": "קרקע"
-  }
- },
- "flower": {
-  "title": "מבנה הפרח",
-  "parts": {
-   "petals": "עלי כותרת",
-   "sepals": "עלי גביע",
-   "filament": "זיר",
-   "anther": "מאבק",
-   "stigma": "צלקת",
-   "style": "עמוד עלי",
-   "ovary": "שחלה",
-   "stalk": "עוקץ",
-   "pollen": "אבקה"
-  }
- },
- "earth_layers": {
-  "title": "שכבות כדור הארץ",
-  "parts": {
-   "crust": "קרום",
-   "mantle": "מעטפת",
-   "outer_core": "גלעין חיצוני",
-   "inner_core": "גלעין פנימי"
-  }
- },
- "solar_system": {
-  "title": "מערכת השמש",
-  "parts": {
-   "sun": "השמש",
-   "mercury": "כוכב חמה",
-   "venus": "נוגה",
-   "earth": "כדור הארץ",
-   "mars": "מאדים",
-   "jupiter": "צדק",
-   "saturn": "שבתאי",
-   "uranus": "אורנוס",
-   "neptune": "נפטון",
-   "orbits": "מסלולים"
-  }
- },
- "volcano": {
-  "title": "הר געש",
-  "parts": {
-   "cone": "הר הגעש",
-   "chamber": "מאגר מאגמה",
-   "vent": "ארובה",
-   "crater": "לוע",
-   "lava": "לבה",
-   "ash": "ענן אפר"
-  }
- },
- "pyramid": {
-  "title": "פירמידה",
-  "parts": {
-   "pyramid": "הפירמידה",
-   "base": "בסיס",
-   "chamber": "חדר הקבורה",
-   "passage": "מעבר",
-   "capstone": "אבן הפסגה"
-  }
- },
- "heart": {
-  "title": "הלב",
-  "parts": {
-   "right_atrium": "עלייה ימנית",
-   "left_atrium": "עלייה שמאלית",
-   "right_ventricle": "חדר ימני",
-   "left_ventricle": "חדר שמאלי",
-   "septum": "מחיצה",
-   "aorta": "אבי העורקים",
-   "pulmonary_artery": "עורק הריאה",
-   "vena_cava": "וריד נבוב",
-   "pulmonary_veins": "ורידי הריאה",
-   "valves": "מסתמים",
-   "blood_flow": "זרימת הדם"
-  }
- },
- "lungs": {
-  "title": "מערכת הנשימה",
-  "parts": {
-   "trachea": "קנה הנשימה",
-   "bronchi": "סימפונות",
-   "left_lung": "ריאה שמאלית",
-   "right_lung": "ריאה ימנית",
-   "alveoli": "נאדיות",
-   "diaphragm": "סרעפת",
-   "air": "אוויר נכנס"
-  }
- },
- "eye": {
-  "title": "העין",
-  "parts": {
-   "sclera": "לובן העין",
-   "vitreous": "זגוגית",
-   "retina": "רשתית",
-   "cornea": "קרנית",
-   "iris": "קשתית",
-   "pupil": "אישון",
-   "lens": "עדשה",
-   "optic_nerve": "עצב הראייה",
-   "light": "קרן אור"
-  }
- },
- "brain": {
-  "title": "המוח",
-  "parts": {
-   "frontal": "אונה מצחית",
-   "parietal": "אונה קודקודית",
-   "occipital": "אונה עורפית",
-   "temporal": "אונה רקתית",
-   "cerebellum": "מוח קטן",
-   "brain_stem": "גזע המוח",
-   "folds": "קפלי קליפת המוח"
-  }
- },
- "neuron": {
-  "title": "תא עצב",
-  "parts": {
-   "cell_body": "גוף התא",
-   "nucleus": "גרעין",
-   "dendrites": "דנדריטים",
-   "axon": "אקסון",
-   "myelin": "מעטפת מיאלין",
-   "terminals": "סיומות העצב",
-   "signal": "אות חשמלי"
-  }
- },
- "digestive": {
-  "title": "מערכת העיכול",
-  "parts": {
-   "esophagus": "ושט",
-   "stomach": "קיבה",
-   "liver": "כבד",
-   "small_intestine": "מעי דק",
-   "large_intestine": "מעי גס",
-   "food": "מזון בדרכו"
-  }
- },
- "methane": {
-  "title": "מולקולת מתאן",
-  "parts": {
-   "carbon": "פחמן",
-   "hydrogen": "מימנים",
-   "bonds": "קשרים קוולנטיים",
-   "angle": "זווית 109.5°"
-  }
- },
- "carbon_dioxide": {
-  "title": "פחמן דו־חמצני",
-  "parts": {
-   "carbon": "פחמן",
-   "oxygen": "חמצנים",
-   "double_bonds": "קשרים כפולים",
-   "straight": "מולקולה קווית 180°"
-  }
- },
- "salt_crystal": {
-  "title": "גביש מלח (NaCl)",
-  "parts": {
-   "sodium": "יוני נתרן Na⁺",
-   "chloride": "יוני כלור Cl⁻",
-   "ionic_bonds": "קשר יוני",
-   "lattice": "סריג גבישי"
-  }
- },
- "states_of_matter": {
-  "title": "מצבי צבירה",
-  "parts": {
-   "solid": "מוצק",
-   "liquid": "נוזל",
-   "gas": "גז"
-  }
- },
- "pendulum": {
-  "title": "מטוטלת",
-  "parts": {
-   "stand": "מתקן",
-   "string": "חוט",
-   "bob": "משקולת",
-   "swing": "מסלול התנודה",
-   "rest": "נקודת שיווי משקל",
-   "gravity": "כוח הכובד",
-   "length": "אורך החוט L"
-  }
- },
- "magnet": {
-  "title": "מגנט ושדה מגנטי",
-  "parts": {
-   "north": "קוטב צפוני N",
-   "south": "קוטב דרומי S",
-   "field": "קווי שדה",
-   "compass": "מצפן"
-  }
- },
- "lens": {
-  "title": "עדשה מרכזת",
-  "parts": {
-   "lens": "עדשה",
-   "axis": "ציר אופטי",
-   "rays": "קרני אור",
-   "refraction": "שבירת האור",
-   "focus": "מוקד F",
-   "focal_length": "מרחק מוקד f"
-  }
- },
- "circuit": {
-  "title": "מעגל חשמלי",
-  "parts": {
-   "battery": "סוללה",
-   "wires": "תיילים",
-   "switch": "מפסק",
-   "bulb": "נורה",
-   "current": "זרם חשמלי"
-  }
- },
- "engine_piston": {
-  "title": "בוכנה במנוע",
-  "parts": {
-   "cylinder": "צילינדר",
-   "piston": "בוכנה",
-   "connecting_rod": "מוט מחבר",
-   "crankshaft": "גל ארכובה",
-   "intake_valve": "שסתום יניקה",
-   "exhaust_valve": "שסתום פליטה",
-   "spark_plug": "מצת",
-   "combustion": "בעירה",
-   "fuel_air": "אוויר ודלק נכנסים",
-   "exhaust": "גזי פליטה"
-  }
- },
- "gears": {
-  "title": "גלגלי שיניים",
-  "parts": {
-   "driver": "גלגל מניע",
-   "driven": "גלגל מונע",
-   "teeth": "שיניים משתלבות",
-   "rotation": "כיוון הסיבוב"
-  }
- },
- "lightbulb": {
-  "title": "נורת להט",
-  "parts": {
-   "glass": "בועת זכוכית",
-   "filament": "חוט להט",
-   "supports": "תומכים",
-   "base": "בסיס הברגה",
-   "contact": "מגע חשמלי"
-  }
- },
- "moon_phases": {
-  "title": "מופעי הירח",
-  "parts": {
-   "sun_light": "אור השמש",
-   "earth": "כדור הארץ",
-   "orbit": "מסלול הירח",
-   "moon_new": "מולד",
-   "moon_first_quarter": "רבע ראשון",
-   "moon_full": "ירח מלא",
-   "moon_last_quarter": "רבע אחרון"
-  }
- },
- "seasons": {
-  "title": "עונות השנה",
-  "parts": {
-   "sun": "השמש",
-   "orbit": "מסלול כדור הארץ",
-   "summer_north": "קיץ בחצי הצפוני",
-   "autumn": "סתיו",
-   "winter_north": "חורף בחצי הצפוני",
-   "spring": "אביב",
-   "axis_tilt": "נטיית הציר 23.5°"
-  }
- },
- "water_cycle": {
-  "title": "מחזור המים",
-  "parts": {
-   "sea": "ים",
-   "land": "יבשה והר",
-   "sun": "השמש",
-   "evaporation": "אידוי",
-   "condensation": "עיבוי ועננים",
-   "precipitation": "משקעים",
-   "runoff": "זרימה חזרה לים",
-   "groundwater": "מי תהום"
-  }
- },
- "greek_temple": {
-  "title": "מקדש יווני",
-  "parts": {
-   "steps": "מדרגות (קרפידומה)",
-   "columns": "עמודים",
-   "capitals": "כותרות",
-   "entablature": "כרכוב",
-   "pediment": "גמלון וגג",
-   "cella": "חדר הפסל (נאוס)"
-  }
- },
- "castle": {
-  "title": "טירה מימי הביניים",
-  "parts": {
-   "walls": "חומות",
-   "towers": "מגדלים",
-   "keep": "מגדל מרכזי (דונז׳ון)",
-   "gate": "שער",
-   "moat": "חפיר",
-   "bridge": "גשר זחיח"
-  }
- }
+// The ready-made 3D models: name → { title, family, parts: { part id → Hebrew name }, words }.
+export const FAMILIES = {
+ "ancient": "העולם העתיק",
+ "animals": "בעלי חיים",
+ "atoms": "אטומים ומולקולות",
+ "body_frame": "שלד, שרירים ושיניים",
+ "body_organs": "איברי הגוף",
+ "body_systems": "חושים ומערכות",
+ "cells": "תאים וגנטיקה",
+ "city": "עיר ומבנים",
+ "computers": "מחשבים ותקשורת",
+ "earth_inside": "מבנה כדור הארץ",
+ "ecology": "אקולוגיה וסביבה",
+ "economy": "כלכלה ומסחר",
+ "electricity": "חשמל ומגנטיות",
+ "energy": "אנרגיה",
+ "food": "מזון ותזונה",
+ "forces": "כוחות ותנועה",
+ "geometry": "מתמטיקה וגאומטריה",
+ "government": "ממשל, חוק וחברה",
+ "landscapes": "נופים ומים",
+ "light_sound": "אור, גלים וקול",
+ "machines": "מכונות",
+ "maps": "מפות וניווט",
+ "matter": "חומר ומעבדה",
+ "medieval": "ימי הביניים",
+ "music": "מוזיקה",
+ "plants": "צמחים",
+ "space": "חלל",
+ "sports": "ספורט",
+ "transport": "תחבורה",
+ "weather": "מזג אוויר ואקלים"
 };
+export const MODELS = {"pyramid":{"title":"פירמידה","family":"ancient","parts":{"pyramid":"הפירמידה","base":"בסיס","chamber":"חדר הקבורה","passage":"מעבר","capstone":"אבן הפסגה"},
+"words":["פירמידה","פירמידות","מצרים העתיקה","פרעה","פרעונים","pyramid","egypt","pharaoh","קבורה"]},
+"greek_temple":{"title":"מקדש יווני","family":"ancient","parts":{"steps":"מדרגות (קרפידומה)","columns":"עמודים","capitals":"כותרות","entablature":"כרכוב","pediment":"גמלון וגג","cella":"חדר הפסל (נאוס)"},
+"words":["מקדש","מקדש יווני","יוון העתיקה","עמודים","פרתנון","אקרופוליס","temple","greek","parthenon","אתונה"]},
+"colosseum":{"title":"הקולוסיאום","family":"ancient","parts":{"outer_wall":"חומה חיצונית וקשתות","seats":"מושבי הצופים","arena":"הזירה","hypogeum":"מעברים תת־קרקעיים","gladiators":"לוחמים בזירה"},
+"words":["קולוסיאום","רומא","רומא העתיקה","האימפריה הרומית","גלדיאטורים","זירה","אמפיתיאטרון","colosseum","rome","roman","gladiators","arena","amphitheatre"]},
+"trireme":{"title":"טרירמה (ספינת מלחמה עתיקה)","family":"ancient","parts":{"hull":"גוף הספינה","oars":"שלוש שורות משוטים","mast":"תורן ומפרש","ram":"חרטום ניגוח מברונזה","rudder":"משוט היגוי","eye":"עין מצוירת","sea":"ים"},
+"words":["טרירמה","ספינה עתיקה","ספינת מלחמה","משוטים","חותרים","קרב ימי","סלמיס","הפניקים","trireme","galley","ancient ship","oars","naval battle","יוון העתיקה"]},
+"fish":{"title":"דג","family":"animals","parts":{"body":"גוף וקשקשים","head":"ראש ופה","eye":"עין","gills":"זימים","fins":"סנפירים","tail":"סנפיר זנב","lateral_line":"קו צדי","bubbles":"בועות (נשימה)"},
+"words":["דג","דגים","זימים","סנפיר","סנפירים","קשקשים","fish","gills","fin","fins","בעלי חיים ימיים","ים"]},
+"bird":{"title":"ציפור","family":"animals","parts":{"head":"ראש","beak":"מקור","eye":"עין","body":"גוף","wings":"כנפיים ונוצות","tail":"זנב","legs":"רגליים וטפרים","branch":"ענף"},
+"words":["ציפור","ציפורים","עוף","עופות","נוצות","כנפיים","מקור","bird","birds","feathers","wings","beak","קן"]},
+"insect":{"title":"חרק (דבורה)","family":"animals","parts":{"head":"ראש","eyes":"עיניים מורכבות","antennae":"מחושים","thorax":"בית חזה","abdomen":"בטן","legs":"שש רגליים","wings":"כנפיים","sting":"עוקץ"},
+"words":["חרק","חרקים","דבורה","דבורים","נמלה","מחושים","בית חזה","insect","insects","bee","ant","antenna","האבקה","דבש"]},
+"butterfly_cycle":{"title":"מחזור החיים של הפרפר","family":"animals","parts":{"egg":"ביצה","larva":"זחל","pupa":"גולם","adult":"פרפר בוגר","cycle":"מחזור החיים"},
+"words":["פרפר","פרפרים","זחל","גולם","גלגול מלא","מטמורפוזה","butterfly","caterpillar","chrysalis","metamorphosis","life cycle","מחזור חיים"]},
+"atom":{"title":"אטום","family":"atoms","parts":{"protons":"פרוטונים","neutrons":"נייטרונים","shells":"קליפות","electrons":"אלקטרונים"},
+"words":["אטום","אטומים","פרוטון","נייטרון","אלקטרון","גרעין האטום","atom","proton","electron","neutron","מספר אטומי"]},
+"water":{"title":"מולקולת מים","family":"atoms","parts":{"oxygen":"חמצן","hydrogen":"מימן","bonds":"קשרים קוולנטיים","charges":"מטען חלקי","angle":"זווית 104.5°"},
+"words":["מולקולת מים","H2O","מים","קשר מימני","water molecule","קוטביות"]},
+"methane":{"title":"מולקולת מתאן","family":"atoms","parts":{"carbon":"פחמן","hydrogen":"מימנים","bonds":"קשרים קוולנטיים","angle":"זווית 109.5°"},
+"words":["מתאן","CH4","פחמימן","methane","גז טבעי","פחמן"]},
+"carbon_dioxide":{"title":"פחמן דו־חמצני","family":"atoms","parts":{"carbon":"פחמן","oxygen":"חמצנים","double_bonds":"קשרים כפולים","straight":"מולקולה קווית 180°"},
+"words":["פחמן דו חמצני","CO2","דו תחמוצת הפחמן","carbon dioxide","גז חממה"]},
+"salt_crystal":{"title":"גביש מלח (NaCl)","family":"atoms","parts":{"sodium":"יוני נתרן Na⁺","chloride":"יוני כלור Cl⁻","ionic_bonds":"קשר יוני","lattice":"סריג גבישי"},
+"words":["מלח","נתרן כלורי","גביש","יונים","קשר יוני","NaCl","salt","crystal","ionic"]},
+"skeleton":{"title":"שלד האדם","family":"body_frame","parts":{"skull":"גולגולת","spine":"עמוד השדרה","ribs":"צלעות וחזה","pelvis":"אגן","arms":"עצמות הידיים","legs":"עצמות הרגליים","joints":"מפרקים"},
+"words":["שלד","עצמות","עצם","גולגולת","עמוד השדרה","צלעות","אגן","מפרקים","skeleton","bones","skull","spine","ribs","joints","מערכת השלד"]},
+"arm_muscles":{"title":"שרירי הזרוע","family":"body_frame","parts":{"humerus":"עצם הזרוע","forearm":"עצמות האמה","elbow":"מפרק המרפק","biceps":"שריר דו־ראשי","triceps":"שריר תלת־ראשי","tendons":"גידים","contraction":"התכווצות והרמה"},
+"words":["שריר","שרירים","דו ראשי","תלת ראשי","מרפק","גיד","גידים","התכווצות","muscle","muscles","biceps","triceps","tendon","elbow","מערכת התנועה"]},
+"tooth":{"title":"שן","family":"body_frame","parts":{"enamel":"אמייל","dentin":"דנטין","pulp":"עצב (מוך השן)","roots":"שורשים","gum":"חניכיים","bone":"עצם הלסת","vessels":"כלי דם ועצבים"},
+"words":["שן","שיניים","אמייל","עששת","חניכיים","שורש השן","tooth","teeth","enamel","dentist","רופא שיניים","דנטין"]},
+"heart":{"title":"הלב","family":"body_organs","parts":{"right_atrium":"עלייה ימנית","left_atrium":"עלייה שמאלית","right_ventricle":"חדר ימני","left_ventricle":"חדר שמאלי","septum":"מחיצה","aorta":"אבי העורקים","pulmonary_artery":"עורק הריאה","vena_cava":"וריד נבוב","pulmonary_veins":"ורידי הריאה","valves":"מסתמים","blood_flow":"זרימת הדם"},
+"words":["לב","הלב","דופק","מחזור הדם","עורקים","ורידים","heart","blood","circulation","פעימות"]},
+"lungs":{"title":"מערכת הנשימה","family":"body_organs","parts":{"trachea":"קנה הנשימה","bronchi":"סימפונות","left_lung":"ריאה שמאלית","right_lung":"ריאה ימנית","alveoli":"נאדיות","diaphragm":"סרעפת","air":"אוויר נכנס"},
+"words":["ריאות","ריאה","נשימה","קנה הנשימה","סרעפת","נאדיות","lungs","breathing","respiration","alveoli","חמצן"]},
+"eye":{"title":"העין","family":"body_organs","parts":{"sclera":"לובן העין","vitreous":"זגוגית","retina":"רשתית","cornea":"קרנית","iris":"קשתית","pupil":"אישון","lens":"עדשה","optic_nerve":"עצב הראייה","light":"קרן אור"},
+"words":["עין","עיניים","ראייה","רשתית","אישון","קרנית","eye","vision","retina","pupil"]},
+"brain":{"title":"המוח","family":"body_organs","parts":{"frontal":"אונה מצחית","parietal":"אונה קודקודית","occipital":"אונה עורפית","temporal":"אונה רקתית","cerebellum":"מוח קטן","brain_stem":"גזע המוח","folds":"קפלי קליפת המוח"},
+"words":["מוח","המוח","קליפת המוח","אונה","מוח קטן","brain","cortex","cerebellum","חשיבה","זיכרון"]},
+"digestive":{"title":"מערכת העיכול","family":"body_organs","parts":{"esophagus":"ושט","stomach":"קיבה","liver":"כבד","small_intestine":"מעי דק","large_intestine":"מעי גס","food":"מזון בדרכו"},
+"words":["עיכול","מערכת העיכול","קיבה","מעיים","כבד","ושט","digestion","stomach","intestine","liver","מזון"]},
+"ear":{"title":"האוזן","family":"body_systems","parts":{"outer_ear":"אפרכסת","canal":"תעלת השמע","eardrum":"עור התוף","ossicles":"עצמות השמע","cochlea":"שבלול","canals":"תעלות שיווי המשקל","nerve":"עצב השמע","sound":"גלי קול"},
+"words":["אוזן","אוזניים","שמיעה","עור התוף","שבלול","עצמות השמע","ear","hearing","eardrum","cochlea","שיווי משקל","קול"]},
+"kidneys":{"title":"הכליות ודרכי השתן","family":"body_systems","parts":{"kidneys":"כליות","aorta":"אבי העורקים ועורקי הכליה","vena_cava":"וריד נבוב ורידי הכליה","ureters":"שופכנים","bladder":"שלפוחית השתן","urethra":"שופכה","urine":"זרימת השתן"},
+"words":["כליה","כליות","שתן","שלפוחית","שלפוחית השתן","מערכת ההפרשה","הפרשה","kidney","kidneys","urine","bladder","excretion","סינון הדם"]},
+"skin":{"title":"מבנה העור","family":"body_systems","parts":{"epidermis":"אפידרמיס (שכבה עליונה)","dermis":"דרמיס","fat":"שכבת שומן","hair":"שערה וזקיק","sweat_gland":"בלוטת זיעה","vessels":"כלי דם","nerve":"קצה עצב (מגע)"},
+"words":["עור","שכבות העור","אפידרמיס","דרמיס","בלוטת זיעה","זקיק שערה","הזעה","skin","epidermis","dermis","sweat","hair follicle","מגע"]},
+"cell":{"title":"תא בעל חיים","family":"cells","parts":{"membrane":"קרום התא","nucleus":"גרעין","nucleolus":"גרעינון","mitochondria":"מיטוכונדריה","ribosomes":"ריבוזומים","er":"רשתית תוך־תאית","golgi":"מערכת גולג׳י"},
+"words":["תא","תאים","מיטוכונדריה","גרעין התא","אברונים","cell","mitochondria","organelle","ריבוזום"]},
+"dna":{"title":"DNA","family":"cells","parts":{"backbone":"שלד סוכר־זרחה","at_pairs":"זוגות A–T","gc_pairs":"זוגות G–C"},
+"words":["DNA","דנ\"א","גנים","גן","סליל כפול","תורשה","גנטיקה","כרומוזום","gene","genetics","double helix"]},
+"neuron":{"title":"תא עצב","family":"cells","parts":{"cell_body":"גוף התא","nucleus":"גרעין","dendrites":"דנדריטים","axon":"אקסון","myelin":"מעטפת מיאלין","terminals":"סיומות העצב","signal":"אות חשמלי"},
+"words":["נוירון","תא עצב","עצבים","אקסון","דנדריט","סינפסה","neuron","nerve","axon","synapse","מערכת העצבים"]},
+"plant_cell":{"title":"תא צמחי","family":"cells","parts":{"cell_wall":"דופן התא","membrane":"קרום התא","vacuole":"חלולית","chloroplasts":"כלורופלסטים","nucleus":"גרעין","mitochondria":"מיטוכונדריה","cytoplasm":"ציטופלסמה"},
+"words":["תא צמחי","תאי צמח","דופן התא","כלורופלסט","כלורופלסטים","חלולית","plant cell","cell wall","chloroplast","vacuole","כלורופיל"]},
+"bacterium":{"title":"חיידק","family":"cells","parts":{"capsule":"קופסית","wall":"דופן ומעטפת","dna":"DNA (נוקלאואיד)","plasmid":"פלסמיד","ribosomes":"ריבוזומים","flagellum":"שוטון","pili":"שערונים"},
+"words":["חיידק","חיידקים","בקטריה","בקטריות","מיקרואורגניזם","שוטון","אנטיביוטיקה","bacteria","bacterium","microorganism","flagellum","פרוקריוטי","זיהום"]},
+"virus":{"title":"נגיף (וירוס)","family":"cells","parts":{"envelope":"מעטפת","spikes":"חלבוני זיז (ספייק)","capsid":"קופסית חלבונית","genome":"חומר תורשתי (RNA)"},
+"words":["נגיף","נגיפים","וירוס","וירוסים","קורונה","שפעת","חיסון","הדבקה","virus","viruses","coronavirus","vaccine","infection","מגפה"]},
+"house":{"title":"בית","family":"city","parts":{"foundation":"יסודות","walls":"קירות","roof":"גג","door":"דלת","windows":"חלונות","chimney":"ארובה","garden":"חצר"},
+"words":["בית","בתים","בית מגורים","דירה","מגורים","בנייה","house","home","building","גג","קירות"]},
+"skyscraper":{"title":"גורד שחקים","family":"city","parts":{"foundation":"יסודות וכלונסאות","frame":"שלד פלדה","glass":"קירות זכוכית","elevator":"פיר מעלית","lobby":"לובי","antenna":"אנטנה","ground":"פני הקרקע"},
+"words":["גורד שחקים","גורדי שחקים","מגדל","בניין רב קומות","קומות","skyscraper","tower","high rise","מעלית","עיר"]},
+"bridge":{"title":"גשר תלוי","family":"city","parts":{"towers":"מגדלים","main_cables":"כבלים ראשיים","hangers":"כבלי תלייה","deck":"נתיב הנסיעה","anchors":"עוגנים","water":"מים","load":"עומס (משקל)"},
+"words":["גשר","גשרים","גשר תלוי","כבלים","מגדלי הגשר","bridge","suspension bridge","golden gate","הנדסה אזרחית"]},
+"factory":{"title":"מפעל","family":"city","parts":{"hall":"אולם הייצור","chimney":"ארובה","line":"פס ייצור","machines":"מכונות","products":"מוצרים","warehouse":"מחסן","truck":"משאית הובלה","ground":"שטח המפעל"},
+"words":["מפעל","מפעלים","תעשייה","ייצור","פס ייצור","בית חרושת","המהפכה התעשייתית","factory","industry","production","manufacturing","assembly line","פועלים"]},
+"computer":{"title":"מחשב ורכיביו","family":"computers","parts":{"case":"מארז","motherboard":"לוח אם","cpu":"מעבד","ram":"זיכרון (RAM)","storage":"כונן אחסון","power":"ספק כוח","monitor":"מסך","keyboard":"מקלדת","mouse":"עכבר"},
+"words":["מחשב","מחשבים","מעבד","זיכרון","זיכרון RAM","כונן","דיסק קשיח","לוח אם","חומרה","מקלדת","עכבר","מסך","computer","hardware","cpu","processor","memory","ram","motherboard","hard drive","storage","keyboard"]},
+"smartphone":{"title":"טלפון חכם","family":"computers","parts":{"screen":"מסך מגע","body":"גוף ומסגרת","battery":"סוללה","chip":"מעבד (שבב)","camera":"מצלמות","antenna":"אנטנה","signal":"גלי רדיו"},
+"words":["טלפון","טלפון חכם","סמארטפון","פלאפון","נייד","מסך מגע","סוללה","אפליקציה","smartphone","phone","mobile","touchscreen","battery","app"]},
+"network":{"title":"רשת מחשבים ואינטרנט","family":"computers","parts":{"devices":"מחשבים וטלפון","router":"נתב","wifi":"אלחוטי (Wi-Fi)","server":"שרת","internet":"האינטרנט (ענן)","cables":"כבלים","packets":"חבילות מידע"},
+"words":["רשת","רשתות","אינטרנט","נתב","ראוטר","שרת","שרתים","ענן","מידע","נתונים","חבילות מידע","wifi","וויפי","network","internet","router","server","cloud","data","packets","online"]},
+"earth_layers":{"title":"שכבות כדור הארץ","family":"earth_inside","parts":{"crust":"קרום","mantle":"מעטפת","outer_core":"גלעין חיצוני","inner_core":"גלעין פנימי"},
+"words":["שכבות כדור הארץ","קרום כדור הארץ","מעטפת","גלעין","ליבה","earth layers","crust","mantle","core"]},
+"volcano":{"title":"הר געש","family":"earth_inside","parts":{"cone":"הר הגעש","chamber":"מאגר מאגמה","vent":"ארובה","crater":"לוע","lava":"לבה","ash":"ענן אפר"},
+"words":["הר געש","הרי געש","לבה","מאגמה","התפרצות","volcano","lava","magma","eruption","לוע"]},
+"tectonic_plates":{"title":"לוחות טקטוניים","family":"earth_inside","parts":{"ocean_plate":"לוח אוקייני","continent_plate":"לוח יבשתי","trench":"תעלה ימית","mountains":"הרים והר געש","mantle":"מעטפת","currents":"זרמי הסעה","earthquake":"מוקד רעידת אדמה","movement":"כיוון התנועה"},
+"words":["לוחות טקטוניים","לוח טקטוני","טקטוניקה","רעידת אדמה","רעידות אדמה","תזוזת יבשות","שבר סורי אפריקני","tectonic plates","plate tectonics","earthquake","subduction","continental drift","מוקד"]},
+"food_chain":{"title":"שרשרת מזון","family":"ecology","parts":{"sun":"שמש (מקור האנרגיה)","producers":"יצרנים (צמחים)","herbivore":"אוכל עשב (ארנב)","predator":"טורף (שועל)","top_predator":"טורף על (עיט)","decomposers":"מפרקים (פטריות וחיידקים)","energy":"מעבר האנרגיה","ground":"קרקע"},
+"words":["שרשרת מזון","מארג מזון","יצרנים","צרכנים","צרכן ראשוני","צרכן שניוני","טורף","טרף","אוכלי עשב","אוכלי בשר","מפרקים","אנרגיה","מערכת אקולוגית","food chain","food web","producers","consumers","predator","prey","herbivore","carnivore","decomposers","ecosystem"]},
+"recycling":{"title":"מיחזור","family":"ecology","parts":{"plastic":"פח פלסטיק","paper":"פח נייר","glass":"פח זכוכית","plant":"מפעל מיחזור","new_products":"מוצרים חדשים","loop":"מעגל המיחזור","ground":"קרקע"},
+"words":["מיחזור","פסולת","אשפה","פח","פחים","פלסטיק","נייר","זכוכית","קרטון","שימוש חוזר","הפרדת פסולת","קיימות","זיהום","recycling","recycle","waste","garbage","plastic","paper","glass","reuse","sustainability","pollution"]},
+"forest_layers":{"title":"שכבות היער","family":"ecology","parts":{"canopy":"חופה","trunks":"גזעים","understory":"שכבת הביניים","shrubs":"שיחים","floor":"קרקעית היער","roots":"שורשים בקרקע","animals":"בעלי חיים"},
+"words":["יער","יערות","יער גשם","חופה","שכבות היער","שיחים","קרקעית היער","מגוון ביולוגי","בית גידול","forest","rainforest","canopy","understory","habitat","biodiversity","shrubs"]},
+"money":{"title":"כסף","family":"economy","parts":{"coins":"מטבעות","banknotes":"שטרות","card":"כרטיס אשראי","wallet":"ארנק","piggy_bank":"קופת חיסכון","table":"שולחן"},
+"words":["כסף","מטבע","מטבעות","שטרות","שטר","חיסכון","הוצאות","הכנסות","כרטיס אשראי","money","coins","cash","savings","budget","תקציב","שקל","שקלים","דולר"]},
+"market":{"title":"שוק","family":"economy","parts":{"stall":"דוכן","goods":"סחורה","prices":"תוויות מחיר","scale":"מאזניים","seller":"מוכר","buyer":"קונה","exchange":"כסף תמורת סחורה","ground":"רחוב"},
+"words":["שוק","שווקים","דוכן","מוכר","קונה","מחיר","מחירים","היצע","ביקוש","קנייה","מכירה","סחר","market","supply","demand","price","trade","buyer","seller"]},
+"bank":{"title":"בנק","family":"economy","parts":{"building":"בניין הבנק","columns":"עמודים","counter":"דלפק פקידים","vault":"כספת","atm":"כספומט","deposits":"הפקדות (חיסכון)","loans":"הלוואות (עם ריבית)"},
+"words":["בנק","בנקים","חשבון בנק","הלוואה","הלוואות","ריבית","פיקדון","משכנתא","כספומט","bank","banks","loan","interest","deposit","atm","בנק ישראל","אשראי"]},
+"growth_chart":{"title":"גרף צמיחה","family":"economy","parts":{"bars":"עמודות (שנים)","trend":"קו מגמה","drop":"ירידה זמנית","axes":"צירים (זמן וערך)","growth":"חץ הצמיחה","base":"בסיס"},
+"words":["צמיחה","צמיחה כלכלית","תוצר","תמ\"ג","גרף עמודות","רווח","רווחים","מגמה","עלייה","בורסה","growth","gdp","profit","chart","trend","stock market","השקעות"]},
+"capacitor":{"title":"קבל","family":"electricity","parts":{"plate_pos":"לוח חיובי","plate_neg":"לוח שלילי","dielectric":"חומר מבודד","charges_pos":"מטען חיובי","charges_neg":"מטען שלילי","field":"שדה חשמלי","wires":"מוליכים","battery":"סוללה"},
+"words":["קבל","קבלים","קיבול","מטען חשמלי","capacitor","capacitance","פרד"]},
+"magnet":{"title":"מגנט ושדה מגנטי","family":"electricity","parts":{"north":"קוטב צפוני N","south":"קוטב דרומי S","field":"קווי שדה","compass":"מצפן"},
+"words":["מגנט","מגנטים","שדה מגנטי","קוטב צפוני","מגנטיות","magnet","magnetic","מצפן"]},
+"circuit":{"title":"מעגל חשמלי","family":"electricity","parts":{"battery":"סוללה","wires":"תיילים","switch":"מפסק","bulb":"נורה","current":"זרם חשמלי"},
+"words":["מעגל חשמלי","זרם חשמלי","סוללה","מתג","נורה","חשמל","circuit","current","מוליך","מתח"]},
+"lightbulb":{"title":"נורת להט","family":"electricity","parts":{"glass":"בועת זכוכית","filament":"חוט להט","supports":"תומכים","base":"בסיס הברגה","contact":"מגע חשמלי"},
+"words":["נורה","נורת להט","חוט להט","תאורה","אדיסון","lightbulb","bulb","edison"]},
+"battery":{"title":"סוללה","family":"electricity","parts":{"case":"מעטפת (אבץ, הקוטב השלילי)","positive":"קוטב חיובי (+)","negative":"קוטב שלילי (−)","electrolyte":"משחת אלקטרוליט","carbon_rod":"מוט פחם","electrons":"זרם אלקטרונים"},
+"words":["סוללה","סוללות","תא חשמלי","מצבר","אנרגיה כימית","קוטב חיובי","קוטב שלילי","battery","batteries","cell","anode","cathode","electrolyte","אלקטרוליט"]},
+"electric_motor":{"title":"מנוע חשמלי","family":"electricity","parts":{"magnet_n":"מגנט צפון (N)","magnet_s":"מגנט דרום (S)","field":"שדה מגנטי","coil":"סליל (עוגן)","commutator":"מחלף ומברשות","shaft":"ציר מסתובב","current":"זרם חשמלי","rotation":"סיבוב"},
+"words":["מנוע חשמלי","מנועים חשמליים","סליל","אלקטרומגנט","שדה מגנטי","electric motor","motor","coil","armature","commutator","electromagnet"]},
+"wind_turbine":{"title":"טורבינת רוח","family":"energy","parts":{"tower":"עמוד","nacelle":"תא המכונות","generator":"גנרטור","rotor":"להבים","wind":"רוח","rotation":"סיבוב","cable":"כבל חשמל"},
+"words":["טורבינת רוח","טורבינות רוח","אנרגיית רוח","חוות רוח","אנרגיה מתחדשת","wind turbine","wind power","wind energy","renewable","רוח"]},
+"solar_panel":{"title":"לוח סולארי","family":"energy","parts":{"sun":"השמש","sunlight":"קרני אור","panel":"לוח","cells":"תאים סולאריים","stand":"מתקן","inverter":"ממיר","current":"זרם חשמלי"},
+"words":["לוח סולארי","לוחות סולאריים","אנרגיה סולארית","אנרגיית שמש","תא פוטו וולטאי","פאנל סולארי","solar panel","solar energy","photovoltaic","קולט שמש"]},
+"dam":{"title":"סכר הידרואלקטרי","family":"energy","parts":{"reservoir":"מאגר מים","dam_wall":"קיר הסכר","penstock":"צינור הזרמה","turbine":"טורבינה","generator":"גנרטור","river":"נהר","power_lines":"קווי חשמל","land":"קרקע"},
+"words":["סכר","סכרים","הידרואלקטרי","תחנת כוח הידרואלקטרית","אגם","מאגר מים","dam","hydroelectric","hydropower","reservoir","טורבינה"]},
+"power_grid":{"title":"רשת החשמל","family":"energy","parts":{"station":"תחנת כוח","pylons":"עמודי מתח גבוה","lines":"קווי מתח גבוה","substation":"תחנת משנה (שנאי)","homes":"בתים","current":"זרם חשמלי","ground":"קרקע"},
+"words":["רשת החשמל","תחנת כוח","תחנות כוח","קווי מתח גבוה","מתח גבוה","שנאי","חברת החשמל","power grid","power station","power plant","electricity grid","transformer","ייצור חשמל"]},
+"food_plate":{"title":"צלחת תזונה מאוזנת","family":"food","parts":{"plate":"צלחת","vegetables":"ירקות","grains":"דגנים","protein":"חלבון","fruit":"פירות","dairy":"מוצרי חלב","water":"מים"},
+"words":["תזונה","תזונה נכונה","תזונה מאוזנת","מזון","אוכל","ירקות","פירות","דגנים","חלבון","חלבונים","פחמימות","שומנים","ויטמינים","מוצרי חלב","בריאות","nutrition","healthy eating","food","diet","vegetables","fruit","grains","protein","carbohydrates","vitamins","dairy"]},
+"food_pyramid":{"title":"פירמידת המזון","family":"food","parts":{"grains":"דגנים (הרבה)","produce":"ירקות ופירות","protein":"חלבון ומוצרי חלב","fats":"שמנים ושומנים","sweets":"ממתקים (מעט)","foods":"דוגמאות"},
+"words":["פירמידת המזון","פירמידה","קבוצות מזון","כמות","סוכר","ממתקים","שומן","food pyramid","food groups","sugar","fats","sweets"]},
+"lever":{"title":"מנוף","family":"forces","parts":{"beam":"מוט","fulcrum":"נקודת משען","load":"משא","effort":"כוח מופעל","arm_load":"זרוע המשא","arm_effort":"זרוע הכוח"},
+"words":["מנוף","מנופים","נקודת משען","lever","fulcrum","זרוע","מומנט"]},
+"pendulum":{"title":"מטוטלת","family":"forces","parts":{"stand":"מתקן","string":"חוט","bob":"משקולת","swing":"מסלול התנודה","rest":"נקודת שיווי משקל","gravity":"כוח הכובד","length":"אורך החוט L"},
+"words":["מטוטלת","תנודה","זמן מחזור","pendulum","oscillation","גלילאו"]},
+"pulley":{"title":"גלגלת","family":"forces","parts":{"beam":"קורת תלייה","fixed_pulley":"גלגלת קבועה","moving_pulley":"גלגלת נעה","rope":"חבל","load":"משא","effort":"כוח המשיכה (חצי מהמשקל)","weight":"משקל המשא"},
+"words":["גלגלת","גלגלות","מערכת גלגלות","חבל","מכונה פשוטה","pulley","pulleys","simple machine","rope","יתרון מכני"]},
+"inclined_plane":{"title":"מישור משופע","family":"forces","parts":{"ramp":"מישור משופע","box":"גוף","weight":"כוח הכובד (mg)","parallel":"רכיב במקביל למדרון","normal":"כוח נורמלי","friction":"חיכוך","angle":"זווית השיפוע"},
+"words":["מישור משופע","מדרון","שיפוע","כוח נורמלי","חיכוך","פירוק כוחות","inclined plane","ramp","slope","friction","normal force","כוחות"]},
+"solids":{"title":"גופים הנדסיים","family":"geometry","parts":{"cube":"קובייה","cuboid":"תיבה","cylinder":"גליל","cone":"חרוט","pyramid":"פירמידה","sphere":"כדור","prism":"מנסרה משולשת"},
+"words":["גופים הנדסיים","גוף הנדסי","קובייה","תיבה","גליל","חרוט","פירמידה","כדור","מנסרה","נפח","שטח פנים","solids","cube","cylinder","cone","sphere","prism","volume","פאות","מקצועות","קודקודים"]},
+"coordinate_axes":{"title":"מערכת צירים במרחב","family":"geometry","parts":{"x_axis":"ציר x","y_axis":"ציר y","z_axis":"ציר z","origin":"ראשית הצירים","point":"נקודה (2, 1.5, 1.2)","vector":"וקטור","plane":"מישור xz"},
+"words":["מערכת צירים","צירים","ציר x","ציר y","ציר z","קואורדינטות","וקטור","וקטורים","ראשית הצירים","coordinates","axes","vector","vectors","origin","מרחב תלת ממדי"]},
+"fraction_wall":{"title":"קיר השברים","family":"geometry","parts":{"whole":"שלם (1)","halves":"חצאים (1/2)","thirds":"שלישים (1/3)","quarters":"רבעים (1/4)","sixths":"שישיות (1/6)","eighths":"שמיניות (1/8)"},
+"words":["שבר","שברים","חצי","שליש","רבע","שמינית","מכנה","מונה","שברים שווים","fraction","fractions","half","quarter","third","numerator","denominator"]},
+"pythagoras":{"title":"משפט פיתגורס","family":"geometry","parts":{"triangle":"משולש ישר זווית","right_angle":"זווית ישרה","square_a":"ריבוע הניצב 3 (9)","square_b":"ריבוע הניצב 4 (16)","square_c":"ריבוע היתר 5 (25)"},
+"words":["פיתגורס","משפט פיתגורס","משולש ישר זווית","יתר","ניצב","ניצבים","pythagoras","pythagorean","hypotenuse","right triangle","a^2+b^2=c^2"]},
+"parliament":{"title":"אולם הפרלמנט","family":"government","parts":{"seats":"מושבי חברי הפרלמנט","government_table":"שולחן הממשלה","speaker":"כיסא היושב ראש","podium":"דוכן הנואמים","flag":"דגל","gallery":"יציע הקהל","floor":"אולם המליאה"},
+"words":["פרלמנט","כנסת","מליאה","חברי כנסת","קואליציה","אופוזיציה","חקיקה","חוק","חוקים","ממשלה","דמוקרטיה","parliament","congress","legislature","government","democracy","סיעות","הרשות המחוקקת"]},
+"scales_of_justice":{"title":"מאזני הצדק","family":"government","parts":{"stand":"עמוד","beam":"קורה","left_pan":"כף אחת (טיעוני צד א׳)","right_pan":"כף שנייה (טיעוני צד ב׳)","weights":"משקל הראיות","gavel":"פטיש השופט"},
+"words":["צדק","משפט","בית משפט","שופט","שופטים","עורך דין","זכויות","שוויון","הרשות השופטת","justice","court","law","judge","rights","equality","גזר דין","מאזניים"]},
+"ballot_box":{"title":"קלפי ובחירות","family":"government","parts":{"booth":"פרגוד","ballots":"פתקי הצבעה","envelope":"מעטפה","box":"קלפי","voters":"בוחרים בתור","floor":"מקום הקלפי"},
+"words":["בחירות","קלפי","הצבעה","פתק הצבעה","מצביעים","בוחרים","זכות הבחירה","מפלגה","מפלגות","election","elections","vote","voting","ballot","democracy","דמוקרטיה"]},
+"river":{"title":"נהר מהמעיין אל הים","family":"landscapes","parts":{"mountains":"הרים","spring":"מעיין (מקור הנהר)","waterfall":"מפל","river":"נהר","tributary":"יובל","meanders":"פיתולים","lake":"אגם","delta":"דלתא","sea":"ים","land":"עמק"},
+"words":["נהר","נהרות","נחל","נחלים","מעיין","יובל","דלתא","שפך","מפל","פיתול","river","rivers","stream","delta","waterfall","tributary","meander","הירדן"]},
+"ocean_floor":{"title":"קרקעית האוקיינוס","family":"landscapes","parts":{"shore":"חוף","shelf":"מדף יבשתי","slope":"מדרון יבשתי","plain":"מישור תהומי","ridge":"רכס תת־ימי","trench":"תעלה עמוקה","rock":"סלע הקרקעית","water":"מי האוקיינוס"},
+"words":["קרקעית הים","קרקעית האוקיינוס","אוקיינוס","אוקיינוסים","מדף יבשתי","מעמקים","רכס","ocean","ocean floor","continental shelf","trench","mid ocean ridge","ים עמוק"]},
+"lens":{"title":"עדשה מרכזת","family":"light_sound","parts":{"lens":"עדשה","axis":"ציר אופטי","rays":"קרני אור","refraction":"שבירת האור","focus":"מוקד F","focal_length":"מרחק מוקד f"},
+"words":["עדשה","עדשות","מוקד","שבירת אור","lens","focus","refraction","זכוכית מגדלת","משקפיים"]},
+"prism":{"title":"מנסרה ופיזור האור","family":"light_sound","parts":{"prism":"מנסרה","white_light":"אור לבן","inside":"השבירה בתוך המנסרה","spectrum":"צבעי הקשת","screen":"מסך"},
+"words":["מנסרה","פיזור האור","קשת בענן","צבעי הקשת","אור לבן","ספקטרום","שבירת אור","prism","rainbow","spectrum","dispersion","white light","ניוטון"]},
+"wave":{"title":"גל","family":"light_sound","parts":{"wave":"הגל","crest":"שיא (רכס)","trough":"שפל","wavelength":"אורך גל (λ)","amplitude":"משרעת","axis":"קו האיזון","direction":"כיוון ההתקדמות"},
+"words":["גל","גלים","אורך גל","משרעת","תדירות","אמפליטודה","שיא","שפל","wave","waves","wavelength","amplitude","frequency","crest","trough","גלי קול"]},
+"engine_piston":{"title":"בוכנה במנוע","family":"machines","parts":{"cylinder":"צילינדר","piston":"בוכנה","connecting_rod":"מוט מחבר","crankshaft":"גל ארכובה","intake_valve":"שסתום יניקה","exhaust_valve":"שסתום פליטה","spark_plug":"מצת","combustion":"בעירה","fuel_air":"אוויר ודלק נכנסים","exhaust":"גזי פליטה"},
+"words":["מנוע","בוכנה","מנוע בעירה","צילינדר","בעירה פנימית","engine","piston","combustion","דלק"]},
+"gears":{"title":"גלגלי שיניים","family":"machines","parts":{"driver":"גלגל מניע","driven":"גלגל מונע","teeth":"שיניים משתלבות","rotation":"כיוון הסיבוב"},
+"words":["גלגל שיניים","גלגלי שיניים","תמסורת","gear","gears","transmission","יחס העברה"]},
+"crane":{"title":"מנוף בנייה","family":"machines","parts":{"base":"בסיס","mast":"תורן","cab":"תא המפעיל","jib":"זרוע","counterweight":"משקל נגד","trolley":"עגלה נעה","hook":"כבל ווו","load":"מטען"},
+"words":["עגורן","עגורנים","מנוף בנייה","אתר בנייה","הרמה","משקל נגד","crane","tower crane","construction","counterweight","מומנט","שיווי משקל"]},
+"globe":{"title":"כדור הארץ: קווי רוחב ואורך","family":"maps","parts":{"earth":"כדור הארץ","continents":"יבשות","axis":"ציר הסיבוב (נטוי 23.5°)","equator":"קו המשווה","tropics":"חוג הסרטן וחוג הגדי","latitude":"קווי רוחב","longitude":"קווי אורך","poles":"הקטבים"},
+"words":["גלובוס","קווי רוחב","קווי אורך","קו המשווה","משווה","קו רוחב","קו אורך","הקוטב הצפוני","הקוטב הדרומי","קטבים","חוג הסרטן","חוג הגדי","יבשות","אזורי זמן","גריניץ","globe","latitude","longitude","equator","poles","continents","meridian","time zones"]},
+"compass":{"title":"מצפן וכיווני הרוח","family":"maps","parts":{"case":"מארז","rose":"שושנת הרוחות","north":"צפון","south":"דרום","east":"מזרח","west":"מערב","needle":"מחט מגנטית"},
+"words":["מצפן","כיוונים","כיווני הרוח","צפון","דרום","מזרח","מערב","ניווט","מחט מגנטית","compass","north","south","east","west","navigation","direction"]},
+"contour_map":{"title":"מפה טופוגרפית וקווי גובה","family":"maps","parts":{"layers":"שכבות גובה","lines":"קווי גובה","summit":"פסגה","steep":"מדרון תלול (קווים צפופים)","river":"נהר בעמק","base":"מישור (גובה פני הים)"},
+"words":["קווי גובה","קו גובה","מפה טופוגרפית","טופוגרפיה","גובה","הר","גבעה","פסגה","עמק","מדרון","תלול","מתון","קנה מידה","מפה","מפות","contour","contour lines","topographic","elevation","map","scale","slope","summit"]},
+"states_of_matter":{"title":"מצבי צבירה","family":"matter","parts":{"solid":"מוצק","liquid":"נוזל","gas":"גז"},
+"words":["מצבי צבירה","מוצק","נוזל","גז","התאדות","התכה","קיפאון","solid","liquid","gas","states of matter","חלקיקים"]},
+"lab_setup":{"title":"מעבדת כימיה","family":"matter","parts":{"burner":"מבער","stand":"כן ותפסנית","flask":"בקבוק ארלנמאייר","liquid":"תמיסה רותחת","thermometer":"מדחום","test_tubes":"מבחנות","beaker":"כוס כימית","bench":"שולחן מעבדה"},
+"words":["מעבדה","ניסוי","ניסויים","מבחנה","מבחנות","כוס כימית","מבער","בונזן","חימום","תגובה כימית","laboratory","lab","experiment","test tube","beaker","flask","burner"]},
+"castle":{"title":"טירה מימי הביניים","family":"medieval","parts":{"walls":"חומות","towers":"מגדלים","keep":"מגדל מרכזי (דונז׳ון)","gate":"שער","moat":"חפיר","bridge":"גשר זחיח"},
+"words":["טירה","טירות","ימי הביניים","אבירים","מבצר","חומה","castle","medieval","fortress","knight","אביר","פאודליזם"]},
+"catapult":{"title":"בליסטרה (טרבושה)","family":"medieval","parts":{"frame":"מסגרת עץ","arm":"זרוע ההטלה","counterweight":"משקל נגד","sling":"מתלה ואבן","trajectory":"מסלול האבן","wall":"חומת האויב"},
+"words":["טרבושה","בליסטרה","קטפולטה","מכונת מצור","מצור","משקל נגד","trebuchet","catapult","siege","siege engine","ימי הביניים"]},
+"guitar":{"title":"גיטרה","family":"music","parts":{"body":"תיבת תהודה","hole":"פתח הקול","neck":"צוואר וסריגים","head":"ראש ומכווננים","strings":"מיתרים","bridge":"גשר","sound":"גלי קול"},
+"words":["גיטרה","מיתר","מיתרים","כלי מיתר","כלי פריטה","סריג","צוואר","תיבת תהודה","guitar","strings","string instrument","fret","chord","אקורד","כינור","violin"]},
+"piano":{"title":"פסנתר","family":"music","parts":{"case":"גוף הפסנתר","white_keys":"קלידים לבנים","black_keys":"קלידים שחורים","hammers":"פטישים","strings":"מיתרים","pedals":"דוושות"},
+"words":["פסנתר","קלידים","קליד","פטישים","פדלים","אוקטבה","תווים","סולם","piano","keys","keyboard instrument","octave","notes","scale","hammers"]},
+"drum":{"title":"תוף ואיך נוצר צליל","family":"music","parts":{"skin":"עור התוף (רוטט)","shell":"גוף התוף","rods":"מותחנים","sticks":"מקלות","waves":"גלי קול","air":"אוויר שנדחס"},
+"words":["תוף","תופים","כלי הקשה","עור התוף","מקלות","רטט","קצב","צליל","drum","drums","percussion","rhythm","beat","vibration"]},
+"plant":{"title":"צמח","family":"plants","parts":{"flower":"פרח","leaves":"עלים","stem":"גבעול","roots":"שורשים","water":"מים ומינרלים","light":"אור השמש","soil":"קרקע"},
+"words":["צמח","צמחים","פוטוסינתזה","הטמעה","שורש","גבעול","עלי הצמח","plant","photosynthesis","root","stem"]},
+"flower":{"title":"מבנה הפרח","family":"plants","parts":{"petals":"עלי כותרת","sepals":"עלי גביע","filament":"זיר","anther":"מאבק","stigma":"צלקת","style":"עמוד עלי","ovary":"שחלה","stalk":"עוקץ","pollen":"אבקה"},
+"words":["פרח","פרחים","האבקה","אבקן","עלי כותרת","flower","pollination","petal","stamen","pistil"]},
+"tree":{"title":"עץ","family":"plants","parts":{"crown":"צמרת ועלים","branches":"ענפים","trunk":"גזע וקליפה","roots":"שורשים","ground":"אדמה","fruit":"פירות","air":"פחמן דו־חמצני נכנס, חמצן יוצא"},
+"words":["עץ","עצים","יער","יערות","גזע","ענפים","צמרת","קליפה","tree","trees","forest","trunk","branches","פרי","פירות"]},
+"seed_germination":{"title":"נביטת זרע","family":"plants","parts":{"soil":"אדמה","seed":"זרע וקליפת הזרע","root":"שורשון","shoot":"נבטון (גבעול)","cotyledons":"עלי פסיג","leaves":"עלים אמיתיים","water":"מים"},
+"words":["נביטה","זרע","זרעים","נבט","שתיל","פסיגים","עלי פסיג","germination","seed","seeds","seedling","sprout","צמיחה"]},
+"solar_system":{"title":"מערכת השמש","family":"space","parts":{"sun":"השמש","mercury":"כוכב חמה","venus":"נוגה","earth":"כדור הארץ","mars":"מאדים","jupiter":"צדק","saturn":"שבתאי","uranus":"אורנוס","neptune":"נפטון","orbits":"מסלולים"},
+"words":["מערכת השמש","כוכבי לכת","כוכב לכת","השמש","מאדים","צדק","שבתאי","נוגה","solar system","planets","planet","orbit"]},
+"moon_phases":{"title":"מופעי הירח","family":"space","parts":{"sun_light":"אור השמש","earth":"כדור הארץ","orbit":"מסלול הירח","moon_new":"מולד","moon_first_quarter":"רבע ראשון","moon_full":"ירח מלא","moon_last_quarter":"רבע אחרון"},
+"words":["מופעי הירח","ירח","ירח מלא","מולד","סהר","moon","phases","lunar","ליקוי"]},
+"rocket":{"title":"טיל חלל","family":"space","parts":{"payload":"תא המטען (חללית)","body":"גוף הטיל","fuel_tank":"מכל דלק","oxidizer_tank":"מכל חמצן","engine":"מנוע ונחיר","flame":"להבה וגזים","fins":"כנפי ייצוב","thrust":"דחף (פעולה ותגובה)"},
+"words":["טיל","טילים","רקטה","שיגור","חללית","דלק טילים","rocket","launch","spacecraft","nasa","נאס\"א","החוק השלישי של ניוטון","אסטרונאוט"]},
+"satellite":{"title":"לוויין","family":"space","parts":{"body":"גוף הלוויין","panels":"לוחות סולאריים","dish":"צלחת אנטנה","signal":"אות (גלי רדיו)","orbit":"מסלול","earth":"כדור הארץ"},
+"words":["לוויין","לוויינים","מסלול סביב כדור הארץ","תקשורת לוויינית","gps","גי פי אס","satellite","satellites","orbit","תחנת החלל"]},
+"galaxy":{"title":"גלקסיית שביל החלב","family":"space","parts":{"core":"מרכז הגלקסיה","arms":"זרועות ספירליות","sun":"השמש שלנו","size":"קוטר: כ־100,000 שנות אור"},
+"words":["גלקסיה","גלקסיות","שביל החלב","כוכבים","יקום","שנות אור","galaxy","milky way","stars","universe","light years","אסטרונומיה"]},
+"soccer_field":{"title":"מגרש כדורגל","family":"sports","parts":{"field":"מגרש דשא","lines":"קווי המגרש","goals":"שערים","team_a":"קבוצה אחת","team_b":"קבוצה שנייה","ball":"כדור","pass":"מסירה"},
+"words":["כדורגל","מגרש","שער","שוער","שחקנים","קבוצה","משחק","ספורט","football","soccer","goal","pitch","team","players","sport"]},
+"olympic_podium":{"title":"פודיום ומדליות","family":"sports","parts":{"first":"מקום ראשון","second":"מקום שני","third":"מקום שלישי","flags":"דגלים","rings":"הטבעות האולימפיות"},
+"words":["אולימפיאדה","המשחקים האולימפיים","פודיום","מדליה","מדליות","זהב","כסף","ארד","מנצח","תחרות","אלוף","olympics","olympic","podium","medal","gold","silver","bronze","winner","competition"]},
+"running_track":{"title":"מסלול ריצה","family":"sports","parts":{"track":"מסלול","lanes":"נתיבים","start":"קו הזינוק","finish":"קו הסיום","runners":"רצים","direction":"כיוון הריצה"},
+"words":["ריצה","אתלטיקה","מסלול ריצה","מסלול","מרוץ","רצים","קו הזינוק","קו הסיום","מהירות ממוצעת","running","athletics","race","track","sprint","marathon","finish line"]},
+"car":{"title":"מכונית","family":"transport","parts":{"body":"מרכב","cabin":"תא נוסעים","wheels":"גלגלים","engine":"מנוע","headlights":"פנסים","exhaust":"פליטה","road":"כביש"},
+"words":["מכונית","רכב","מכוניות","אוטו","נהיגה","car","vehicle","automobile","כביש","מנוע הרכב"]},
+"airplane":{"title":"מטוס","family":"transport","parts":{"fuselage":"גוף המטוס","wings":"כנפיים","tail":"זנב (מייצבים)","engines":"מנועי סילון","cockpit":"תא הטייס","lift":"עילוי","weight":"משקל","thrust":"דחף","drag":"גרר"},
+"words":["מטוס","מטוסים","טיסה","תעופה","כנף","כנפיים","עילוי","airplane","plane","aircraft","flight","lift","האחים רייט"]},
+"train":{"title":"רכבת קיטור","family":"transport","parts":{"boiler":"דוד קיטור","firebox":"תא האש","cab":"תא הנהג","chimney":"ארובה","steam":"קיטור ועשן","wheels":"גלגלים ומוטות הנעה","carriage":"קרון","rails":"מסילה"},
+"words":["רכבת","רכבות","קטר","קיטור","מסילה","מסילת ברזל","קרון","train","locomotive","railway","steam","המהפכה התעשייתית"]},
+"ship":{"title":"אוניית משא","family":"transport","parts":{"hull":"גוף האונייה","deck":"סיפון","containers":"מכולות","bridge":"גשר הפיקוד","funnel":"ארובה","propeller":"מדחף","anchor":"עוגן","water":"מים (ציפה)"},
+"words":["אונייה","אוניות","ספינה","ספינות","נמל","מכולות","הפלגה","ship","boat","cargo","port","סחר ימי","ציפה"]},
+"bicycle":{"title":"אופניים","family":"transport","parts":{"wheels":"גלגלים","frame":"שלדה","handlebars":"כידון","saddle":"אוכף","pedals":"דוושות וארכובה","chain":"שרשרת"},
+"words":["אופניים","רכיבה","דוושה","דוושות","שרשרת","bicycle","bike","cycling","pedal","chain"]},
+"seasons":{"title":"עונות השנה","family":"weather","parts":{"sun":"השמש","orbit":"מסלול כדור הארץ","summer_north":"קיץ בחצי הצפוני","autumn":"סתיו","winter_north":"חורף בחצי הצפוני","spring":"אביב","axis_tilt":"נטיית הציר 23.5°"},
+"words":["עונות השנה","עונות","קיץ","חורף","אביב","סתיו","נטיית הציר","seasons","summer","winter","equinox"]},
+"water_cycle":{"title":"מחזור המים","family":"weather","parts":{"sea":"ים","land":"יבשה והר","sun":"השמש","evaporation":"אידוי","condensation":"עיבוי ועננים","precipitation":"משקעים","runoff":"זרימה חזרה לים","groundwater":"מי תהום"},
+"words":["מחזור המים","התאדות","עננים","גשם","משקעים","עיבוי","water cycle","evaporation","condensation","precipitation","rain"]},
+"thunderstorm":{"title":"סופת רעמים","family":"weather","parts":{"cloud":"ענן סערה","anvil":"ראש הסדן","charges":"מטענים בענן","lightning":"ברק","rain":"גשם","updraft":"זרם אוויר עולה","ground":"קרקע"},
+"words":["סופה","סופת רעמים","ברק","ברקים","רעם","רעמים","ענן סערה","thunderstorm","lightning","thunder","storm","גשם","חשמל סטטי"]},
+"greenhouse_effect":{"title":"אפקט החממה","family":"weather","parts":{"sun":"השמש","sunlight":"אור השמש נכנס","ground":"פני כדור הארץ","heat":"חום (קרינה תת־אדומה)","escape":"חום שבורח לחלל","atmosphere":"אטמוספרה","gases":"גזי חממה (CO₂, מתאן)"},
+"words":["אפקט החממה","גזי חממה","התחממות גלובלית","שינוי האקלים","משבר האקלים","קרינה תת אדומה","greenhouse effect","greenhouse gases","global warming","climate change","אטמוספרה"]}};

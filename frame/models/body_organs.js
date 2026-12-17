@@ -1,9 +1,8 @@
-// Ready-made 3D models, the human body: the heart, the lungs, the eye, the brain, a nerve cell
-// and the digestive system. Each part has a Hebrew name and the shapes it is made of (see
-// frame/model-kit.js). Organs are made of soft egg shapes (`mat: 'soft'`) so they look rounded
-// and alive rather than built from blocks.
+// Ready-made 3D models, family "איברי הגוף" (body_organs): heart, lungs, eye, brain, digestive.
+// Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
-  const { ball, cyl, egg, rod, tube, flow, ring, scatter } = VL.models.make;
+  VL.models.family('body_organs', 'איברי הגוף');
+  const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter } = VL.models.make;
   const soft = (more) => ({ mat: 'soft', ...more });
 
   // ---- the heart: four chambers, the big vessels, the valves and the blood's way through it
@@ -11,6 +10,7 @@
     const red = '#d62839', blue = '#3a6ea5';
     VL.models.add('heart', {
       title: 'הלב',
+      words: ['לב', 'הלב', 'דופק', 'מחזור הדם', 'עורקים', 'ורידים', 'heart', 'blood', 'circulation', 'פעימות'],
       camera: { yaw: -0.25, pitch: 0.15, dist: 11 },
       turn: false,
       ground: false,
@@ -66,6 +66,7 @@
     };
     VL.models.add('lungs', {
       title: 'מערכת הנשימה',
+      words: ['ריאות', 'ריאה', 'נשימה', 'קנה הנשימה', 'סרעפת', 'נאדיות', 'lungs', 'breathing', 'respiration', 'alveoli', 'חמצן'],
       camera: { yaw: 0, pitch: 0.12, dist: 11.5 },
       turn: false,
       parts: {
@@ -91,6 +92,7 @@
   // ---- the eye: cornea, iris, pupil, lens, the jelly inside, retina, optic nerve, a light ray
   VL.models.add('eye', {
     title: 'העין',
+    words: ['עין', 'עיניים', 'ראייה', 'רשתית', 'אישון', 'קרנית', 'eye', 'vision', 'retina', 'pupil'],
     camera: { yaw: -0.85, pitch: 0.2, dist: 10.5 },
     ground: false,
     parts: {
@@ -116,6 +118,7 @@
   // ---- the brain: the lobes of the cortex, the cerebellum and the brain stem
   VL.models.add('brain', {
     title: 'המוח',
+    words: ['מוח', 'המוח', 'קליפת המוח', 'אונה', 'מוח קטן', 'brain', 'cortex', 'cerebellum', 'חשיבה', 'זיכרון'],
     camera: { yaw: -0.5, pitch: 0.25, dist: 11 },
     ground: false,
     parts: {
@@ -133,30 +136,6 @@
     },
   });
 
-  // ---- a nerve cell: body, nucleus, dendrites, axon with its myelin, the endings, a signal
-  {
-    const dendrites = [0.3, 1.4, 2.4, 3.4, 4.4, 5.4].map((a, i) => {
-      const d = [Math.cos(a), Math.sin(a), 0.25 * Math.sin(i)];
-      return tube([[-2.6 + d[0] * 0.5, d[1] * 0.5, d[2]], [-2.6 + d[0] * 1.2, d[1] * 1.2 + 0.1, d[2] * 2], [-2.6 + d[0] * 1.8 + 0.2 * Math.sin(i), d[1] * 1.8, d[2] * 3]], '#c77dff', 0, { w: 0.07 });
-    });
-    const myelin = [0, 1, 2, 3, 4].map((i) => cyl([-1.25 + i * 0.95, 0, 0], 0.24, 0.7, '#ffe8a3', { axis: 'x', sides: 18, mat: 'glossy' }));
-    const ends = [-0.5, 0, 0.5].map((dy) => tube([[3.6, 0, 0], [4.1, dy * 0.8, dy * 0.4], [4.4, dy * 1.4, dy * 0.6]], '#c77dff', 0, { w: 0.06 }));
-    VL.models.add('neuron', {
-      title: 'תא עצב',
-      camera: { yaw: -0.25, pitch: 0.3, dist: 11 },
-      ground: false,
-      parts: {
-        cell_body: { name: 'גוף התא', objects: [egg([-2.6, 0, 0], [0.75, 0.65, 0.6], '#9d4edd', soft())], pin: [-2.6, 0.6, 0.3] },
-        nucleus: { name: 'גרעין', objects: [ball([-2.6, 0.05, 0.25], 0.26, '#3c096c', { zb: 1 })] },
-        dendrites: { name: 'דנדריטים', objects: dendrites, pin: [-3.9, 1.1, 0.1] },
-        axon: { name: 'אקסון', objects: [rod([-1.9, 0, 0], [3.6, 0, 0], 0.1, '#c77dff')], pin: [1.6, -0.05, 0] },
-        myelin: { name: 'מעטפת מיאלין', objects: myelin, pin: [0.65, 0.25, 0.1] },
-        terminals: { name: 'סיומות העצב', objects: [...ends, ...[-0.5, 0, 0.5].map((dy) => ball([4.45, dy * 1.4, dy * 0.6], 0.13, '#e0aaff'))], pin: [4.45, 0.7, 0.3] },
-        signal: { name: 'אות חשמלי', objects: [flow([[-2.0, 0, 0.12], [3.6, 0, 0.12], [4.4, 0, 0]], 5, '#ffd60a', { r: 0.09, speed: 0.3, mat: 'glow' })], pin: [2.5, 0.15, 0.12] },
-      },
-    });
-  }
-
   // ---- the digestive system: mouth/oesophagus, stomach, liver, small and large intestine
   {
     const coil = [];
@@ -166,6 +145,7 @@
     }
     VL.models.add('digestive', {
       title: 'מערכת העיכול',
+      words: ['עיכול', 'מערכת העיכול', 'קיבה', 'מעיים', 'כבד', 'ושט', 'digestion', 'stomach', 'intestine', 'liver', 'מזון'],
       camera: { yaw: -0.2, pitch: 0.15, dist: 12 },
       turn: false,
       parts: {
@@ -182,5 +162,4 @@
       },
     });
   }
-
 })();

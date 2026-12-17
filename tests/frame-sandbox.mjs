@@ -43,5 +43,8 @@ const page = fs.readFileSync(new URL('../frame/frame.html', import.meta.url), 'u
 export const FRAME_FILES = [...page.matchAll(/<script src="([^"]+)\.js"><\/script>/g)].map((m) => m[1]).filter((f) => !f.startsWith('../') && f !== 'frame');
 for (const f of FRAME_FILES)
   vm.runInContext(fs.readFileSync(new URL(`../frame/${f}.js`, import.meta.url), 'utf8'), sandbox, { filename: f });
+// every family of ready-made 3D models (the page loads them only when needed; the tests want them all)
+for (const f of fs.readdirSync(new URL('../frame/models/', import.meta.url)).filter((f) => f.endsWith('.js') && f !== 'index.js').sort())
+  vm.runInContext(fs.readFileSync(new URL(`../frame/models/${f}`, import.meta.url), 'utf8'), sandbox, { filename: 'models/' + f });
 export const VL = sandbox.VL;
 export const run = (ms) => { for (let t = 0; t < ms; t += 50) { now += 50; const q = rafQ; rafQ = []; q.forEach((f) => f(now)); const due = timers.filter((x) => x.due <= now); timers = timers.filter((x) => x.due > now); due.forEach((x) => x.f()); } };

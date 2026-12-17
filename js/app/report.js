@@ -14,7 +14,7 @@ import { settings } from '../reader/store/settings.js';
 import { aiLog } from '../ai/ai-log.js';
 import { systemPrompt } from '../ai/prompt.js';
 
-const BUILD = '2026-12-13 round 18'; // raise it every round, so a report shows which version ran
+const BUILD = '2026-12-17 round 19'; // raise it every round, so a report shows which version ran
 
 /** @param {{ pictures, stage, problems, reading }} app */
 export function buildReport(app) {

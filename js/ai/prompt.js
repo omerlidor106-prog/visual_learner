@@ -7,6 +7,7 @@ import { KINDS } from '../visual/plan.js';
 import { fixKind, CONCEPT_KINDS } from '../visual/tidy-concept.js';
 import { LANGUAGE, LEVEL_RULES } from './prompt-language.js';
 import { normalize } from '../visual/sync.js';
+import { pickModels, modelLines } from './model-pick.js';
 
 export const LEVELS = [1, 2, 3, 4];
 
@@ -30,7 +31,9 @@ export function userPrompt(section, request) {
     : `The student chose level ${request.level}: make a level ${request.level} picture.` +
       (request.level >= 3 ? ' Use 3D only when the subject has a real shape in space; then a "pair" of an idea picture beside the 3D model often teaches best. Otherwise make a rich level 2 idea picture.' : '') +
       ' Go lower only when the part has truly nothing that can be shown that way.';
-  return `${ask}\nSection text:\n"""\n${section.text}\n"""`;
+  const models = request.level >= 3 ? pickModels((section.title || '') + '\n' + section.text) : [];
+  const fit = models.length ? `\nReady-made 3D models that fit this section (name (title): part ids):\n${modelLines(models)}` : '';
+  return `${ask}\nSection text:\n"""\n${section.text}\n"""${fit}`;
 }
 
 /** Read the AI's answer: JSON (fences and stray text around it are tolerated). Throws on nonsense. */

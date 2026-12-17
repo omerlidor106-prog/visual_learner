@@ -222,10 +222,18 @@
       }, 1200);
     }
 
+    let latest = null;
     function receive(m) {
       if (!m || typeof m !== 'object') return;
-      if (m.type === 'show') show(m);
-      else if (m.type === 'clear') clear();
+      if (m.type === 'show') {
+        // A picture that names ready-made 3D models whose family file isn't here yet waits for it
+        // (a moment, the first time only); a newer picture that arrives meanwhile wins.
+        latest = m;
+        const missing = VL.models ? VL.models.missingIn(m.visual) : [];
+        if (!missing.length) show(m);
+        else VL.models.need(missing).then(() => { if (latest === m) show(m); });
+      }
+      else if (m.type === 'clear') { latest = null; clear(); }
       else if (m.type === 'texts') { VL.texts = m.texts || {}; applyText(); }
       else if (m.type === 'textMode') { asked = String(m.mode || 'auto'); applyText(); }
       else if (m.type === 'theme') {
