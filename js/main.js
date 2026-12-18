@@ -32,7 +32,7 @@ import { initProblems } from './app/problems.js';
 import { initPicsMenu } from './app/pics-menu.js';
 import { initStartScreen } from './app/start-screen.js';
 import { openKeyGuide, welcomeOnce } from './app/key-guide.js';
-import { settings } from './reader/store/settings.js';
+import { settings } from './app/settings.js';
 import { t } from './reader/i18n/i18n.js';
 import { toast } from './reader/ui/dialog.js';
 import { batchLeft } from './app/making.js';

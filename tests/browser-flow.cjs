@@ -44,16 +44,16 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
   assert.ok(first.title.length > 0, 'the picture has a title');
 
   // 2. Reading moves on: the picture changes by itself.
-  await page.click('#btnPlay');
+  await page.evaluate(() => window.__app.reading.player.toggle()); // ▶ (the buttons are tucked away)
   await page.waitForFunction(() => window.__app.stage.log.filter((m) => m.type === 'shown').length >= 3, null, { timeout: 20000 });
-  await page.click('#btnPlay'); // pause
+  await page.evaluate(() => window.__app.reading.player.toggle()); // pause
 
   // 3. Tap a word near the end: the matching (last) picture appears.
   const lastId = await page.evaluate(() => { const s = window.__app.pictures.state.anchored.scenes; return s[s.length - 1].scene.id; });
   await page.evaluate(() => { const w = [...document.querySelectorAll('#doc [data-t]')]; w[w.length - 3].click(); });
   await page.waitForFunction((id) => window.__app.stage.shownKey.startsWith(id + '/'), lastId);
-  await page.click('#btnPlay');
-  await page.click('#btnPlay');
+  await page.evaluate(() => window.__app.reading.player.toggle()); // ▶ (the buttons are tucked away)
+  await page.evaluate(() => window.__app.reading.player.toggle()); // ▶ (the buttons are tucked away)
 
   // 4. Drag the divider: the text half grows.
   const before = await page.locator('#textPane').boundingBox();
@@ -85,7 +85,7 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
     localStorage.clear();
   });
   await page.evaluate(async () => {
-    const { settings } = await import('./js/reader/store/settings.js');
+    const { settings } = await import('./js/app/settings.js');
     settings.set('aiKeys', { gemini: 'test-key' });
     settings.set('aiProvider', 'gemini');
   });

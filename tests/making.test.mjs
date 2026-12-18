@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { initMaking, estimate } = await import('../js/app/making.js');
 await import('../js/app/strings.js');
-const { settings } = await import('../js/reader/store/settings.js');
+const { settings } = await import('../js/app/settings.js');
 
 function fakeBox() {
   const text = { textContent: '' };

@@ -7,7 +7,7 @@
 // The month's spending (setting aiSpent) is counted from the real answers, and the app
 // stops asking once it reaches the limit set in Settings (setting aiLimit).
 
-import { settings } from '../reader/store/settings.js';
+import { settings } from '../app/settings.js';
 import { systemPrompt, userPrompt } from './prompt.js';
 
 const OUT_GUESS = { 1: 1800, 2: 2600, 3: 3800, 4: 5500 };

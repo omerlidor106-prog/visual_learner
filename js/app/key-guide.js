@@ -7,7 +7,7 @@
 // "no key connected" and opens the same steps.
 
 import { el, openSheet, closeSheet } from '../reader/ui/sheet.js';
-import { settings } from '../reader/store/settings.js';
+import { settings } from './settings.js';
 import { t } from '../reader/i18n/i18n.js';
 import { providerById, resolveProvider, testConnection } from '../ai/generator.js';
 import { errorText } from './pictures.js';

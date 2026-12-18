@@ -3,7 +3,7 @@
 // keep following it), so switching back finds everything in place. The choice is kept
 // on this device. Before a text is open the start screen gets the whole width (css).
 
-import { settings } from '../reader/store/settings.js';
+import { settings } from './settings.js';
 
 const VIEWS = ['text', 'both', 'pics'];
 

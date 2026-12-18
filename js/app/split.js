@@ -5,7 +5,7 @@
 // layout: on a tall screen (a phone) the picture starts with the bigger part, 60%, because there
 // a half-height picture was too small and its text covered it (Omer, Dec 13).
 
-import { settings } from '../reader/store/settings.js';
+import { settings } from './settings.js';
 
 const MIN = 0.2;
 const MAX = 0.8;

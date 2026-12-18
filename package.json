@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Study aid: the text is read aloud on one side, a matching picture (2D or 3D) on the other.",
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --import ./tests/reader-path.mjs --test tests/*.test.mjs",
     "test:browser": "node tests/browser-flow.cjs",
     "serve": "node tools/server.cjs"
   }

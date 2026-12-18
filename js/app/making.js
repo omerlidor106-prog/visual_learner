@@ -7,7 +7,7 @@
 // With a free Gemini key the requests are spaced out (js/ai/limits.js), so the time left
 // counts that spacing too, and a wait for Google's per-minute limit is said out loud.
 
-import { settings } from '../reader/store/settings.js';
+import { settings } from './settings.js';
 import { t } from '../reader/i18n/i18n.js';
 
 const GUESS = { 1: 15, 2: 20, 3: 30, 4: 45 }; // seconds, before anything was measured

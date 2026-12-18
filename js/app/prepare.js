@@ -18,7 +18,7 @@
 // are tried again by themselves when the connection or the page comes back.
 
 import { el, closeSheet } from '../reader/ui/sheet.js';
-import { settings } from '../reader/store/settings.js';
+import { settings } from './settings.js';
 import { t } from '../reader/i18n/i18n.js';
 import { estimateCost, modelFor, paceFor } from '../ai/generator.js';
 import { batchLeft, timeText } from './making.js';

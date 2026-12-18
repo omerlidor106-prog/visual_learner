@@ -34,14 +34,23 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   `#vTitle`, a failure note `#vNote` and the sealed frame `#frame`; `#picsHold` keeps the source
   line, level bar and progress for the picture menu), the reader's dock (smaller in `css/layout.css`).
 - `js/main.js` — only wires the parts together.
-- `js/reader/` — a copy of the reader app's `js/` folder (all but `main.js`). Files changed
-  here say "ADAPTED" at the top; `js/reader/UPSTREAM.md` lists them, the commit it came from
-  and how to bring over a newer reader. Fix reader bugs in both repos. `css/app.css` is the
-  reader's CSS copied as is; `css/layout.css` is this app's own.
+- The reading engine is NOT copied here (since Dec 18, Omer: "every change in text reading
+  should reach the visual learner"). It loads from the reader app's site: the import map in
+  `index.html` sends every `js/reader/...` import to `../ai-message-reader-app/js/`, and its
+  look is `../ai-message-reader-app/css/app.css` (`css/layout.css` is this app's own). See
+  `js/reader/README.md`. Reader changes reach this app by themselves; fix reader bugs in the
+  reader repo (github.com/omerlidor106-prog/ai-message-reader-app), never by copying files here.
+  If the engine lacks something this app needs, add an option or hook to the reader's
+  `js/reading.js` (initReading) and use it from `js/app/reading.js`.
+- Tests and `npm run serve` need the reader app checked out next to this folder
+  (`../ai-message-reader-app`, or READER_DIR): the server serves it at /ai-message-reader-app/,
+  and Node tests map `js/reader/` there (`tests/reader-path.mjs`).
+- `js/app/settings.js` — import `settings` from here: it adds this app's own settings to the
+  engine's (`settings.addDefaults`). This app's storage is its own (`<html data-store>`).
 - `js/app/split.js` keeps two divider places: `split` (wide screen, half and half) and `splitTall` (phone upright:
   the picture gets 60% by default, Omer Dec 13: text covered the picture on a small screen).
-- `js/app/` — `reading.js` (the reader's `main.js`, adapted: hooks onWord / onShown / onHome;
-  a tap on the text that isn't a word pauses / plays),
+- `js/app/` — `reading.js` (sets up the reader's engine for the split screen: the text pane
+  scrolls, this app's own start screen / warning sign / report; hooks onWord / onShown / onHome),
   `problems.js` (the red warning sign and its list: no voice, picture drawer can't start,
   a picture failed, the AI failed, no AI connected), `pics-menu.js` (the picture menu: source,
   level + upgrade, how much to put into pictures, progress, or after a Stop an offer to make the rest),
@@ -65,7 +74,7 @@ The owner (Omer) is not a programmer: explain changes in plain Hebrew, without j
   `start-levels.js` (start screen: how much to put into the pictures = `maxLevel`, 0 means simple
   only), `making.js` (time left + bar while a picture is made, "waiting for Google's limit";
   learns real times in setting `aiTimes`; the whole-run bar with Stop),
-  `file-pick.js` + `pdf-text.js` (choose a .txt/.md/.html/.pdf file; PDF → text with `vendor/pdfjs`),
+  (choosing a file, PDF included, is the engine's: reader `js/import/file-pick.js`, `pdf-text.js`),
   `prepare.js` (the background builder: once a text opens, every part without an AI picture is
   made, nearest to the reading first, a few at a time within Google's limits, until all are done
   or Stop / key refused / daily allowance used up / spending limit; Omer Dec 12: "start now" made
