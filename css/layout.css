@@ -140,6 +140,9 @@ body.has-doc .view-switch { display: inline-flex; }
   .view-switch button { padding: 0 7px; font-size: 13px; }
   .top { gap: 6px; }
   .top .btn { padding: 0 10px; }
+  /* with a text open the bar is full: Paste shows only its icon (its word was cut off, Dec 18) */
+  body.has-doc #btnPaste span { display: none; }
+  body.has-doc #btnPaste { padding: 0 9px; }
 }
 
 /* anything marked hidden stays hidden, even where a rule here sets display */
