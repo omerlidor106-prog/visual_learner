@@ -13,7 +13,7 @@
 
 import { anchorPlan, activeAt } from '../visual/sync.js';
 import { makePlan, sections as splitSections, makeScene, savedScene, learnOutput, providerById, resolveProvider } from '../ai/generator.js';
-import { settings } from '../reader/store/settings.js';
+import { settings } from './settings.js';
 import { t } from '../reader/i18n/i18n.js';
 import { LEVEL_NAMES } from './strings.js';
 import { initMaking } from './making.js';

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl" translate="no">
+<html lang="he" dir="rtl" translate="no" data-store="visual-learner">
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate"><!-- the browser must not translate the lesson or the buttons -->
@@ -21,9 +21,13 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="../ai-message-reader-app/css/app.css"><!-- the reading engine's look, from the reader app -->
 <link rel="stylesheet" href="css/layout.css">
 <script src="vendor/katex/katex.min.js" defer></script>
+<!-- The reading engine is not copied here: it loads from the reader app's site
+     (github.com/omerlidor106-prog/ai-message-reader-app), so its changes arrive by
+     themselves. Every import of js/reader/... goes there instead. See js/reader/README.md. -->
+<script type="importmap">{ "imports": { "./js/reader/": "../ai-message-reader-app/js/" } }</script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>

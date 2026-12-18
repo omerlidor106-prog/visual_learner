@@ -14,7 +14,7 @@ const { cacheKey } = await import('../js/ai/cache.js');
 const { makeScene } = await import('../js/ai/scene-maker.js');
 const { limited, resetLimits, paceFor } = await import('../js/ai/limits.js');
 const { AiError } = await import('../js/ai/live/http.js');
-const { settings } = await import('../js/reader/store/settings.js');
+const { settings } = await import('../js/app/settings.js');
 const { overLimit, spentThisMonth, addSpent } = await import('../js/ai/cost.js');
 
 const SCENE = { level: 2, title: 'זרם', caption: 'אלקטרונים זורמים', visual: { kind: 'diagram', items: [{ id: 'w', shape: 'line', x1: 0, y1: 0, x2: 10, y2: 0, flow: true }] },

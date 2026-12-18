@@ -1,21 +1,11 @@
-// The person's preferences, kept on this device.
-// ADAPTED copy (see js/reader/UPSTREAM.md): its own storage name, plus the visual app's
-// own settings at the end of DEFAULTS (where the divider sits, the person's own AI key).
+// The visual learner's settings: the reading engine's own (js/reader/store/settings.js,
+// loaded from the reader app's site, see js/reader/README.md), plus this app's own
+// settings below. Import settings from here (not from the engine) so these always exist.
+// The storage is this app's own: <html data-store="visual-learner"> in index.html.
 
-const KEY = 'visual-learner.settings.v1';
+import { settings } from '../reader/store/settings.js';
 
-export const DEFAULTS = {
-  rate: 1,
-  mathLang: 'auto', // 'auto' | 'he' | 'en'
-  voiceHe: '',
-  voiceEn: '',
-  fontSize: 19,
-  autoScroll: true,
-  autoStart: false,
-  theme: 'auto', // 'auto' | 'light' | 'dark'
-  uiLang: 'he', // 'he' | 'en'
-  dockPinned: false,
-  // visual app only:
+settings.addDefaults({
   split: 0.5, // the text's share of the screen (side by side)
   splitTall: 0.4, // the same on a tall screen, text under the picture (Omer, Dec 13: the picture was too small on a phone)
   picText: 'auto', // how much text pictures show: 'auto' | 'full' | 'names' | 'none' (frame/host.js)
@@ -30,21 +20,6 @@ export const DEFAULTS = {
   aiOut: {}, // { level: tokens an answer took, on average }, for the cost estimate
   view: 'both', // which halves show: 'text' | 'both' | 'pics'
   aiUsed: { input: 0, output: 0 }, // tokens used so far, roughly, so the person can see it
-};
+});
 
-let state = { ...DEFAULTS };
-try { state = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { /* private mode */ }
-
-const listeners = new Set();
-
-export const settings = {
-  get: (k) => state[k],
-  all: () => ({ ...state }),
-  set(k, v) {
-    if (state[k] === v) return;
-    state[k] = v;
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ }
-    for (const f of listeners) f(k, v);
-  },
-  onChange(f) { listeners.add(f); return () => listeners.delete(f); },
-};
+export { settings };

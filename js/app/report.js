@@ -10,7 +10,7 @@
 
 import { el, openSheet } from '../reader/ui/sheet.js';
 import { t, uiLang } from '../reader/i18n/i18n.js';
-import { settings } from '../reader/store/settings.js';
+import { settings } from './settings.js';
 import { aiLog } from '../ai/ai-log.js';
 import { systemPrompt } from '../ai/prompt.js';
 

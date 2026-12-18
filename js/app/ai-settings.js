@@ -5,7 +5,7 @@
 // The key stays in this device's storage and goes only to Google.
 
 import { el } from '../reader/ui/sheet.js';
-import { settings } from '../reader/store/settings.js';
+import { settings } from './settings.js';
 import { t } from '../reader/i18n/i18n.js';
 import { providerById, resolveProvider, testConnection, clearCache, spentThisMonth } from '../ai/generator.js';
 import { LEVEL_NAMES } from './strings.js';
