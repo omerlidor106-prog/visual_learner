@@ -303,3 +303,17 @@ that route: pictures never showed inside Claude); don't update it.
   asked for the app's general background instead, so the panels were removed; shapes still follow
   `VL.dark()`. The diagram's view also grows to show shapes the AI put
   outside it, and a 3D scene sizes itself from its objects when the AI's `fit` is missing or wrong.
+- Dec 19 (round 21, Omer's report: an electric-current lecture at level 4, dark page):
+  - The picture "jumped in again" on each sentence: `host.js` now leaves a picture alone when the next one is
+    identical (`sig`), keeps the sliders, and `pair.js` leaves an unchanged half alone.
+  - A formula outside its card, white on white: Gemini writes a `tex` item's x, y as its top-left corner (like
+    rect), so `diagram.js` reads it so now (`anchor: 'middle'` = centre; `tidy.js texText` gives the corner).
+    Colours written as is (`#f8fafc`) were made for a light page: `VL.adapt(colour, 'fill' | 'ink')` in `kit.js`
+    turns their lightness round on a dark page when they would vanish (diagram, cards).
+  - Sliders that changed nothing: `toScene` keeps "controls" written next to `visual` and steps without a
+    `visual` wrapper; `VL.resolve` fills `{=I*t:1}` and a bare " =6*s*s" in texts; `host.js` leaves out a slider
+    nothing uses; `flow` may be a speed (diagram lines: `"flow":"=I/2"`, 0 = still; a ready-made model:
+    `"flow":"=I/2"` sets its particles' speed); the prompt asks that every slider show its meaning (0 current = nothing flows).
+  - The "no text" mode now hides only labels (diagram texts outside cards that aren't headings or calculations get
+    class `lab`; arrow texts, curve/point names, the labelled column, 3D names, card notes) and keeps the board's
+    text (formulas, card names, headings, dates, a plot's formula). A diagram text may say `role: 'label' | 'board'`.

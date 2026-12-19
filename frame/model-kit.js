@@ -154,6 +154,8 @@
     const own = {};
     if (labels && typeof labels === 'object') for (const [k2, v] of Object.entries(labels)) { const p = findPart(def, k2); if (p) own[p] = String(v); }
     const showNames = m.names !== false;
+    // "flow": how fast the model's moving particles go (1 normal, 0 still), usually a slider ("=I/2")
+    const fk = m.flow != null && m.flow !== true && Number.isFinite(+m.flow) ? Math.max(0, +m.flow) : 1;
     const out = [];
     let focus = null;
     const centre = middle(Object.values(def.parts).flatMap((p) => p.objects));
@@ -170,6 +172,7 @@
         for (const f of ['r', 'r2', 'h', 'w']) if (n[f] != null) n[f] *= k;
         if (n.size != null) n.size = Array.isArray(n.size) ? n.size.map((v) => v * k) : n.size;
         n.opacity = (o.opacity == null ? 1 : o.opacity) * fade;
+        if (n.shape === 'flow' && fk !== 1) n.speed = (o.speed == null ? 0.12 : o.speed) * fk;
         if (lit && n.shape === 'sphere' && (o.r || 0) > 0.15 && part.objects.length <= 3) n.glow = true;
         if (lit && n.shape !== 'label' && n.shape !== 'line') n.pulse = true;
         out.push(n);
@@ -194,7 +197,7 @@
     if (!v || typeof v !== 'object') return v;
     let objects = v.objects ?? v.items ?? v.shapes ?? [];
     if (!Array.isArray(objects)) objects = [];
-    if (typeof v.model === 'string') objects = [{ id: 'model', shape: 'model', model: v.model, active: v.active, labels: v.labels, names: v.names }, ...objects];
+    if (typeof v.model === 'string') objects = [{ id: 'model', shape: 'model', model: v.model, active: v.active, labels: v.labels, names: v.names, flow: v.flow }, ...objects];
     if (!objects.some((o) => o && (o.shape === 'model' || o.type === 'model' || (o.model && !o.shape)))) return v;
     const notes = [];
     const flat = [];

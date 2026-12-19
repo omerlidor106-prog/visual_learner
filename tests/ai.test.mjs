@@ -165,3 +165,13 @@ test('an unreadable answer is asked for once more', async () => {
   assert.notEqual(bodies[0], bodies[1], 'the second request is worded differently');
   assert.ok(r.scene);
 });
+
+test('sliders written next to the picture and steps without "visual" are kept (Dec 19)', () => {
+  const sec = { k: 3, text: 'הזרם זורם בתיל. ככל שהזרם גדל', title: '', at: 0 };
+  const o = { level: 4, visual: { kind: 'diagram', items: [] }, controls: [{ id: 'I', min: 0, max: 5 }],
+    steps: [{ from: 'הזרם זורם בתיל', caption: 'x', a: { items: [{ id: 'w', flow: true }] } }] };
+  const sc = toScene(o, sec, 4);
+  assert.equal(sc.visual.controls.length, 1);
+  assert.equal(sc.steps.length, 1);
+  assert.deepEqual(sc.steps[0].visual.a.items[0].id, 'w');
+});

@@ -211,3 +211,67 @@ test('the 3D halves of the recorded Gemini answers all become known shapes', asy
   assert(n > 20, 'the 3D halves hold objects: ' + n);
   assert(arrows > 0, 'arrows stay arrows');
 });
+
+// Omer's report, Dec 19 (round 21): the picture jumped in again on every sentence, a formula sat
+// outside its card white on white, sliders changed nothing, and "no text" hid the formulas too.
+test('round 21: still picture, formula in its card, sliders that work, labels apart from board text', () => {
+  const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+  const all = (n, f, out = []) => { if (f(n)) out.push(n); for (const c of n.childNodes || []) all(c, f, out); return out; };
+  const cls = (c) => (n) => n.classList && n.classList.contains(c);
+  const tag = (g) => (n) => n.tagName === g;
+  const root = mk('div');
+  const posts = [];
+  const host = VL.host(root, (m) => posts.push(m));
+  const v = { kind: 'diagram', items: [
+    { id: 'card', shape: 'rect', x: 30, y: 120, w: 340, h: 100, fill: '#ffffff' },
+    { id: 'f', shape: 'tex', x: 50, y: 130, w: 300, h: 60, tex: 'Q = I t' },
+    { id: 'name', shape: 'text', x: 200, y: 20, text: 'תיל', size: 13 },
+    { id: 'calc', shape: 'text', x: 200, y: 200, text: 'Q = {=I*t} C', size: 13 },
+    { id: 'wire', shape: 'line', x1: 0, y1: 60, x2: 400, y2: 60, flow: '=I/2' }],
+    controls: [{ id: 'I', min: 0, max: 5, value: 2 }, { id: 'unused', min: 0, max: 1, value: 0 }, { id: 't', min: 1, max: 10, value: 5 }] };
+  host.receive({ type: 'show', scene: 's/4', key: 's#0', level: 4, visual: v });
+  run(800);
+  const first = all(root, cls('visual'))[0];
+  assert(first, 'nothing drawn');
+  // 1. the next sentence with the same picture: nothing is redrawn
+  host.receive({ type: 'show', scene: 's/4', key: 's#1', level: 4, visual: JSON.parse(JSON.stringify(v)) });
+  run(100);
+  assert(all(root, cls('visual'))[0] === first && posts.filter((p) => p.type === 'shown').length === 2, 'same picture redrawn');
+  // 3. a slider nothing uses is left out; a calculation inside a text is filled in
+  const sliders = all(root, cls('vl-ctl'));
+  assert(sliders.length === 2, 'unused slider kept: ' + sliders.length);
+  const texts = all(root, tag('text')).map((t) => t.textContent);
+  assert(texts.includes('Q = 10 C'), 'calculation not filled: ' + texts.join(' | '));
+  // 2. the formula's box starts at its x, y (inside the card)
+  const fo = all(root, tag('foreignObject'))[0];
+  assert(+fo.getAttribute('x') === 50 && +fo.getAttribute('y') === 130, 'formula box moved: ' + fo.getAttribute('x'));
+  // 4. the lone name is a label, the text inside the card is board text
+  const byText = (s) => all(root, tag('text')).find((t) => t.textContent === s);
+  assert(byText('תיל').classList.contains('lab'), 'name not a label');
+  assert(!byText('Q = 10 C').classList.contains('lab'), 'card text taken for a label');
+  host.receive({ type: 'clear' });
+});
+
+test('round 21: colours written for a light page turn round on a dark one', () => {
+  const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+  const was = VL.dark;
+  VL.dark = () => true;
+  const lightOf = (c) => +/(\d+)%\)$/.exec(c)[1];
+  assert(lightOf(VL.adapt('#f8fafc', 'fill')) < 30, 'white card stays white: ' + VL.adapt('#f8fafc', 'fill'));
+  assert(lightOf(VL.adapt('#334155', 'ink')) > 65, 'dark text stays dark');
+  assert(VL.adapt('#4a8ff0', 'fill') === '#4a8ff0', 'a middle colour changed');
+  assert(VL.adapt('acc', 'fill') === VL.color('acc'), 'named colour');
+  VL.dark = () => false;
+  assert(VL.adapt('#f8fafc', 'fill') === '#f8fafc', 'light page changed a light card');
+  VL.dark = was;
+  assert(VL.resolve('R = =6*s*s ohm', { s: 2 }) === 'R = 24 ohm', 'bare calculation: ' + VL.resolve('R = =6*s*s ohm', { s: 2 }));
+  assert(VL.resolve('V = I*R', { I: 2 }) === 'V = I*R', 'a formula text was calculated');
+});
+
+test('round 21: a ready-made model\'s particles follow a slider and stop at 0', async () => {
+  const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+  await VL.models.need(['circuit']);
+  const speeds = (flow) => VL.models.expand({ kind: 'scene3d', model: 'circuit', flow }).objects.filter((o) => o.shape === 'flow').map((o) => o.speed);
+  assert(speeds(0).length && speeds(0).every((s) => s === 0), 'particles still move at 0: ' + speeds(0));
+  assert(speeds(2).every((s) => s > 0.1), 'particles not faster at 2');
+});

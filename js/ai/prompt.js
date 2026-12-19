@@ -139,7 +139,13 @@ const ESC = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r'
 /** Turn a parsed answer into a plan scene for section `section`, keeping only steps whose words are really there. */
 export function toScene(o, section, maxLevel) {
   const where = ' ' + normalize(section.text) + ' ';
+  // Gemini's lighter model often writes the sliders next to the picture, not inside it, and a step's
+  // change without its "visual" wrapper (Omer's report, Dec 19): both were lost.
+  if (o.visual && typeof o.visual === 'object' && !Array.isArray(o.visual) && Array.isArray(o.controls) && !Array.isArray(o.visual.controls)) {
+    o = { ...o, visual: { ...o.visual, controls: o.controls } };
+  }
   const steps = (Array.isArray(o.steps) ? o.steps : [])
+    .map(wrapStep)
     .filter((st) => st && st.visual && typeof st.from === 'string' && normalize(st.from) && where.includes(' ' + normalize(st.from) + ' '))
     .slice(0, 8)
     .map((st) => ({ from: st.from, caption: typeof st.caption === 'string' ? st.caption : '', visual: st.visual }));
@@ -150,6 +156,15 @@ export function toScene(o, section, maxLevel) {
     caption: String(o.caption || ''), at: { block: section.at }, level: Math.min(level, maxLevel || 4),
     visual: o.visual, steps,
   };
+}
+
+const STEP_KEYS = ['a', 'b', 'items', 'objects', 'active', 'reveal', 'nodes', 'links', 'curves', 'points', 'parts', 'cards', 'model', 'labels', 'camera', 'rows', 'sides'];
+/** A step written without "visual": {from, caption, a:{...}} → {from, caption, visual:{a:{...}}}. */
+export function wrapStep(st) {
+  if (!st || typeof st !== 'object' || st.visual) return st;
+  const rest = {};
+  for (const k of Object.keys(st)) if (k !== 'from' && k !== 'caption') rest[k] = st[k];
+  return STEP_KEYS.some((k) => k in rest) ? { from: st.from, caption: st.caption, visual: rest } : st;
 }
 
 /** A level for a picture that didn't say. */

@@ -191,10 +191,12 @@
 .tm-names .vl-process .flow .vl-node { min-width: 92px; }
 .tm-names .vl-compare .side .nt, .tm-names .vl-labelled .labels .nt { display: none; }
 .tm-names .vl-links .lk:not(.now) .lk-t { display: none; }
-.tm-none .vl-node .nt, .tm-none .vl-node .fx, .tm-none .vl-node .dt, .tm-none .vl-links .lk-t, .tm-none .vl-cycle .mid,
-.tm-none .vl-timeline .when, .tm-none .vl-plot .fx, .tm-none .vl-plot .clab, .tm-none .vl-plot .plab, .tm-none .vl-labelled .labels { display: none; }
-.tm-none .vl-node:has(.ic) .bd { display: none; }
-.tm-none .vl-node:has(.ic) { padding: 6px; border-radius: 50%; }
+/* none (Omer, Dec 19): the board's text stays (card names, formulas, dates, the centre of a cycle, a plot's formula);
+   what goes is the text that labels the picture: arrow texts, curve and point names, the labelled drawing's
+   label column, and the cards' notes as in names. */
+.tm-none .vl-node:not(.open) .nt, .tm-none .vl-links .lk-t, .tm-none .vl-plot .clab, .tm-none .vl-plot .plab,
+.tm-none .vl-labelled .labels, .tm-none .vl-compare .side .nt { display: none; }
+.tm-none .vl-node { cursor: pointer; padding: 7px 10px; gap: 8px; }
 .tm-none .vl-labelled { grid-template-columns: minmax(0, 1fr); }
 .tm-none .vl-labelled.narrow { grid-template-rows: minmax(0, 1fr); }
 @keyframes vl-in { from { opacity: 0; translate: 0 -3px; } }

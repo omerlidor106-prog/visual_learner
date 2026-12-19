@@ -8,10 +8,13 @@
 //   { id, shape: 'line' | 'arrow', x1, y1, x2, y2, head? }
 //   { id, shape: 'polygon', points: [[x, y], ...] }      { id, shape: 'path', d }
 //   { id, shape: 'text',    x, y, text, size?, weight?, anchor?: 'middle' | 'start' (left edge at x) | 'end' (right edge at x), color? }
-//   { id, shape: 'tex',     x, y, w, h, tex, size? }     (a formula, centred in its box)
+//   { id, shape: 'tex',     x, y, w, h, tex, size? }     (a formula centred in its box; x, y = the box's top-left
+//                                                         corner, like rect: Gemini always writes it so, Omer Dec 19;
+//                                                         anchor: 'middle' = x, y is the centre)
 //   { id, shape: 'icon',    x, y, name, size? }          (an illustration from the icon library,
 //                                                          frame/icon-kit.js, centred on x, y; Dec 13)
-//   common extras: dash: true, flow: true (moving dashes: something travels along it),
+//   common extras: dash: true, flow: true (moving dashes: something travels along it; a number
+//                  is the speed, 1 normal, 0 still: a slider "=I" stops the current at 0),
 //                  glow: true (lit up), blink: true,
 //                  along: [[x, y], ...] + dur? (seconds, default 3): the shape keeps
 //                  travelling through these points (its x, y is where the trip is measured
@@ -26,9 +29,19 @@
   const svgEl = (tag) => document.createElementNS(NS, tag);
   const set = (n, attrs) => { for (const k in attrs) if (attrs[k] != null) n.setAttribute(k, attrs[k]); };
 
+  // Where a formula's box is: x, y its top-left corner (like rect), or its centre with anchor 'middle'.
+  function texBox(it) {
+    const size = +it.size || 18;
+    const w = +it.w > 0 ? +it.w : Math.max(50, String(it.tex || '').length * size * 0.55 + 20);
+    const h = +it.h > 0 ? +it.h : size * 2.3;
+    const mid = it.anchor === 'middle' || it.center === true;
+    return { x: (+it.x || 0) - (mid ? w / 2 : 0), y: (+it.y || 0) - (mid ? h / 2 : 0), w, h };
+  }
+
   function paint(node, it) {
-    const fill = it.fill == null ? (it.shape === 'text' ? VL.color(it.color || 'ink') : 'none') : VL.color(it.fill);
-    const stroke = it.stroke == null ? (['line', 'arrow', 'path'].includes(it.shape) ? VL.color(it.color || 'ink') : 'none') : VL.color(it.stroke);
+    // colours written as is (not by name) are turned round on a dark page when they would vanish (VL.adapt)
+    const fill = it.fill == null ? (it.shape === 'text' ? VL.adapt(it.color || 'ink', 'ink') : 'none') : VL.adapt(it.fill, it.shape === 'text' ? 'ink' : 'fill');
+    const stroke = it.stroke == null ? (['line', 'arrow', 'path'].includes(it.shape) ? VL.adapt(it.color || 'ink', 'ink') : 'none') : VL.adapt(it.stroke, 'ink');
     const sw = it.sw != null ? it.sw : 2;
     node.setAttribute('opacity', it.opacity == null ? 1 : it.opacity);
     node.classList.toggle('glow', !!it.glow);
@@ -63,10 +76,12 @@
         break;
       }
       case 'tex': {
-        set(node, { x: it.x - it.w / 2, y: it.y - it.h / 2, width: it.w, height: it.h });
+        const b = texBox(it);
+        set(node, { x: b.x, y: b.y, width: b.w, height: b.h });
         let box = node.firstChild;
         if (!box) { box = document.createElement('div'); box.className = 'vl-tex'; node.appendChild(box); }
         box.style.fontSize = (it.size || 18) + 'px';
+        box.style.color = it.color || it.fill ? VL.adapt(it.color || it.fill, 'ink') : '';
         if (box.dataset.tex !== it.tex) { box.dataset.tex = it.tex; VL.tex(box, it.tex, false); }
         break;
       }
@@ -74,8 +89,12 @@
   }
 
   function dashes(node, it) {
-    node.classList.toggle('flow', !!it.flow);
-    if (it.dash && !it.flow) node.setAttribute('stroke-dasharray', '6 6');
+    // flow: true, or a number = how fast (1 normal, 0 standing still: a slider "=I" stops the current at 0)
+    const sp = typeof it.flow === 'number' ? Math.max(0, it.flow) : it.flow ? 1 : null;
+    node.classList.toggle('flow', sp != null && sp > 0.001);
+    node.style.animationDuration = sp > 0.001 ? (1 / Math.min(sp, 8)).toFixed(3) + 's' : '';
+    if (sp != null && sp <= 0.001) node.setAttribute('stroke-dasharray', '7 9');
+    else if (it.dash && sp == null) node.setAttribute('stroke-dasharray', '6 6');
     else node.removeAttribute('stroke-dasharray');
   }
 
@@ -115,6 +134,24 @@
   }
   const moving = (it) => Array.isArray(it.along) && it.along.length >= 2 && it.along.every((p) => Array.isArray(p) && p.length >= 2);
 
+  // Omer, Dec 19: hiding the text should hide only the texts that name a part of the drawing (with an
+  // arrow or a line, or standing beside a shape), never the board's own text: a heading, a calculation,
+  // the text inside a card. The AI may say so itself with role: 'label' / 'board'.
+  function isLabel(t, items, W, H) {
+    if (t.role === 'label' || t.label === true) return true;
+    if (t.role === 'board' || t.keep) return false;
+    const x = +t.x, y = +t.y, text = String(t.text || '');
+    if ((+t.size || 16) >= 18) return false;
+    if (/=/.test(text) && /\d/.test(text)) return false;
+    if (/^(bold|[6-9]00)$/.test(String(t.weight || '')) && y < 0.14 * H) return false;
+    for (const r of items) {
+      if (r.shape !== 'rect' || !(+r.w > 0 && +r.h > 0)) continue;
+      if (+r.w * +r.h > 0.6 * W * H) continue; // a background, not a card
+      if (x >= +r.x - 4 && x <= +r.x + +r.w + 4 && y >= +r.y - 4 && y <= +r.y + +r.h + 4) return false;
+    }
+    return true;
+  }
+
   // The area the shapes really use: an AI sometimes puts them outside its own view, so the
   // picture grows to show them all (with a small margin) instead of cutting them off.
   function extent(items, w, h) {
@@ -127,7 +164,7 @@
       else if (it.shape === 'circle') { add(+it.x - r, +it.y - r); add(+it.x + r, +it.y + r); }
       else if (it.shape === 'line' || it.shape === 'arrow') { add(+it.x1, +it.y1); add(+it.x2, +it.y2); }
       else if (it.shape === 'polygon') for (const p of it.points || []) if (Array.isArray(p)) add(+p[0], +p[1]);
-      else if (it.shape === 'tex') { add(+it.x - (+it.w || 0) / 2, +it.y - (+it.h || 0) / 2); add(+it.x + (+it.w || 0) / 2, +it.y + (+it.h || 0) / 2); }
+      else if (it.shape === 'tex') { const b = texBox(it); add(b.x, b.y); add(b.x + b.w, b.y + b.h); }
       else if (it.shape === 'text') add(+it.x, +it.y);
       else if (it.shape === 'icon') { const z = (+it.size || +it.w || 40) / 2; add(+it.x - z, +it.y - z); add(+it.x + z, +it.y + z); }
     }
@@ -233,6 +270,9 @@
           animate(rec, 450, (u) => show(rec, { ...it, opacity: full * u }));
         }
       });
+      // which texts are labels (hidden by the "no text" mode) and which are the board's own text (kept)
+      const items = (v.items || []).filter((x) => x && TAG[x.shape]);
+      for (const rec of nodes.values()) if (rec.item.shape === 'text') rec.node.classList.toggle('lab', isLabel(rec.item, items, w, h));
       for (const [id, rec] of nodes) {
         if (seen.has(id)) continue;
         nodes.delete(id);

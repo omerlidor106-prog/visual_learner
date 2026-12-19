@@ -95,7 +95,11 @@ html, body { margin: 0; height: 100%; background: transparent; color: var(--ink)
 .vl-textmode:hover, .vl-textmode:focus-visible { opacity: 1; border-color: var(--acc); }
 .vl-textmode[data-mode="names"] { color: var(--acc); }
 .vl-textmode[data-mode="none"] { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--mute); }
-.tm-none .vl-note, .tm-none .vl-legend, .tm-none .vl-svg text:not(.keep) { display: none; }
+/* none (Omer, Dec 19): only the texts that name parts of the picture (labels with a line or an arrow) go;
+   formulas, headings and the text in cards stay. The notes go as in names. */
+.tm-none .vl-note, .tm-none .vl-legend, .tm-none .vl-svg text.lab { display: none; }
+.tm-none .vl-card .sub { display: none; }
+.tm-none .vl-card { padding: 10px 8px; }
 .tm-names .vl-legend .row:not(.on) { display: none; }
 .tm-names .vl-note { display: none; }
 .tm-names .vl-card .sub { display: none; }

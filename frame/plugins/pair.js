@@ -27,6 +27,10 @@
           h.node.textContent = ''; h.inst = null; h.kind = '';
           continue;
         }
+        // a half that did not change from the last sentence is left alone (Omer, Dec 19: no jumping)
+        const sig = JSON.stringify(part);
+        if (h.inst && h.kind === part.kind && h.sig === sig && !(opt && opt.instant)) continue;
+        h.sig = sig;
         if (h.inst && h.kind === part.kind && h.inst.update) { h.inst.update(part, opt); continue; }
         if (h.inst && h.inst.destroy) h.inst.destroy();
         h.node.textContent = '';
