@@ -324,3 +324,9 @@ that route: pictures never showed inside Claude); don't update it.
   - The real cause of the jump: `scene3d.js setSpec` restarted an object's clock before reading how far it had
     faded in, so on every step all 3D objects faded in again from nothing. The fade is now read first.
   - A formula card's legend text with LaTeX words (`\Omega`) gets the signs (`tidy.js finishVisual`).
+- Dec 19 (round 23, Omer's screenshot: a talk about three power formulas):
+  - The picture stayed on the first formula: the steps' first words held a formula ("בחירה בנוסחה השלישית (V^2/R)"),
+    and formulas in the text are not words, so the step was never found. `sync.js locate` now tries the phrase
+    without its maths, then shorter beginnings of it (at least two words).
+  - A 3D label "הספק = {=V*V/R:1} W" showed as raw maths: no slider V existed to fill it. `VL.dropUnfilled`
+    (kit.js, called in `host.js resolved`) leaves such a value out with its "=" and unit; LaTeX texts are untouched.

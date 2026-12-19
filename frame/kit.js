@@ -218,6 +218,22 @@
     return x;
   };
 
+  /**
+   * A text value that could not be filled ("הספק = {=V*V/R:1} W" with no slider V) is left out,
+   * with its "=" and unit, instead of showing as raw maths (Omer's screenshot, Dec 19).
+   * Texts with LaTeX ($ or a backslash) are left alone: their braces are LaTeX.
+   */
+  const UNFILLED = /\s*=?\s*\{=?[A-Za-z_][^{}]*\}(?:\s*[A-Za-zΩ°%\/]{1,4}(?=$|[\s,.;:)]))?/g;
+  VL.dropUnfilled = (x, key) => {
+    if (typeof x === 'string') {
+      if (TEX_KEYS.has(key) || /[$\\]/.test(x) || !/\{=?[A-Za-z_]/.test(x)) return x;
+      return x.replace(UNFILLED, '').replace(/\s*[=:]\s*$/, '').trim();
+    }
+    if (Array.isArray(x)) return x.map((y) => VL.dropUnfilled(y, key));
+    if (x && typeof x === 'object') { const o = {}; for (const k in x) o[k] = VL.dropUnfilled(x[k], k); return o; }
+    return x;
+  };
+
   VL.el = (tag, cls, text) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;

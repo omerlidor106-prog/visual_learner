@@ -108,7 +108,7 @@
       return raw.controls.filter((c) => okControl(c) && used(c.id, text)).slice(0, 4);
     };
     const strip = (raw) => { const o = { ...raw }; delete o.controls; delete o.zoom; return o; };
-    const resolved = (raw, vars) => (controlsOf(raw).length ? VL.resolve(strip(raw), vars) : raw);
+    const resolved = (raw, vars) => VL.dropUnfilled(controlsOf(raw).length ? VL.resolve(strip(raw), vars) : raw);
 
     function drawControls(list) {
       const old = root.querySelector('.vl-controls');

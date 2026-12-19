@@ -73,3 +73,16 @@ test('the simple built-in maker: formulas or bold terms per section', async () =
   assert.equal(p.scenes[0].steps.length, 1);
   assert.equal(visualAt(p.scenes[1], 0).tex, 'q = CV');
 });
+
+test('a step whose first words hold a formula is still found (Omer, Dec 19)', () => {
+  const toks = [];
+  const add = (w) => toks.push({ kind: 'word', text: w, block: 0 });
+  'בחירה בנוסחה השנייה'.split(' ').forEach(add); toks.push({ kind: 'math', tex: 'I^2R', block: 0 });
+  'נוחה לכמה נגדים'.split(' ').forEach(add);
+  'בחירה בנוסחה השלישית'.split(' ').forEach(add); toks.push({ kind: 'math', tex: 'V^2/R', block: 0 });
+  'נוחה במיוחד'.split(' ').forEach(add);
+  const plan = { scenes: [{ id: 's', from: 'בחירה', steps: [{ from: 'בחירה בנוסחה השנייה (I^2R)' }, { from: 'בחירה בנוסחה השלישית ($V^2/R$): נוחה' }] }] };
+  const a = anchorPlan(plan, toks);
+  assert.deepEqual(a.scenes[0].steps, [0, 7]);
+  assert.deepEqual(a.missing, []);
+});

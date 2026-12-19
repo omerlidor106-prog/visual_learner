@@ -34,9 +34,22 @@ export function locate(index, phrase, fromTi = 0) {
   let startChar = index.at.findIndex((ti) => ti >= fromTi);
   if (startChar < 0) return -1;
   startChar = Math.max(0, startChar - 1);
-  let k = index.str.indexOf(' ' + p, startChar);
-  if (k < 0) k = index.str.indexOf(' ' + p); // out of order: still better than nothing
-  return k < 0 ? -1 : index.at[k + 1];
+  const find = (q) => {
+    let k = index.str.indexOf(' ' + q, startChar);
+    if (k < 0) k = index.str.indexOf(' ' + q); // out of order: still better than nothing
+    return k < 0 ? -1 : index.at[k + 1];
+  };
+  const whole = find(p);
+  if (whole >= 0) return whole;
+  // Formulas in the text are not words, so "בחירה בנוסחה השלישית (V^2/R)" was never found and its
+  // step never showed (Omer's screenshot, Dec 19). Try the phrase without its maths, then ever
+  // shorter beginnings of it (at least two words).
+  const words = p.split(' ').filter((w) => /[א-ת]/.test(w));
+  for (let n = words.length; n >= Math.min(2, words.length); n--) {
+    const ti = find(words.slice(0, n).join(' '));
+    if (ti >= 0) return ti;
+  }
+  return -1;
 }
 
 /** First token of block `n` (or the next block that has one). */
