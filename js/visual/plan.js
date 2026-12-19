@@ -22,7 +22,7 @@
 import { tidyScene, finishVisual } from './tidy.js';
 import { CONCEPT_KINDS, fixKind } from './tidy-concept.js';
 
-export const KINDS = ['scene3d', 'diagram', 'graph', 'cards', 'formula', 'pair', ...CONCEPT_KINDS];
+export const KINDS = ['scene3d', 'diagram', 'graph', 'cards', 'formula', 'pair', 'circuit', ...CONCEPT_KINDS];
 
 /** Keep only well-formed scenes, so a sloppy plan (say, from an AI) can't break the app. */
 export function cleanPlan(plan) {
@@ -64,6 +64,8 @@ export function captionAt(scene, step) {
 }
 
 export function merge(base, over) {
+  // a step that brings a whole new picture (tidy.js tidyChange marks it) replaces the old one
+  if (isObj(over) && over.replace === true) { const { replace, ...rest } = over; return rest; }
   if (Array.isArray(base) && Array.isArray(over) && isIdList(base) && isIdList(over)) {
     const out = base.map((x) => ({ ...x }));
     for (const item of over) {

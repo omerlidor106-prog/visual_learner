@@ -134,6 +134,12 @@ export function tidyVisual(v) {
 /** One step's changes, read against the picture they change. */
 export function tidyChange(change, base) {
   if (!isObj(change) || !isObj(base)) return change;
+  // a whole new picture (another type, or "replace": true): the worked example after the general
+  // picture (Omer, Dec 19). It replaces what was there instead of being mixed into it (plan.js merge).
+  if (change.replace === true || (typeof change.kind === 'string' && fixKind(change.kind) !== base.kind && change.kind !== 'pair')) {
+    const { replace, ...rest } = change;
+    return { ...tidyVisual(rest), replace: true };
+  }
   if (base.kind === 'pair') {
     const out = {};
     const rest = {};
@@ -145,7 +151,7 @@ export function tidyChange(change, base) {
     for (const k of LIGHT) {
       if (rest[k] == null) continue;
       const ids = [].concat(rest[k]).map(String);
-      const half = ['a', 'b'].find((h) => isObj(base[h]) && (isConcept(base[h].kind) || hasModel(base[h])) && ids.some((id) => hasId(base[h], id)))
+      const half = ['a', 'b'].find((h) => isObj(base[h]) && (isConcept(base[h].kind) || hasModel(base[h]) || base[h].kind === 'circuit') && ids.some((id) => hasId(base[h], id)))
         || ['a', 'b'].find((h) => isObj(base[h]) && isConcept(base[h].kind));
       if (!half) continue;
       out[half] = tidyChange({ ...(out[half] || {}), [k]: rest[k] }, base[half]);
@@ -188,6 +194,10 @@ export function tidyChange(change, base) {
 const hasModel = (v) => v.kind === 'scene3d' && typeof v.model === 'string';
 const modelOf = (v) => MODELS[word(v.model)] || MODELS[String(v.model).toLowerCase().trim().replace(/[\s-]+/g, '_')];
 function hasId(v, id) {
+  if (v.kind === 'circuit') {
+    const all = (ps) => (Array.isArray(ps) ? ps : []).flatMap((p) => (isObj(p) ? [p, ...all(p.parts)] : []));
+    return String(id) === 'battery' || all(v.parts).some((p) => String(p.id) === String(id));
+  }
   if (hasModel(v) && modelOf(v) && modelOf(v).parts[String(id)] != null) return true;
   const key = isConcept(v.kind) ? CONCEPT_LIST[v.kind] || 'nodes' : listKey(v.kind);
   return !!key && Array.isArray(v[key]) && v[key].some((it) => it && String(it.id) === String(id));
@@ -213,7 +223,7 @@ export function tidyScene(scene) {
     const steps = (scene.steps || []).map((st) => {
       if (!st || !isObj(st.visual)) return st;
       const v = tidyChange(st.visual, at);
-      if (v && v.kind && v.kind !== at.kind) at = v;
+      if (v && ((v.kind && v.kind !== at.kind) || v.replace)) at = v;
       return { ...st, visual: v };
     });
     out = { ...scene, visual, steps };
@@ -226,6 +236,11 @@ export function tidyScene(scene) {
 /** After the steps were applied: any flat item still without a shape gets one guessed. */
 export function finishVisual(v) {
   if (!isObj(v)) return v;
+  // a slider's name and unit are plain text too ("3 \\Omega" under the slider, Omer Dec 19)
+  if (Array.isArray(v.controls) && v.controls.some((c) => isObj(c) && /[\\$]/.test(String(c.label || '') + String(c.unit || '')))) {
+    const plain = (x) => (typeof x === 'string' && /[\\$]/.test(x) ? plainTex(x) : x);
+    v = { ...v, controls: v.controls.map((c) => (isObj(c) ? { ...c, label: plain(c.label), unit: plain(c.unit) } : c)) };
+  }
   if (v.kind === 'pair') return { ...v, ...(isObj(v.a) ? { a: finishVisual(v.a) } : {}), ...(isObj(v.b) ? { b: finishVisual(v.b) } : {}) };
   // a formula card's legend is plain text: LaTeX words in it become their signs (Omer, Dec 19: "(4 Omega\\)")
   if (v.kind === 'formula' && Array.isArray(v.legend)) {
@@ -270,7 +285,8 @@ const SIGNS = { Delta: 'Δ', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', 
   Sigma: 'Σ', omega: 'ω', Omega: 'Ω', varepsilon: 'ε', epsilon: 'ε', rho: 'ρ', phi: 'φ', tau: 'τ', eta: 'η', cdot: '·', times: '×',
   to: '→', rightarrow: '→', Rightarrow: '⇒', leftarrow: '←', approx: '≈', le: '≤', leq: '≤', ge: '≥', geq: '≥', neq: '≠', ne: '≠',
   infty: '∞', sqrt: '√', pm: '±', degree: '°', circ: '°', propto: '∝', partial: '∂', nabla: '∇', int: '∫', sum: 'Σ' };
-const plainTex = (t) => t.replace(/\{([A-Za-z_]\w*(?::\d+)?)\}/g, '\u0001$1\u0002').replace(/\$/g, '').replace(/\\(?:mathrm|text|mathbf|operatorname)\{([^}]*)\}/g, '$1')
+// \text{V} is read before the slider names: else its {V} was taken for the slider V ("(text18 18)", Omer Dec 19)
+const plainTex = (t) => t.replace(/\\(?:mathrm|text|mathbf|operatorname)\{([^{}]*)\}/g, '$1').replace(/\{([A-Za-z_]\w*(?::\d+)?)\}/g, '\u0001$1\u0002').replace(/\$/g, '')
   .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)').replace(/\\([A-Za-z]+)/g, (m, w) => SIGNS[w] || w)
   .replace(/[{}]/g, '').replace(/\\[,;! ]/g, ' ').replace(/\u0001/g, '{').replace(/\u0002/g, '}');
 

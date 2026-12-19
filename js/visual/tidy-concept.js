@@ -22,6 +22,7 @@ const KIND_WORDS = {
   plot: 'plot', function: 'plot', functions: 'plot', curve: 'plot', curves: 'plot', linechart: 'plot', functionplot: 'plot',
   labelled: 'labelled', labeled: 'labelled', anatomy: 'labelled', parts: 'labelled', labelleddiagram: 'labelled',
   labeleddiagram: 'labelled', figure: 'labelled', object: 'labelled',
+  circuit: 'circuit', electriccircuit: 'circuit', circuitdiagram: 'circuit', schematic: 'circuit', electrical: 'circuit',
 };
 const word = (x) => String(x == null ? '' : x).toLowerCase().replace(/[\s_\-&/]/g, '');
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
