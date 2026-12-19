@@ -12,6 +12,7 @@
 // With &trymodel=<name> or &trymodel=mix every part gets a ready-made 3D model from the library
 // (cell, volcano, capacitor...; ./tryout-models.js).
 // With &trycircuit=1 a general picture is swapped for a worked example's circuit (./tryout-circuit.js).
+// With &tryparts=1 (or a recipe name) every part gets a 3D recipe of ready-made parts (./tryout-parts.js).
 // With &tryhang=N the first N requests get no answer (Omer's phone, Dec 13): each is given up
 // after its time limit, at most 12 s here ('slow'), to see the next try. With &trystuck=1 they
 // never end at all (only "try again" or leaving ends them), and the stuck watch speaks after 15 s.
@@ -19,6 +20,7 @@
 import { shapeAnswer } from './tryout-shapes.js';
 import { modelAnswer } from './tryout-models.js';
 import { circuitAnswer } from './tryout-circuit.js';
+import { partsAnswer } from './tryout-parts.js';
 import { AiError } from './http.js';
 
 const query = (re) => (typeof location !== 'undefined' && re.exec(location.search || '')) || null;
@@ -98,7 +100,8 @@ export const tryout = {
     const model = typeof location !== 'undefined' && /[?&]trymodel=([a-z_,]+)/.exec(location.search || '');
     const body = sec ? sec[1] : '';
     const circ = !!query(/[?&]trycircuit=1\b/);
-    const text = circ ? circuitAnswer(body) : model ? modelAnswer(model[1], body) : shape ? shapeAnswer(shape[1], body) : tryoutAnswer(want ? +want[1] : 3, '', body);
+    const parts = query(/[?&]tryparts=([a-z0-9]+)/);
+    const text = parts ? partsAnswer(parts[1], body) : circ ? circuitAnswer(body) : model ? modelAnswer(model[1], body) : shape ? shapeAnswer(shape[1], body) : tryoutAnswer(want ? +want[1] : 3, '', body);
     return { text, usage: { input: 0, output: 0 } };
   },
 };

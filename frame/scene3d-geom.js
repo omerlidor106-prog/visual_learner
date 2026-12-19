@@ -106,6 +106,7 @@
       if (Array.isArray(o.from) && Array.isArray(o.to)) return [[o.from, +o.r || 0.2], [o.to, +o.r || 0.2]];
       return [[o.at, Math.hypot(Math.max(+o.r || 0.5, +o.r2 || 0), (+o.h || 1) / 2)]];
     }
+    if ((o.shape === 'extrude' || o.shape === 'lathe') && VL.solids3d) return VL.solids3d.reach(o);
     if (o.shape === 'tube' || o.shape === 'flow') return (o.path || []).map((p) => [p, +o.w || 0]);
     if (o.shape === 'sphere') return [[o.at, +o.r || 0.2]];
     if (o.shape === 'line' || o.shape === 'arrow') return [[o.from, 0], [o.to, 0]];

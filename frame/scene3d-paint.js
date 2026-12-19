@@ -209,9 +209,12 @@
     function tubeOf(o, a, env, col) {
       const P = (o.path || []).map(env.proj);
       const zb = +o.zb || 0, aa = seeA(o, a), boost = env.boost(o);
-      const base = L.rgb(col);
+      const stops = Array.isArray(o.colors) && o.colors.length > 1 ? o.colors.map((c) => L.rgb(VL.color(c))) : null;
       for (let i = 1; i < P.length; i++) {
         const p = P[i - 1], q = P[i];
+        // `colors`: the tube's colour moves from the first to the last along it (a light ray, a flow)
+        let base = L.rgb(col);
+        if (stops) { const u = ((i - 0.5) / (P.length - 1)) * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(u)); base = mixc(stops[k], stops[k + 1], u - k); }
         const near = env.near((p.z + q.z) / 2);
         const w = o.w ? Math.max(1, o.w * (p.s + q.s)) : o.sw || 3; // w is a radius in scene units
         env.list.push({ z: (p.z + q.z) / 2 + zb, draw: () => {
@@ -221,8 +224,12 @@
           const body = L.lit(base, [0, 0, 1], o.mat, near, boost);
           if (env.lite || w < 2.5 || o.dash) line(w, css(body, aa));
           else {
+            // square ends where pieces meet (pieces are drawn in depth order, so a round end would
+            // cover the next piece's light streak: the tube looked beaded); round only at its two ends
+            ctx.lineCap = i > 1 && i < P.length - 1 ? 'butt' : 'round';
             line(w + 1.2, css(scale(body, 0.62), aa));
             line(w, css(body, aa));
+            ctx.lineCap = 'round';
             line(Math.max(1, w * 0.32), css(L.lit(base, L.HALF, o.mat, near, boost), aa * 0.9), L.KEY[0] * w * 0.22, -L.KEY[1] * w * 0.22);
           }
           ctx.setLineDash([]);
@@ -325,6 +332,8 @@
 
     function collect(o, a, env) {
       env0 = env;
+      // `spin`: keeps turning (radians a second) on top of `rot` (round 25: gears, propellers)
+      if (o.spin && !VL.still) o = { ...o, rot: (+o.rot || 0) + o.spin * env.now / 1000 };
       const col = VL.color(o.color);
       shadowOf(o, a, env);
       if (o.shape === 'box') boxOf(o, a, env, col);
@@ -335,6 +344,7 @@
       else if (o.shape === 'arrow' && !o.flat && !o.dash) arrowOf(o, a, env, col);
       else if (o.shape === 'line' || o.shape === 'arrow') flatLine(o, a, env, col);
       else if (o.shape === 'flow') flowOf(o, a, env, col);
+      else if (o.shape === 'extrude' || o.shape === 'lathe') VL.solids3d.collect(ctx, o, a, env, col);
       else if (o.shape === 'label') {
         if (o.pin) env.callouts.push({ pin: o.pin, text: o.text, color: o.color, active: !!o.pill, minor: !!o.minor, a });
         else env.labels.push(VL.labels3d.plain(ctx, o.at || [0, 0, 0], o.text, o.color, o.size, a, env.proj, o.pill));

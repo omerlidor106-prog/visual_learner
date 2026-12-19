@@ -64,6 +64,7 @@
     let drawnLast = 0;
     function setSpec(v, first, instant) {
       if (VL.models) v = VL.models.expand(v); // ready-made models (frame/model-kit.js) → plain shapes
+      if (VL.parts3d) v = VL.parts3d.expand(v); // ready-made parts: gear, spring, rotor, spray ... (frame/parts3d.js)
       const fx = VL.fix3d(v, VL.vars || {});
       fixNotes = fx.notes;
       if (!fx.spec.objects.length) {

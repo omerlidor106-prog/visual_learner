@@ -213,6 +213,14 @@ Omer cannot remind you each session, so do these on your own, without being aske
   resistor / bulb / switch `open` / `parallel` with one part per branch, in order round the loop); the app works out each
   part's volts and amps (`VL.circuitSolve`), colours wires by voltage (orange + to blue -), runs dots as fast as the current
   (diagram `dots: true` + `flow`), lights bulbs by power; `calc: false` hides the worked-out values. Turned into a diagram.
+  3D parts (Dec 19, round 25, the Visualize experiment, Omer: the AI writes a "recipe" of data, never code):
+  `scene3d-solids.js` (`VL.solids3d`: two more basic shapes, `extrude` = a flat outline made thick with an optional hole,
+  `lathe` = a side profile turned round an axis; any shape may `spin`, radians a second) and `parts3d.js` (`VL.parts3d.expand`,
+  run in `plugins/scene3d.js setSpec` after `models.expand`: gear, spring, shaft, pipe, struts, fins, bolts, rotor, spray,
+  ribbon (a tube with `colors` along it), vessel; each becomes plain shapes with ids `<id>.<piece>`, its `label` a name at the
+  edge). Ideas and proportions from github.com/Aaryan1524/Visualize (commit b4811cf, only read, nothing installed or run;
+  three.js not added), MIT notice in `frame/LICENSE-visualize.txt`. Try it: `?tryout=1&tryparts=1` (or a recipe name:
+  drone, spray, ndvi, rtk, tennis, hawkeye, imu, shoe, gears; `live/tryout-parts.js`, written for Omer's two test lectures).
   `plugins/` also has the older types: `scene3d`, `diagram`, `graph`, `cards`, `formula`, and
   `pair` (two pictures side by side, e.g. a graph beside a 3D model; a half that fails is left out and
   the other takes the whole space). Drawings have no panel of their
