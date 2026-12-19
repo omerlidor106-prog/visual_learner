@@ -21,6 +21,7 @@
     arrow: 'arrow', vector: 'arrow', force: 'arrow', field: 'arrow', fieldline: 'arrow',
     label: 'label', text: 'label', caption: 'label', tag: 'label',
     flow: 'flow', current: 'flow', stream: 'flow', particles: 'flow',
+    extrude: 'extrude', extrusion: 'extrude', lathe: 'lathe', revolve: 'lathe', revolution: 'lathe',
   };
   const POS = ['at', 'position', 'pos', 'center', 'centre', 'location', 'xyz', 'origin', 'p'];
   const FROM = ['from', 'start', 'p1', 'a', 'begin', 'tail'];
@@ -120,7 +121,7 @@
     else if (shape === 'label' && o.label != null) out.text = String(o.label);
     if (o.label != null && shape !== 'label') out.label = String(o.label);
     for (const k of ['dash', 'labelColor', 'glow', 'pill', 'axis']) if (o[k] != null) out[k] = o[k];
-    for (const k of ['zb', 'rot', 'sides', 'labelSize']) if (o[k] != null) out[k] = num(o[k], vars, 0);
+    for (const k of ['zb', 'rot', 'sides', 'labelSize', 'spin']) if (o[k] != null) out[k] = num(o[k], vars, 0);
     for (const k of ['pulse', 'flat', 'minor']) if (o[k]) out[k] = true;
     const mat = matOf(o.mat ?? o.material);
     if (mat) out.mat = mat;
@@ -161,6 +162,7 @@
       const path = (Array.isArray(o.path) ? o.path : Array.isArray(o.points) ? o.points : []).map((p) => point(p, vars)).filter(Boolean);
       if (path.length < 2) { notes.dropped.push(out.id + ': tube without a path'); return null; }
       out.path = path;
+      if (Array.isArray(o.colors) && o.colors.length > 1) out.colors = o.colors.slice(0, 6).map(colour).filter(Boolean);
     } else if (shape === 'sphere') {
       out.at = point(first(o, POS), vars) || [0, 0, 0];
       out.r = Math.abs(num(o.r ?? o.radius ?? o.size, vars, 0.25)) || 0.25;
@@ -175,6 +177,24 @@
       if (!a && Array.isArray(o.points) && o.points.length >= 2) { a = point(o.points[0], vars); b = point(o.points[o.points.length - 1], vars); }
       if (!a || !b) { notes.dropped.push(out.id + ': ' + shape + ' without both ends'); return null; }
       out.from = a; out.to = b;
+    } else if (shape === 'extrude' || shape === 'lathe') {
+      // a flat outline made thick, or a side profile turned round an axis (frame/scene3d-solids.js)
+      const flat = (list) => (Array.isArray(list) ? list : []).map((p) => point(p, vars)).filter(Boolean).map((p) => [p[0], p[1]]);
+      out.at = point(first(o, POS), vars) || [0, 0, 0];
+      const dir = point(o.dir ?? o.direction, vars);
+      if (dir && Math.hypot(...dir) > 1e-6) out.dir = dir;
+      if (!/^[xyz]$/.test(String(out.axis || ''))) delete out.axis;
+      if (shape === 'extrude') {
+        out.outline = flat(o.outline ?? o.points ?? o.profile);
+        if (out.outline.length < 3) { notes.dropped.push(out.id + ': extrude without an outline'); return null; }
+        const hole = typeof o.hole === 'object' ? flat(o.hole) : num(o.hole, vars, 0);
+        if (Array.isArray(hole) ? hole.length > 2 : hole > 0) out.hole = hole;
+        out.depth = Math.abs(num(o.depth ?? o.thick ?? o.h, vars, 0.2)) || 0.05;
+      } else {
+        out.profile = flat(o.profile ?? o.points ?? o.outline).map(([r, y]) => [Math.abs(r), y]);
+        if (out.profile.length < 2) { notes.dropped.push(out.id + ': lathe without a profile'); return null; }
+        if (o.open) out.open = true;
+      }
     } else if (shape === 'flow') {
       const path = (Array.isArray(o.path) ? o.path : Array.isArray(o.points) ? o.points : []).map((p) => point(p, vars)).filter(Boolean);
       if (path.length < 2) {
@@ -199,6 +219,10 @@
     if (o.shape === 'ellipsoid') { const m = Math.max(...o.size); return [o.at.map((v) => v - m), o.at.map((v) => v + m)]; }
     if (o.shape === 'cylinder' && o.from && o.to) return [o.from, o.to];
     if (o.shape === 'label' && o.pin) return [o.pin];
+    if (o.shape === 'extrude' || o.shape === 'lathe') {
+      const R = Math.max(0, ...(o.outline || o.profile).map((p) => Math.hypot(p[0], p[1])), (o.depth || 0) / 2);
+      return [o.at.map((v) => v - R), o.at.map((v) => v + R)];
+    }
     if (o.shape === 'cylinder') { const m = Math.max(o.r, o.r2 || 0, o.h / 2); return [o.at.map((v) => v - m), o.at.map((v) => v + m)]; }
     return [o.at];
   }
@@ -238,6 +262,9 @@
           if (n.r) n.r *= scale;
           if (n.r2) n.r2 *= scale;
           if (n.h) n.h *= scale;
+          if (n.depth) n.depth *= scale;
+          for (const k of ['outline', 'profile']) if (n[k]) n[k] = n[k].map((p) => p.map((c) => c * scale));
+          if (n.hole) n.hole = Array.isArray(n.hole) ? n.hole.map((p) => p.map((c) => c * scale)) : n.hole * scale;
           return n;
         });
         if (shift.some((s) => s)) notes.moved = shift.map((s) => Math.round(s * 100) / 100);

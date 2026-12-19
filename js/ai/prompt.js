@@ -5,7 +5,7 @@
 
 import { KINDS } from '../visual/plan.js';
 import { fixKind, CONCEPT_KINDS } from '../visual/tidy-concept.js';
-import { LANGUAGE, LEVEL_RULES } from './prompt-language.js';
+import { LANGUAGE, LEVEL_RULES, PARTS_HELP } from './prompt-language.js';
 import { normalize, findLoose } from '../visual/sync.js';
 import { pickModels, modelLines } from './model-pick.js';
 import { pickIcons } from './icon-pick.js';
@@ -35,8 +35,9 @@ export function userPrompt(section, request) {
       ' Go lower only when the part has truly nothing that can be shown that way.';
   const models = request.level >= 3 ? pickModels((section.title || '') + '\n' + section.text) : [];
   const fit = models.length ? `\nReady-made 3D models that fit this section (name (title): part ids):\n${modelLines(models)}` : '';
+  const parts = request.level >= 3 ? '\n' + PARTS_HELP : '';
   const icons = `\nIllustrations for this section (exact names): ${pickIcons((section.title || '') + '\n' + section.text).join(', ')}`;
-  return `${ask}\nSection text:\n"""\n${section.text}\n"""${fit}${icons}`;
+  return `${ask}\nSection text:\n"""\n${section.text}\n"""${fit}${parts}${icons}`;
 }
 
 /** Read the AI's answer: JSON (fences and stray text around it are tolerated). Throws on nonsense. */

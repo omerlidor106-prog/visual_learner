@@ -14,7 +14,7 @@ import { settings } from './settings.js';
 import { aiLog } from '../ai/ai-log.js';
 import { systemPrompt } from '../ai/prompt.js';
 
-const BUILD = '2026-12-19 round 24'; // raise it every round, so a report shows which version ran
+const BUILD = '2026-12-19 round 25'; // raise it every round, so a report shows which version ran
 
 /** @param {{ pictures, stage, problems, reading }} app */
 export function buildReport(app) {

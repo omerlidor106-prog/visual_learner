@@ -124,3 +124,12 @@ write formulas with plain letters, and show values in a separate text such as "d
 In scene3d use exactly the field names above (at, size, r, from, to, path) with plain numbers, so every object can be drawn.
 Illustrations: after the section text comes a list of illustration names that fit it. Use those exact names for "icon",
 "art" and icon items; never invent a name. If none fits, use one emoji instead.`;
+
+// Sent with each level 3+ request (prompt.js userPrompt), not in the instructions, so they stay short (Dec 19, round 25).
+export const PARTS_HELP = `Ready-made 3D parts for a built scene3d (the app builds them; "label" names the part, "spin" turns it, radians a second):
+gear {at,teeth,r,thick,axis?,spin?} (two that mesh: opposite spin, speed in inverse ratio of teeth); spring {from,to,r,turns};
+shaft {from,to,r}; pipe {path,r,flow?:true}; struts {at (hub),ends:[[x,y,z],...],r} (arms of a frame, a drone);
+fins {at,count,gap,size:[w,h,d],axis?}; bolts {at,radius,count,r,axis?}; rotor {at,r,blades,axis?,spin?} (propeller, fan);
+spray {from,dir|to,length,spread,drift?:[x,y,z] (wind)} (drops leaving a nozzle); ribbon {path,colors:[start,...,end],w,count?}
+(light, a ray, a stream whose colour changes); vessel {at (bottom),r,h,fill (0-1),liquid (colour)} (a beaker with liquid);
+extrude {at,outline:[[x,y],...],hole?,depth,axis?} (a flat shape made thick); lathe {at,profile:[[r,y],...],open?} (turned round y).`;
