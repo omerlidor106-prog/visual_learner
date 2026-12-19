@@ -8,7 +8,7 @@
     card.textContent = '';
     const big = VL.el('div', 'big');
     if (c.tex) VL.tex(big, c.big, false); else VL.concept.rich(big, c.big || '');
-    if (c.color) big.style.color = VL.color(c.color);
+    if (c.color) big.style.color = VL.adapt(c.color, 'ink');
     card.appendChild(big);
     if (c.title) { const t = VL.el('div', 'title'); VL.concept.rich(t, c.title); card.appendChild(t); }
     if (c.sub) { const t = VL.el('div', 'sub'); VL.concept.rich(t, c.sub); card.appendChild(t); }

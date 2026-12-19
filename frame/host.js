@@ -11,7 +11,8 @@
 //
 // How much text a picture shows (Omer, Dec 13: "the text often hides the picture, maybe because
 // of the small screen"): VL.textMode is "full" (names and explanations), "names" (names only; an
-// explanation shows on the card being read, or on a card he taps) or "none" (the picture alone).
+// explanation shows on the card being read, or on a card he taps) or "none" (Omer, Dec 19: the labels
+// that name parts of the picture go, the board's own text such as formulas and card names stays).
 // The app's setting picText may also be "auto": names only when the picture is small. A round
 // "Aa" button in the picture's corner moves between the three, and the app keeps the choice.
 (function () {
@@ -60,7 +61,7 @@
     addEventListener('resize', () => { if (asked === 'auto') applyText(); });
     // names only: a tap on a card shows its explanation (and a second tap hides it again)
     root.addEventListener('click', (e) => {
-      if (VL.textMode !== 'names' || !e.target || !e.target.closest) return;
+      if (VL.textMode === 'full' || !e.target || !e.target.closest) return;
       const card = e.target.closest('.vl-node, .side, .ev');
       if (card) card.classList.toggle('open');
     });
@@ -84,7 +85,28 @@
 
     // ---- sliders (level 4) ----
     const okControl = (c) => c && /^[A-Za-z_][A-Za-z_0-9]*$/.test(String(c.id)) && Number.isFinite(+c.min) && Number.isFinite(+c.max) && +c.max > +c.min;
-    const controlsOf = (raw) => (Array.isArray(raw.controls) ? raw.controls.filter(okControl).slice(0, 4) : []);
+    // A slider that nothing in the picture uses is left out (Omer, Dec 19: moving it changed nothing).
+    // Used = its id appears in a "=..." value, a "{...}" in a text, or a curve's formula.
+    const FORMULA_KEYS = new Set(['f', 'fx', 'y', 'expr', 'formula_js']);
+    function usedNames(raw) {
+      const out = [];
+      const walk = (x, key) => {
+        if (typeof x === 'string') {
+          if (x[0] === '=' || FORMULA_KEYS.has(key) || /^[\w.()*\/+\-^ ]*[*\/+\-^][\w.()*\/+\-^ ]*$/.test(x)) out.push(x);
+          const br = x.match(/\{[^{}]*\}|(?:^|\s)=\S+/g);
+          if (br) out.push(...br);
+        } else if (Array.isArray(x)) x.forEach((y) => walk(y, key));
+        else if (x && typeof x === 'object') for (const k in x) if (k !== 'controls') walk(x[k], k);
+      };
+      walk(raw, '');
+      return out.join(' ');
+    }
+    const used = (id, text) => new RegExp('(^|[^A-Za-z_0-9])' + id + '($|[^A-Za-z_0-9])').test(text);
+    const controlsOf = (raw) => {
+      if (!Array.isArray(raw.controls)) return [];
+      const text = usedNames(raw);
+      return raw.controls.filter((c) => okControl(c) && used(c.id, text)).slice(0, 4);
+    };
     const strip = (raw) => { const o = { ...raw }; delete o.controls; delete o.zoom; return o; };
     const resolved = (raw, vars) => (controlsOf(raw).length ? VL.resolve(strip(raw), vars) : raw);
 
@@ -96,7 +118,7 @@
       const box = VL.el('div', 'vl-controls');
       for (const c of list) {
         const row = VL.el('label', 'vl-ctl');
-        const name = VL.el('span', 'name', c.label || c.id);
+        const name = VL.el('span', 'name', String(c.label || c.id).replace(/\$/g, ''));
         const out = VL.el('output', 'val');
         const step = +c.step > 0 ? +c.step : (+c.max - +c.min) / 100;
         const input = document.createElement('input');
@@ -172,6 +194,15 @@
       try {
         // Slider values: the ones set so far in this scene stay; new sliders start at their value.
         const list = controlsOf(raw);
+        // Nothing changes from the last sentence (Omer, Dec 19: the picture "jumped onto the screen
+        // again" on every sentence): leave it exactly as it is, sliders and all.
+        const sig = m.level + '|' + JSON.stringify(raw);
+        if (cur && cur.kind === v.kind && cur.sig === sig && !root.querySelector('.broken')) {
+          cur.key = m.key;
+          cur.scene = m.scene;
+          post({ type: 'shown', key: m.key, kind: v.kind, controls: list.length });
+          return;
+        }
         const same = cur && cur.scene === m.scene && cur.kind === v.kind;
         const vars = {};
         for (const c of list) vars[c.id] = same && c.id in cur.vars ? cur.vars[c.id] : (Number.isFinite(+c.value) ? +c.value : +c.min);
@@ -181,6 +212,7 @@
           cur.key = m.key;
           cur.raw = raw;
           cur.vars = vars;
+          cur.sig = sig;
           cur.inst.update(pic);
         } else {
           const broken = root.querySelector('.broken');
@@ -189,7 +221,7 @@
           root.appendChild(el);
           const inst = plugin.mount(el, pic) || {};
           const old = cur;
-          cur = { scene: m.scene, kind: v.kind, el, inst, key: m.key, raw, vars, zoom: 1 };
+          cur = { scene: m.scene, kind: v.kind, el, inst, key: m.key, raw, vars, sig, zoom: 1 };
           VL.raf(() => VL.raf(() => el.classList.remove('entering')));
           setTimeout(() => el.classList.remove('entering'), 300); // never stays see-through
           if (old) {
@@ -197,7 +229,8 @@
             setTimeout(() => { try { old.inst.destroy && old.inst.destroy(); } catch (e) { /* ignore */ } old.el.remove(); }, 450);
           }
         }
-        drawControls(list);
+        const ctlSig = JSON.stringify(list);
+        if (!same || cur.ctlSig !== ctlSig) { drawControls(list); cur.ctlSig = ctlSig; }
         drawZoom(list.length > 0 || raw.zoom === true);
         post({ type: 'shown', key: m.key, kind: v.kind, controls: list.length });
         reportSoon(m.key);

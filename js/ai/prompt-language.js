@@ -68,7 +68,7 @@ Other types:
   and a "shape" field naming what it is, with its numbers beside it (never nested), e.g.
   {"id":"plate1","shape":"rect","x":120,"y":60,"w":20,"h":180,"fill":"metal"} or {"id":"t1","shape":"text","x":200,"y":30,"text":"..."}.
   Shapes: rect {x,y,w,h,r?} (x,y = top-left corner); circle {x,y,r}; line|arrow {x1,y1,x2,y2}; polygon {points:[[x,y],...]}; path {d};
-  text {x,y,text,size?,weight?,anchor?:"middle"|"start"(left edge at x)|"end"}; tex {x,y,w,h,tex} (a LaTeX formula centred in its box);
+  text {x,y,text,size?,weight?,anchor?:"middle"|"start"(left edge at x)|"end"}; tex {x,y,w,h,tex} (a LaTeX formula; x,y = top-left corner of its box, like rect; put it inside its card);
   icon {x,y,name,size?} (an illustration from the library, centred on x,y; size in px, default 40).
   Style on any item: fill, stroke, sw (line width), opacity, dash:true. Movement (level 2+ only): flow:true (dashes travel along a line),
   blink:true, glow:true, along:[[x,y],...] + dur (seconds): the shape keeps travelling through these points.
@@ -105,7 +105,11 @@ A step's "visual" uses the same layout as the picture: {"items":[{"id":"plate1",
 Colours: ink, mute, line, acc, plus, minus, field, metal, insulator, water, green, battery, paper, hl, or any CSS colour.
 Level 4 adds "controls":[{id,label,min,max,step,value,unit?}] (1 to 4 sliders) on the picture. Any number in the picture may then be
 the text "=expression" using the slider ids (e.g. "x":"=40+30*V"; + - * / ^, sin cos sqrt abs min max pow log exp, pi), and any text
-may contain "{id}" or "{id:2}" to show a slider's value. Use this so moving a slider changes the picture in a way that teaches.
+may contain "{id}", "{id:2}" or "{=expression}" / "{=expression:1}" to show a value ("Q = {=I*t:1} C").
+EVERY slider must visibly change the picture, and its physical meaning must show: at 0 current nothing flows, at 0 force
+nothing moves (e.g. a wire's "flow":"=I/2" (moving dashes, 0 = still), a moving shape's "dur":"=6/max(I,0.01)",
+an arrow's length "=20*F", a glow's "opacity":"=V/12"). A slider nothing uses is removed. On a ready-made 3D model, "flow":"=I/2" sets how fast its moving
+particles go (1 = normal, 0 = they stop). Put "controls" INSIDE "visual", never next to it.
 A number that follows a slider must start with "=" ("r":"=0.5+V/10"), never a bare name. Never put "{id}" inside a LaTeX formula (tex, sym, big with tex:true):
 write formulas with plain letters, and show values in a separate text such as "d = {d} mm". In a "plot", a curve's "f" uses slider ids directly.
 In scene3d use exactly the field names above (at, size, r, from, to, path) with plain numbers, so every object can be drawn.

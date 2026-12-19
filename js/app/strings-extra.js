@@ -35,7 +35,7 @@ const HE = {
   netBack: 'החיבור חזר, ממשיך להכין את ההמחשות.',
   text_full: 'מלל מלא בהמחשה (לחיצה: שמות בלבד)',
   text_names: 'שמות בלבד בהמחשה (לחיצה: בלי מלל). הסבר מופיע בלחיצה על כרטיס',
-  text_none: 'ההמחשה בלי מלל (לחיצה: מלל מלא)',
+  text_none: 'בלי תוויות החצים, רק מלל הלוח והנוסחאות (לחיצה: מלל מלא)',
 };
 
 const EN = {
@@ -66,7 +66,7 @@ const EN = {
   netBack: 'The connection is back, going on with the pictures.',
   text_full: 'All text in the picture (tap: names only)',
   text_names: 'Names only in the picture (tap: no text). Tap a card for its explanation',
-  text_none: 'The picture without text (tap: all text)',
+  text_none: 'No arrow labels, only board text and formulas (tap: all text)',
 };
 
 Object.assign(STRINGS.he, HE);

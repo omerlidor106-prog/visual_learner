@@ -48,6 +48,53 @@
   };
   VL.color = (c) => (NAMED[c] ? NAMED[c][VL.dark() ? 1 : 0] : c || NAMED.ink[VL.dark() ? 1 : 0]);
 
+  // A colour the AI wrote as is ("#f8fafc", "white", "rgb(...)") was made for a light page. On a dark
+  // page a near-white card stayed white while the text on it turned light: white on white (Omer's
+  // screenshot, Dec 19). VL.adapt keeps the colour's hue but turns its lightness round when it would
+  // vanish: role 'fill' = a surface (card, shape), role 'ink' = text or a line. Named colours already
+  // follow light/dark and pass through.
+  const CSS_NAMES = { white: '#ffffff', black: '#000000', whitesmoke: '#f5f5f5', snow: '#fffafa', ivory: '#fffff0',
+    ghostwhite: '#f8f8ff', aliceblue: '#f0f8ff', lightgray: '#d3d3d3', lightgrey: '#d3d3d3', gainsboro: '#dcdcdc',
+    beige: '#f5f5dc', lightyellow: '#ffffe0', lavender: '#e6e6fa', linen: '#faf0e6', mintcream: '#f5fffa', honeydew: '#f0fff0',
+    azure: '#f0ffff', seashell: '#fff5ee', navy: '#000080', darkblue: '#00008b', dimgray: '#696969', darkgray: '#a9a9a9' };
+  const parse = (c) => {
+    c = String(c).trim().toLowerCase();
+    if (CSS_NAMES[c]) c = CSS_NAMES[c];
+    let m = /^#([0-9a-f]{3,8})$/.exec(c);
+    if (m) {
+      let h = m[1];
+      if (h.length === 3 || h.length === 4) h = h.split('').map((x) => x + x).join('');
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(c);
+    return m ? [+m[1], +m[2], +m[3]] : null;
+  };
+  const toHsl = ([r, g, b]) => {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return [0, 0, l];
+    const s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, s, l];
+  };
+  const hsl = (h, s, l) => `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+  VL.adapt = (c, role) => {
+    if (c == null || c === '' || c === 'none' || c === 'transparent') return c;
+    if (NAMED[c]) return VL.color(c);
+    const rgb = parse(c);
+    if (!rgb) return c;
+    const [h, s, l] = toHsl(rgb);
+    const dark = VL.dark();
+    if (role === 'ink') {
+      if (dark && l < 0.45) return hsl(h, Math.min(s, 0.7), Math.max(0.72, 1 - l));
+      if (!dark && l > 0.8) return hsl(h, s, Math.min(0.3, 1 - l));
+      return c;
+    }
+    if (dark && l > 0.78) return hsl(h, Math.min(s, 0.45), 0.1 + (1 - l) * 0.9 + 0.04);
+    if (!dark && l < 0.15) return hsl(h, s, 0.92 - l);
+    return c;
+  };
+
   VL.ease = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
 
   /** Blend two values (numbers, or lists of numbers) at u in [0, 1]. Other values switch at the end. */
@@ -150,12 +197,19 @@
   VL.resolve = (x, vars) => {
     if (typeof x === 'string') {
       if (x[0] === '=') { try { return VL.calc(x.slice(1), vars); } catch (e) { return 0; } }
-      if (x.indexOf('{') < 0) return x;
+      if (x.indexOf('{') < 0 && x.indexOf('=') < 0) return x;
+      const show = (v, d) => (!Number.isFinite(v) ? '?' : d != null ? v.toFixed(+d) : String(Math.round(v * 1000) / 1000));
       return x.replace(/\{([A-Za-z_][A-Za-z_0-9]*)(?::(\d))?\}/g, (m, n, d) => {
         if (!vars || !(n in vars)) return m;
-        const v = +vars[n];
-        return d != null ? v.toFixed(+d) : String(Math.round(v * 1000) / 1000);
-      });
+        return show(+vars[n], d);
+      })
+        // a calculation inside a text: "Q = {=I*t:1} C" (Omer's report, Dec 19: "{=I*t}" showed as is)
+        .replace(/\{=([^{}]+?)(?::(\d))?\}/g, (m, e, d) => { try { return show(VL.calc(e, vars), d); } catch (err) { return m; } })
+        // and the same written bare after a space: "R = =6*s*s ohm" (only when it uses a slider)
+        .replace(/(^|\s)=([A-Za-z_0-9.()*\/+\-^]+)(?=\s|$)/g, (m, pre, e) => {
+          if (!vars || !/[A-Za-z_]/.test(e) || !Object.keys(vars).some((k) => new RegExp('(^|[^A-Za-z_0-9])' + k + '($|[^A-Za-z_0-9])').test(e))) return m;
+          try { return pre + show(VL.calc(e, vars), Math.abs(VL.calc(e, vars)) < 10 ? 2 : null); } catch (err) { return m; }
+        });
     }
     if (Array.isArray(x)) return x.map((y) => VL.resolve(y, vars));
     // LaTeX keeps its own braces: in \frac{A}{d} the {d} is LaTeX, not the slider d (Omer's

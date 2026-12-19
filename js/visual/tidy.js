@@ -254,8 +254,8 @@ export function texText(it) {
     const w = Math.max(50, tex.replace(/\\[A-Za-z]+/g, 'x').replace(/[{}_^]/g, '').length * size * 0.62 + 24);
     const h = size * 2.3;
     const a = it.anchor === 'start' ? 1 : it.anchor === 'end' ? -1 : 0;
-    const x = +it.x + (a * w) / 2;
-    const out = { ...it, shape: 'tex', tex, x, y: +it.y || 0, w, h, size };
+    const x = +it.x + (a * w) / 2 - w / 2; // a text's x, y is its middle; a formula's box starts at its top-left corner
+    const out = { ...it, shape: 'tex', tex, x, y: (+it.y || 0) - h / 2, w, h, size };
     delete out.text; delete out.anchor; delete out.weight;
     return out;
   }
