@@ -10,9 +10,9 @@
 // mouse wheel, two fingers). A picture can also ask for zoom alone with zoom: true.
 //
 // How much text a picture shows (Omer, Dec 13: "the text often hides the picture, maybe because
-// of the small screen"): VL.textMode is "full" (names and explanations), "names" (names only; an
-// explanation shows on the card being read, or on a card he taps) or "none" (Omer, Dec 19: the labels
-// that name parts of the picture go, the board's own text such as formulas and card names stays).
+// of the small screen"; Dec 19: "the board whole or not at all"): VL.textMode is "full" (all text),
+// "names" (no labels: the names on a model and every text tied to a line or arrow go, the board stays
+// whole) or "none" (the picture alone; the board half of a pair goes too).
 // The app's setting picText may also be "auto": names only when the picture is small. A round
 // "Aa" button in the picture's corner moves between the three, and the app keeps the choice.
 (function () {

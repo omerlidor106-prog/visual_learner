@@ -317,3 +317,10 @@ that route: pictures never showed inside Claude); don't update it.
   - The "no text" mode now hides only labels (diagram texts outside cards that aren't headings or calculations get
     class `lab`; arrow texts, curve/point names, the labelled column, 3D names, card notes) and keeps the board's
     text (formulas, card names, headings, dates, a plot's formula). A diagram text may say `role: 'label' | 'board'`.
+- Dec 19 (round 22, Omer: "the right side should show whole or not at all"; "the picture still jumped"):
+  - Text modes now: full; names = no labels on the drawing (3D part names, diagram labels, arrow texts), the board
+    (formula card, cards) stays whole; none = the drawing only: in a `pair` the cards / formula half is hidden
+    (`data-kind` on each half, `frame.css`) and the drawing takes the whole space.
+  - The real cause of the jump: `scene3d.js setSpec` restarted an object's clock before reading how far it had
+    faded in, so on every step all 3D objects faded in again from nothing. The fade is now read first.
+  - A formula card's legend text with LaTeX words (`\Omega`) gets the signs (`tidy.js finishVisual`).

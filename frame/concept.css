@@ -180,23 +180,16 @@
   .vl-node.now, .ev.now .vl-node, .vl-node.now .ic.art .vl-ico { animation: none; }
 }
 
-/* ---- how much text (frame/host.js, Omer Dec 13: the text covered the picture on a small screen) ----
-   names: only the names; the card being read keeps its explanation, a tapped card shows its own.
+/* ---- how much text (frame/host.js; Omer Dec 13, and Dec 19: the board whole or not at all) ----
+   names = no labels: arrow texts, curve and point names and the labelled drawing's label column go; the cards stay whole.
    none: the picture alone (icons, shapes, arrows); a card without an icon keeps its name. */
-.tm-names .vl-node:not(.now):not(.open) .nt, .tm-names .vl-node:not(.now):not(.open) .fx { display: none; }
-.tm-names .vl-node .nt { animation: vl-in .3s var(--soft); }
-.tm-names .vl-node { cursor: pointer; padding: 7px 10px; gap: 8px; }
-.tm-names .vl-node .ic.art { width: 38px; height: 38px; }
-.tm-names .vl-process .flow .vl-node .ic.art { width: 46px; height: 46px; }
-.tm-names .vl-process .flow .vl-node { min-width: 92px; }
-.tm-names .vl-compare .side .nt, .tm-names .vl-labelled .labels .nt { display: none; }
-.tm-names .vl-links .lk:not(.now) .lk-t { display: none; }
-/* none (Omer, Dec 19): the board's text stays (card names, formulas, dates, the centre of a cycle, a plot's formula);
-   what goes is the text that labels the picture: arrow texts, curve and point names, the labelled drawing's
-   label column, and the cards' notes as in names. */
-.tm-none .vl-node:not(.open) .nt, .tm-none .vl-links .lk-t, .tm-none .vl-plot .clab, .tm-none .vl-plot .plab,
-.tm-none .vl-labelled .labels, .tm-none .vl-compare .side .nt { display: none; }
-.tm-none .vl-node { cursor: pointer; padding: 7px 10px; gap: 8px; }
+.tm-names .vl-links .lk-t, .tm-names .vl-plot .clab, .tm-names .vl-plot .plab, .tm-names .vl-labelled .labels { display: none; }
+.tm-names .vl-labelled { grid-template-columns: minmax(0, 1fr); }
+.tm-names .vl-labelled.narrow { grid-template-rows: minmax(0, 1fr); }
+.tm-none .vl-node .nt, .tm-none .vl-node .fx, .tm-none .vl-node .dt, .tm-none .vl-links .lk-t, .tm-none .vl-cycle .mid,
+.tm-none .vl-timeline .when, .tm-none .vl-plot .fx, .tm-none .vl-plot .clab, .tm-none .vl-plot .plab, .tm-none .vl-labelled .labels { display: none; }
+.tm-none .vl-node:has(.ic) .bd { display: none; }
+.tm-none .vl-node:has(.ic) { padding: 6px; border-radius: 50%; }
 .tm-none .vl-labelled { grid-template-columns: minmax(0, 1fr); }
 .tm-none .vl-labelled.narrow { grid-template-rows: minmax(0, 1fr); }
 @keyframes vl-in { from { opacity: 0; translate: 0 -3px; } }

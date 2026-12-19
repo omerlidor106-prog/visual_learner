@@ -90,10 +90,12 @@
           rec.from = o; rec.target = o; rec.t0 = now - 1e4;
           rec.alphaFrom = 1; rec.alphaTo = 1; rec.dying = false;
         } else if (rec && rec.target.shape === o.shape) {
+          // read how far it has faded in BEFORE the clock restarts (Omer, Dec 19: the model flashed
+          // in again from nothing on every sentence because this was read after)
+          rec.alphaFrom = alphaOf(rec, now); rec.alphaTo = 1; rec.dying = false;
           rec.from = current(rec, now);
           rec.target = o;
           rec.t0 = now;
-          rec.alphaFrom = alphaOf(rec, now); rec.alphaTo = 1; rec.dying = false;
         } else if (intro) { // the entrance: each part rises into place a moment after the one before
           objs.set(id, { from: lowered(o, fit * 0.35), target: o, t0: now + Math.min(900, i * 22), alphaFrom: 0, alphaTo: 1, dying: false });
         } else {
@@ -102,8 +104,8 @@
       });
       for (const [id, rec] of objs) {
         if (seen.has(id) || rec.dying) continue;
-        rec.from = current(rec, now); rec.target = rec.from; rec.t0 = now;
         rec.alphaFrom = alphaOf(rec, now); rec.alphaTo = 0; rec.dying = true;
+        rec.from = current(rec, now); rec.target = rec.from; rec.t0 = now;
       }
     }
 
