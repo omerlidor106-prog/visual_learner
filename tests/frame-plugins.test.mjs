@@ -275,3 +275,13 @@ test('round 21: a ready-made model\'s particles follow a slider and stop at 0', 
   assert(speeds(0).length && speeds(0).every((s) => s === 0), 'particles still move at 0: ' + speeds(0));
   assert(speeds(2).every((s) => s > 0.1), 'particles not faster at 2');
 });
+
+test('a value with no slider to fill it is left out, not shown as raw maths (Omer, Dec 19)', () => {
+  const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+  const t = (s) => VL.dropUnfilled(s, 'text');
+  assert(t('הספק = {=V*V/R:1} W') === 'הספק', t('הספק = {=V*V/R:1} W'));
+  assert(t('זרם = {I} A') === 'זרם', 'name left out');
+  assert(t('תיילים') === 'תיילים', 'plain text kept');
+  assert(t('$\\frac{V}{R}$') === '$\\frac{V}{R}$', 'LaTeX kept');
+  assert(VL.dropUnfilled('{V}', 'tex') === '{V}', 'formula field kept');
+});
