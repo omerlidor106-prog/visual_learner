@@ -227,6 +227,10 @@ export function tidyScene(scene) {
 export function finishVisual(v) {
   if (!isObj(v)) return v;
   if (v.kind === 'pair') return { ...v, ...(isObj(v.a) ? { a: finishVisual(v.a) } : {}), ...(isObj(v.b) ? { b: finishVisual(v.b) } : {}) };
+  // a formula card's legend is plain text: LaTeX words in it become their signs (Omer, Dec 19: "(4 Omega\\)")
+  if (v.kind === 'formula' && Array.isArray(v.legend)) {
+    return { ...v, legend: v.legend.map((l) => (isObj(l) && typeof l.text === 'string' && /\\[A-Za-z]/.test(l.text) ? { ...l, text: plainTex(l.text) } : l)) };
+  }
   if (v.kind !== 'diagram' || !Array.isArray(v.items)) return v;
   const mid = (Array.isArray(v.view) && +v.view[0] > 0 ? +v.view[0] : 400) / 2;
   return { ...v, items: v.items.map((it) => {

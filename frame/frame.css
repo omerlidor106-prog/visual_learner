@@ -95,12 +95,12 @@ html, body { margin: 0; height: 100%; background: transparent; color: var(--ink)
 .vl-textmode:hover, .vl-textmode:focus-visible { opacity: 1; border-color: var(--acc); }
 .vl-textmode[data-mode="names"] { color: var(--acc); }
 .vl-textmode[data-mode="none"] { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--mute); }
-/* none (Omer, Dec 19): only the texts that name parts of the picture (labels with a line or an arrow) go;
-   formulas, headings and the text in cards stay. The notes go as in names. */
-.tm-none .vl-note, .tm-none .vl-legend, .tm-none .vl-svg text.lab { display: none; }
-.tm-none .vl-card .sub { display: none; }
-.tm-none .vl-card { padding: 10px 8px; }
-.tm-names .vl-legend .row:not(.on) { display: none; }
-.tm-names .vl-note { display: none; }
-.tm-names .vl-card .sub { display: none; }
-.tm-names .vl-card { padding: 10px 8px; }
+/* how much text (Omer, Dec 19, second round: "the board shows whole or not at all, a partial board means nothing"):
+   names = no labels: the names on a 3D model and every text tied to a line or arrow go, the board (formula
+   cards, legends, notes) stays whole. none = the picture alone: every text goes, and the board half of a pair
+   with it (the other half takes the whole space). */
+.tm-names .vl-svg text.lab { display: none; }
+.tm-none .vl-note, .tm-none .vl-legend, .tm-none .vl-svg text:not(.keep), .tm-none .vl-svg foreignObject { display: none; }
+.tm-none .vl-pair .vl-half[data-kind="cards"], .tm-none .vl-pair .vl-half[data-kind="formula"] { display: none; }
+.tm-none .vl-pair:has(> .vl-half[data-kind="cards"]), .tm-none .vl-pair:has(> .vl-half[data-kind="formula"]) {
+  grid-template-columns: 1fr; grid-template-rows: 1fr; }

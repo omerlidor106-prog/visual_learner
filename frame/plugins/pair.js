@@ -31,6 +31,7 @@
         const sig = JSON.stringify(part);
         if (h.inst && h.kind === part.kind && h.sig === sig && !(opt && opt.instant)) continue;
         h.sig = sig;
+        h.node.dataset.kind = part.kind; // the "picture only" text mode hides a board half (frame.css)
         if (h.inst && h.kind === part.kind && h.inst.update) { h.inst.update(part, opt); continue; }
         if (h.inst && h.inst.destroy) h.inst.destroy();
         h.node.textContent = '';

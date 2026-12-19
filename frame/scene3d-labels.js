@@ -8,8 +8,8 @@
 // with a soft outline so they read on any background.
 //
 // Which names show depends on the text mode (VL.textMode, the frame's "Aa" button, host.js):
-// 'full' all of them, 'names' the part being read (or, with none being read, every main name),
-// 'none' none. "Minor" names (the other parts of a model while one is read) show only in 'full'.
+// 'full' all of them; 'names' (no labels) and 'none' none (Omer, Dec 19: hide everything tied to the
+// model, keep the board). "Minor" names (the other parts of a model while one is read) show only in 'full'.
 (function () {
   const FONT = '"Noto Sans Hebrew", system-ui, sans-serif';
   const lum = (c) => { const [r, g, b] = VL.light.rgb(c); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
@@ -18,8 +18,8 @@
   function plain(ctx, at, text, color, size, a, proj, pill) {
     const p = proj(at);
     return { z: p.z, draw: () => {
-      if (VL.textMode === 'none' || text == null || text === '') return;
-      const fs = Math.round((size || 15) * (VL.textMode === 'names' && !pill ? 0.85 : 1));
+      if (VL.textMode === 'names' || VL.textMode === 'none' || text == null || text === '') return;
+      const fs = Math.round(size || 15);
       ctx.font = `700 ${fs}px ${FONT}`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.direction = VL.isHeb(text) ? 'rtl' : 'ltr';
@@ -65,10 +65,8 @@
 
   const visible = (items) => {
     const m = VL.textMode;
-    if (m === 'none') return [];
-    const ok = items.filter((c) => c.text && c.a > 0.04);
-    if (m !== 'names') return ok;
-    return ok.some((c) => c.active) ? ok.filter((c) => c.active) : ok.filter((c) => !c.minor);
+    if (m === 'names' || m === 'none') return [];
+    return items.filter((c) => c.text && c.a > 0.04);
   };
   // the "Aa" button (host.js) sits in the top corner at the start of the line: names keep clear of it
   const BTN = 46;
