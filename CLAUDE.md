@@ -209,6 +209,10 @@ Omer cannot remind you each session, so do these on your own, without being aske
   `cycle` (a loop round a centre), `tree` (hierarchy, `parent` ids), `cause` (causes → effects with labelled
   arrows), `plot` (curves from a formula `f` in x, sliders allowed, points with guides), `labelled` (a drawing
   of an object from simple shapes with numbered parts and label cards; narrow screen: labels under it).
+  `plugins/circuit.js` (Dec 19): an electric circuit as a clean schematic. The AI lists only the parts (`V`, `parts`:
+  resistor / bulb / switch `open` / `parallel` with one part per branch, in order round the loop); the app works out each
+  part's volts and amps (`VL.circuitSolve`), colours wires by voltage (orange + to blue -), runs dots as fast as the current
+  (diagram `dots: true` + `flow`), lights bulbs by power; `calc: false` hides the worked-out values. Turned into a diagram.
   `plugins/` also has the older types: `scene3d`, `diagram`, `graph`, `cards`, `formula`, and
   `pair` (two pictures side by side, e.g. a graph beside a 3D model; a half that fails is left out and
   the other takes the whole space). Drawings have no panel of their
@@ -330,3 +334,14 @@ that route: pictures never showed inside Claude); don't update it.
     without its maths, then shorter beginnings of it (at least two words).
   - A 3D label "הספק = {=V*V/R:1} W" showed as raw maths: no slider V existed to fill it. `VL.dropUnfilled`
     (kit.js, called in `host.js resolved`) leaves such a value out with its "=" and unit; LaTeX texts are untouched.
+- Dec 19 (round 24, Omer: "the text works an example with two resistors and the picture stays on the general circuit;
+  after a while it stops helping, show what is being talked about, in 2D if 3D is too heavy"; also for other subjects):
+  - The prompt now asks for a worked example's own picture: a step at the example's first words carrying a whole new
+    picture (its own `kind`, or `replace: true`) with the example's exact numbers. `tidy.js tidyChange` marks it and
+    `plan.js merge` replaces instead of mixing it into the old picture (in a pair, per half).
+  - New type `circuit` (see Map). Try it: `?tryout=1&trycircuit=1` (`live/tryout-circuit.js`: formula + 3D model, then the
+    3 Ω + 6 Ω on 18 V circuit at the second sentence).
+  - `prompt.js toScene` dropped steps whose words held a formula before `sync.js` ever saw them; both now use
+    `sync.js findLoose`.
+  - "(text18 18)" in a legend: `\text{V}` was read as the slider `{V}`; `plainTex` reads `\text{}` first. Slider names and
+    units with LaTeX ("3 \Omega") get signs (`finishVisual`).

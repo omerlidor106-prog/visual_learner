@@ -6,7 +6,7 @@
 import { KINDS } from '../visual/plan.js';
 import { fixKind, CONCEPT_KINDS } from '../visual/tidy-concept.js';
 import { LANGUAGE, LEVEL_RULES } from './prompt-language.js';
-import { normalize } from '../visual/sync.js';
+import { normalize, findLoose } from '../visual/sync.js';
 import { pickModels, modelLines } from './model-pick.js';
 import { pickIcons } from './icon-pick.js';
 
@@ -20,6 +20,7 @@ Answer with JSON only, no prose and no code fences:
 - "from" must copy 3 to 8 consecutive words exactly as they appear in the section text. Use one step for about every sentence (about one step per 15 words, usually 3 to 6), in reading order, so the picture changes every few seconds with the reading and never stands still for long.
 - There is no part without a picture: an introduction, opening words or a heading still gets a picture of the topic as a whole (the main object, where it is used, what the lesson will show).
 - Write titles, captions and labels in the language of the section text, short (a caption is one sentence). Inside JSON texts write Hebrew short forms with ״ (not a plain " mark), e.g. ק״ג.
+- A worked example: when the section turns from the general idea to a concrete case (given numbers, a specific case, a named event, place or person), add a step at the example's first words whose visual is a whole new picture of THAT case, with its own "kind" (or "replace":true to keep the same kind) and its exact numbers and names (e.g. the circuit with the 3 Ω and 6 Ω resistors and the 18 V battery the text works with). Later steps change that new picture. Never leave a general picture on screen while the text works through a specific case.
 - Draw only what the text says; make it clear and uncluttered, with labels on the important parts. Prefer showing the idea over decorating it.
 ${LEVEL_RULES}
 ${LANGUAGE}`;
@@ -146,7 +147,7 @@ export function toScene(o, section, maxLevel) {
   }
   const steps = (Array.isArray(o.steps) ? o.steps : [])
     .map(wrapStep)
-    .filter((st) => st && st.visual && typeof st.from === 'string' && normalize(st.from) && where.includes(' ' + normalize(st.from) + ' '))
+    .filter((st) => st && st.visual && typeof st.from === 'string' && normalize(st.from) && findLoose(where, normalize(st.from)) >= 0)
     .slice(0, 8)
     .map((st) => ({ from: st.from, caption: typeof st.caption === 'string' ? st.caption : '', visual: st.visual }));
   let level = Math.round(Number(o.level));
@@ -158,7 +159,7 @@ export function toScene(o, section, maxLevel) {
   };
 }
 
-const STEP_KEYS = ['a', 'b', 'items', 'objects', 'active', 'reveal', 'nodes', 'links', 'curves', 'points', 'parts', 'cards', 'model', 'labels', 'camera', 'rows', 'sides'];
+const STEP_KEYS = ['kind', 'replace', 'a', 'b', 'items', 'objects', 'active', 'reveal', 'nodes', 'links', 'curves', 'points', 'parts', 'cards', 'model', 'labels', 'camera', 'rows', 'sides'];
 /** A step written without "visual": {from, caption, a:{...}} → {from, caption, visual:{a:{...}}}. */
 export function wrapStep(st) {
   if (!st || typeof st !== 'object' || st.visual) return st;
@@ -172,6 +173,7 @@ export function guessLevel(v) {
   if (!v) return 1;
   if (Array.isArray(v.controls) && v.controls.length) return 4;
   if (v.kind === 'scene3d') return 3;
+  if (v.kind === 'circuit') return 2;
   if (v.kind === 'pair') return Math.max(guessLevel(v.a), guessLevel(v.b));
   if (CONCEPT_KINDS.includes(fixKind(v.kind))) return 2;
   const items = v.items || [];

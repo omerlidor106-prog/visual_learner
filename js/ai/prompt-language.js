@@ -30,6 +30,7 @@ export const LANGUAGE = `Choose the picture type by WHAT THE TEXT EXPLAINS, for 
 - how one quantity depends on another (a law, a formula, growth, supply and demand) -> "plot"
 - the parts of one object with names (a cell, the heart, a map, a machine, a flower) -> "labelled"
 - one central formula and its symbols -> "formula"; a few key facts or numbers -> "cards"
+- an electric circuit (a battery with resistors, bulbs, switches, in series or in parallel) -> "circuit" (the app works out every current and voltage)
 - a physical situation drawn as it looks -> "diagram" (flat) or "scene3d" (3D)
 Use the idea types for most texts; they are drawn richly by the app (cards, colours, icons, lit arrows).
 A story, a news item, a letter or any text that teaches nothing still gets a picture, never a refusal or an empty answer: show its scene
@@ -96,6 +97,14 @@ Other types:
   Make a built scene rich: 10 to 30 objects, real proportions, materials, a flow where something moves.
   a model may also be one object among others: {"id":"m","shape":"model","model":"atom","active":"electrons","at":[0,0,0],"scale":1}.
   Axes: x right, y up, z toward the viewer. Keep the scene within about 3 units of the centre.
+- "circuit": an electric circuit drawn as a clean schematic. {"kind":"circuit","V":18,"name":"battery name","parts":[
+    {"id":"r1","type":"resistor","R":3,"name":"R1"},{"id":"g1","type":"parallel","parts":[{"id":"r2","type":"resistor","R":6,"name":"R2"},
+    {"id":"l1","type":"bulb","R":12,"name":"lamp"}]},{"id":"s1","type":"switch","open":false,"name":"switch"}],"active":"r1"}
+  "parts" go in order round the loop from the battery's +; types: resistor, bulb, switch ("open":true|false), parallel (one part per branch).
+  Draw exactly the circuit of the text, with its numbers. The app works out and shows each part's voltage and current, colours the wires by
+  voltage and moves the charges as fast as the current, so never write those values yourself. "calc":false hides the worked-out values until
+  the text works them out (a step then sets {"calc":true}). Steps: {"active":"r2"}, {"parts":[{"id":"s1","open":true}]}.
+  With sliders: "V":"=V", "R":"=R1". For a circuit at level 3+, pair it with the 3D model or show it alone.
 - "pair": two pictures side by side (one above the other on a tall screen). {kind:"pair", a:{...any picture above}, b:{...}}.
   Use it to show the same idea two ways, e.g. a plot or a labelled drawing beside a 3D model. A step changes a half
   with {"a":{...only what changes}} or {"b":{...}}.

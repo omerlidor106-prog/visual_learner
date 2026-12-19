@@ -34,20 +34,24 @@ export function locate(index, phrase, fromTi = 0) {
   let startChar = index.at.findIndex((ti) => ti >= fromTi);
   if (startChar < 0) return -1;
   startChar = Math.max(0, startChar - 1);
-  const find = (q) => {
-    let k = index.str.indexOf(' ' + q, startChar);
-    if (k < 0) k = index.str.indexOf(' ' + q); // out of order: still better than nothing
-    return k < 0 ? -1 : index.at[k + 1];
-  };
-  const whole = find(p);
-  if (whole >= 0) return whole;
-  // Formulas in the text are not words, so "בחירה בנוסחה השלישית (V^2/R)" was never found and its
-  // step never showed (Omer's screenshot, Dec 19). Try the phrase without its maths, then ever
-  // shorter beginnings of it (at least two words).
+  let k = findLoose(index.str, p, startChar);
+  if (k < 0) k = findLoose(index.str, p, 0); // out of order: still better than nothing
+  return k < 0 ? -1 : index.at[k + 1];
+}
+
+/**
+ * Where a normalized phrase starts in a normalized text (' ' + words + ' '), from character `from`.
+ * Formulas in the text are not words, so "בחירה בנוסחה השלישית (V^2/R)" was never found and its
+ * step never showed (Omer's screenshot, Dec 19): when the whole phrase isn't there, its Hebrew
+ * words are tried, then ever shorter beginnings of them (at least two words).
+ */
+export function findLoose(str, p, from = 0) {
+  const k = str.indexOf(' ' + p, from);
+  if (k >= 0) return k;
   const words = p.split(' ').filter((w) => /[א-ת]/.test(w));
   for (let n = words.length; n >= Math.min(2, words.length); n--) {
-    const ti = find(words.slice(0, n).join(' '));
-    if (ti >= 0) return ti;
+    const j = n ? str.indexOf(' ' + words.slice(0, n).join(' ') + ' ', from) : -1;
+    if (j >= 0) return j;
   }
   return -1;
 }

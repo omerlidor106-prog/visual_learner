@@ -15,6 +15,7 @@
 //                                                          frame/icon-kit.js, centred on x, y; Dec 13)
 //   common extras: dash: true, flow: true (moving dashes: something travels along it; a number
 //                  is the speed, 1 normal, 0 still: a slider "=I" stops the current at 0),
+//                  dots: true (round dots instead of dashes, with flow: charges moving along a wire),
 //                  glow: true (lit up), blink: true,
 //                  along: [[x, y], ...] + dur? (seconds, default 3): the shape keeps
 //                  travelling through these points (its x, y is where the trip is measured
@@ -96,6 +97,9 @@
     if (sp != null && sp <= 0.001) node.setAttribute('stroke-dasharray', '7 9');
     else if (it.dash && sp == null) node.setAttribute('stroke-dasharray', '6 6');
     else node.removeAttribute('stroke-dasharray');
+    // dots: true = round dots instead of dashes (charges moving along a wire, circuit.js)
+    node.style.strokeDasharray = it.dots ? '0.01 16' : '';
+    node.style.strokeLinecap = it.dots ? 'round' : '';
   }
 
   function arrow(g, it, stroke, sw) {
