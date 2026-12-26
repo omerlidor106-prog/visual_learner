@@ -187,7 +187,7 @@ Omer cannot remind you each session, so do these on your own, without being aske
   <names or families> [--big] [--dark] [--part]` draws them through the real frame into one sheet.
   The illustration library (Omer, Dec 13: pictures for many fields of life, like the range of emoji):
   `icon-kit.js` (`VL.icons`: has / into / put / load; packs load lazily, one `<script>` per domain) and
-  `icons/<domain>.js` (science, life, earth, history, economy, general, body, tech, food, arts; `icons/index.js` says which pack holds
+  `icons/<domain>.js` (science, life, earth, history, economy, general, body, tech, food, arts, animals, story; `icons/index.js` says which pack holds
   each name). Made by `node tools/build-icons.mjs` from Fluent Emoji Flat (Microsoft, MIT licence,
   `icons/LICENSE-fluent-emoji.txt`; npm @iconify-json/fluent-emoji-flat) plus hand-drawn science icons in
   `tools/icons/custom.json`; the chosen names are in `tools/icons/list.json`, the full catalog in
@@ -362,3 +362,14 @@ that route: pictures never showed inside Claude); don't update it.
   the inner pieces are slabs a little thicker than the outer one, with a higher `zb`.
   Round 27: the light mode of `scene3d.js` counted only the script's own time, so a phone slow at painting never got it;
   the gap between frames now counts too.
+- Dec 26 (round 28, Omer: "I want it to suit many fields, so I'll put short stories in"; he approved these improvements):
+  - `js/ai/story-detect.js` decides on the device whether a text looks like a story; then `sections.js` cuts long paragraphs at
+    sentence ends (`word` = words of the block before the part; `sync.js blockStart` turns it into a place) and `js/ai/story.js` asks
+    once for a story card (characters with their look, places, plot; light model, saved on the device). Gemini may answer "not a story".
+  - Every part of a story gets the card and the 60 words before it (`story-prompt.js`, its own shorter instructions), and the look is
+    put into the scene by the app (`toScene` → `cast`; `scene.js dressed`), so a character can't change between pictures unless
+    the actor is marked `changed`. Asking for level 3 or 4 on purpose uses the general instructions, with the card.
+  - New picture type `scene` (`plugins/scene.js`, `story-people.js`, `story-places.js`, `story.css`; tidied by `js/visual/tidy-scene.js`),
+    also offered to other texts for events with people. Bubbles and most acts last one step (`nextMoment`).
+  - Icon packs `animals` and `story`. "ליד" no longer finds "לידה", nor "אבל" mourning. Try it: `?tryout=1&trystory=1` with a story text.
+  - Checked only with stand-in answers: how Gemini itself writes cards and scenes is not known yet (wait for Omer's report).

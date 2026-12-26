@@ -16,6 +16,9 @@ export const CORE = ['person', 'busts-in-silhouette', 'speech-balloon', 'thought
   'magnifying-glass-tilted-left', 'globe-with-meridians', 'house', 'handshake', 'trophy', 'bullseye',
   'chart-increasing', 'chart-decreasing', 'thumbs-up', 'thumbs-down', 'star'];
 
+// for a part of a story: people's feelings and everyday things instead of charts and gears
+const STORY_CORE = ['house', 'door', 'window', 'bed', 'chair', 'deciduous-tree', 'red-heart', 'broken-heart', 'envelope', 'key', 'open-book', 'candle', 'wrapped-gift', 'backpack', 'dog', 'cat', 'bird', 'sailboat', 'star'];
+
 const SKIP = new Set(['with', 'and', 'of', 'in', 'face', 'button', 'tilted', 'left', 'showing', 'high', 'mark', 'red', 'place']);
 
 // the field (pack) each name is listed under first, and every name once
@@ -36,8 +39,10 @@ const TABLE = Object.keys(FIELD).map((name) => {
  * The illustration names to offer for a part of the text.
  * @param {string} text  the part being read (with its heading)
  * @param {number} [max] at most this many names
+ * @param {boolean} [story] a part of a story
  */
-export function pickIcons(text, max = 50) {
+export function pickIcons(text, max = 50, story = false) {
+  const core = story ? STORY_CORE : CORE;
   const read = readText(text);
   const scored = [];
   for (const { name, keys } of TABLE) {
@@ -48,7 +53,7 @@ export function pickIcons(text, max = 50) {
   scored.sort((a, b) => b.score - a.score);
   const out = [];
   const add = (n) => { if (out.length < max && FIELD[n] && !out.includes(n)) out.push(n); };
-  scored.slice(0, max - CORE.length).forEach((s) => add(s.name));
-  CORE.forEach(add);
+  scored.slice(0, max - core.length).forEach((s) => add(s.name));
+  core.forEach(add);
   return out;
 }

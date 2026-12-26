@@ -15,10 +15,10 @@ export function basicPlan(doc) {
       if (b.type === 'math') maths.push({ tex: b.tex, at: i });
       for (const x of b.inlines || []) {
         const word = x.t === 'text' && x.b ? x.text.trim().replace(/[:：]$/, '') : '';
-        if (word.length > 1 && terms.length < 6 && !terms.some((tm) => tm.text === word)) terms.push({ text: word, at: i });
+        if (word.length > 1 && terms.length < 6 && s.text.includes(word) && !terms.some((tm) => tm.text === word)) terms.push({ text: word, at: i });
       }
     }
-    const base = { id: 'sec' + s.k, title: s.title, caption: '', at: { block: s.at }, section: s.k };
+    const base = { id: 'sec' + s.k, title: s.title, caption: '', at: { block: s.at, word: s.word }, section: s.k };
     if (maths.length) {
       scenes.push({ ...base, visual: { kind: 'formula', tex: maths[0].tex },
         steps: maths.slice(1).map((m) => ({ at: { block: m.at }, visual: { tex: m.tex } })) });
@@ -26,7 +26,7 @@ export function basicPlan(doc) {
       scenes.push({ ...base, visual: { kind: 'cards', cards: terms.map((tm, j) => ({ id: 'c' + j, big: tm.text })), active: 'c0' },
         steps: terms.slice(1).map((tm, j) => ({ at: { block: tm.at }, visual: { active: 'c' + (j + 1) } })) });
     } else {
-      const big = s.title || inlineText((doc.blocks[s.at] || {}).inlines).trim().split(/\s+/).slice(0, 4).join(' ');
+      const big = s.title || (s.word ? s.text : inlineText((doc.blocks[s.at] || {}).inlines)).trim().split(/\s+/).slice(0, 4).join(' ');
       if (big) scenes.push({ ...base, visual: { kind: 'cards', cards: [{ id: 'c0', big }], active: 'c0' } });
     }
   }

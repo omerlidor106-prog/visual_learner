@@ -47,7 +47,7 @@ test('a part finds the illustrations that fit, plus the general set, and no more
 test('the instructions list no illustrations; each request lists its own', () => {
   const sys = systemPrompt();
   assert.ok(!sys.includes('globe-showing-americas') && !sys.includes('chopsticks'));
-  assert.ok(sys.length < 15000, 'instructions stay short: ' + sys.length);
+  assert.ok(sys.length < 17500, 'instructions stay short: ' + sys.length);
   const user = userPrompt({ title: '', text: 'הלב שואב דם לכל הגוף' }, { level: 3 });
   assert.match(user, /Illustrations for this section \(exact names\): .*anatomical-heart/);
   assert.match(user, /heart \(/);

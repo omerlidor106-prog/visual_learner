@@ -11,6 +11,7 @@
 // any flat item still without one, after the steps were applied. Neither ever throws.
 
 import { isConcept, fixKind, tidyConceptVisual, tidyConceptChange } from './tidy-concept.js';
+import { tidySceneVisual, tidySceneChange } from './tidy-scene.js';
 import { MODELS } from './model-names.js';
 
 const SHAPE_2D = {
@@ -121,6 +122,7 @@ export function tidyVisual(v) {
   if (!isObj(v)) return v;
   if (typeof v.kind === 'string' && fixKind(v.kind) !== v.kind) v = { ...v, kind: fixKind(v.kind) };
   if (isConcept(v.kind)) return tidyConceptVisual(v);
+  if (v.kind === 'scene') return tidySceneVisual(v);
   if (v.kind === 'pair') return { ...v, ...(isObj(v.a) ? { a: tidyVisual(v.a) } : {}), ...(isObj(v.b) ? { b: tidyVisual(v.b) } : {}) };
   if (v.kind === 'scene3d') v = lightWord(v);
   const key = listKey(v.kind);
@@ -171,6 +173,7 @@ export function tidyChange(change, base) {
     return out;
   }
   if (isConcept(base.kind)) return tidyConceptChange(change, base);
+  if (base.kind === 'scene') return tidySceneChange(change, base);
   if (base.kind === 'scene3d') change = lightWord(change);
   const key = listKey(base.kind);
   if (!key) return change;

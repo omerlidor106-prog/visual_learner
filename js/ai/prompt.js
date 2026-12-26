@@ -9,6 +9,7 @@ import { LANGUAGE, LEVEL_RULES, PARTS_HELP } from './prompt-language.js';
 import { normalize, findLoose } from '../visual/sync.js';
 import { pickModels, modelLines } from './model-pick.js';
 import { pickIcons } from './icon-pick.js';
+import { STORY_SYSTEM, storyContext } from './story-prompt.js';
 
 export const LEVELS = [1, 2, 3, 4];
 
@@ -26,8 +27,19 @@ ${LEVEL_RULES}
 ${LANGUAGE}`;
 }
 
+// A part of a story (story.js) is drawn as a scene, with its own shorter instructions. Only when the
+// person asks for a 3D or a playable picture of it are the general ones used, with the card beside.
+const asScene = (section, request) => !!section.story && !(request.mode === 'exactly' && request.level >= 3);
+export const systemFor = (section, request) => (asScene(section, request) ? STORY_SYSTEM : systemPrompt());
+
 /** request = { mode: 'upTo' | 'exactly', level } */
 export function userPrompt(section, request) {
+  const context = section.story ? storyContext(section.story) : '';
+  if (asScene(section, request)) {
+    const names = section.story.card.characters.map((c) => c.name + ' ' + (c.icon || '')).join(' ');
+    return `Make a level ${Math.min(2, request.level)} picture.\n${context}The part being read now:\n"""\n${section.text}\n"""`
+      + `\nIllustrations for this part (exact names): ${pickIcons(section.text + '\n' + names, 40, true).join(', ')}`;
+  }
   const ask = request.mode === 'exactly'
     ? `Make a level ${request.level} picture.`
     : `The student chose level ${request.level}: make a level ${request.level} picture.` +
@@ -37,7 +49,7 @@ export function userPrompt(section, request) {
   const fit = models.length ? `\nReady-made 3D models that fit this section (name (title): part ids):\n${modelLines(models)}` : '';
   const parts = request.level >= 3 ? '\n' + PARTS_HELP : '';
   const icons = `\nIllustrations for this section (exact names): ${pickIcons((section.title || '') + '\n' + section.text).join(', ')}`;
-  return `${ask}\nSection text:\n"""\n${section.text}\n"""${fit}${parts}${icons}`;
+  return `${ask}\n${context}Section text:\n"""\n${section.text}\n"""${fit}${parts}${icons}`;
 }
 
 /** Read the AI's answer: JSON (fences and stray text around it are tolerated). Throws on nonsense. */
@@ -151,16 +163,18 @@ export function toScene(o, section, maxLevel) {
     .filter((st) => st && st.visual && typeof st.from === 'string' && normalize(st.from) && findLoose(where, normalize(st.from)) >= 0)
     .slice(0, 8)
     .map((st) => ({ from: st.from, caption: typeof st.caption === 'string' ? st.caption : '', visual: st.visual }));
+  if (section.story) for (const v of [o.visual, ...steps.map((st) => st.visual)]) if (v && fixKind(v.kind) === 'scene') v.cast = section.story.card.characters;
   let level = Math.round(Number(o.level));
+  if (fixKind(o.visual.kind) === 'scene') level = Math.min(2, maxLevel || 2); // a scene is flat, whatever the answer says
   if (!LEVELS.includes(level)) level = guessLevel(o.visual);
   return {
     id: 'sec' + section.k, section: section.k, title: String(o.title || section.title || ''),
-    caption: String(o.caption || ''), at: { block: section.at }, level: Math.min(level, maxLevel || 4),
+    caption: String(o.caption || ''), at: { block: section.at, ...(section.word ? { word: section.word } : {}) }, level: Math.min(level, maxLevel || 4),
     visual: o.visual, steps,
   };
 }
 
-const STEP_KEYS = ['kind', 'replace', 'a', 'b', 'items', 'objects', 'active', 'reveal', 'nodes', 'links', 'curves', 'points', 'parts', 'cards', 'model', 'labels', 'camera', 'rows', 'sides'];
+const STEP_KEYS = ['kind', 'replace', 'a', 'b', 'items', 'objects', 'active', 'reveal', 'nodes', 'links', 'curves', 'points', 'parts', 'cards', 'model', 'labels', 'camera', 'rows', 'sides', 'actors', 'props', 'place', 'time', 'weather'];
 /** A step written without "visual": {from, caption, a:{...}} → {from, caption, visual:{a:{...}}}. */
 export function wrapStep(st) {
   if (!st || typeof st !== 'object' || st.visual) return st;
@@ -174,7 +188,7 @@ export function guessLevel(v) {
   if (!v) return 1;
   if (Array.isArray(v.controls) && v.controls.length) return 4;
   if (v.kind === 'scene3d') return 3;
-  if (v.kind === 'circuit') return 2;
+  if (v.kind === 'circuit' || v.kind === 'scene') return 2;
   if (v.kind === 'pair') return Math.max(guessLevel(v.a), guessLevel(v.b));
   if (CONCEPT_KINDS.includes(fixKind(v.kind))) return 2;
   const items = v.items || [];

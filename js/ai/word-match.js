@@ -29,11 +29,14 @@ export function forms(w) {
   return out;
 }
 
+// small words that look like another word without its ending: ליד (beside) is not לידה (birth)
+const SMALL = new Set(['ליד', 'אבל', 'אחרי', 'לפני', 'כדי', 'עדיין']);
+
 /** A text made ready for matching: its words and every form they may stand for. */
 export function readText(text) {
   const list = wordsOf(text);
   const seen = new Set();
-  for (const w of list) for (const f of forms(w)) seen.add(f);
+  for (const w of list) if (!SMALL.has(w)) for (const f of forms(w)) seen.add(f);
   return { list, seen };
 }
 

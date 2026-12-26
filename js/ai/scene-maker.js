@@ -10,7 +10,7 @@
 // last (Omer's report from his phone, Dec 13: requests that never answered stopped the building).
 
 import { providerById, AiError } from './live/providers.js';
-import { systemPrompt, userPrompt, parseScene, toScene } from './prompt.js';
+import { systemFor, userPrompt, parseScene, toScene } from './prompt.js';
 import { cleanPlan } from '../visual/plan.js';
 import { cacheKey, getCached, putCached } from './cache.js';
 import { limited, usedUp, isSlow, timeLimit } from './limits.js';
@@ -26,7 +26,7 @@ const MAX_TOKENS = { 1: 4000, 2: 5000, 3: 7000, 4: 9000 };
  */
 export async function makeScene({ section, request, ai, signal, onRetry, onSend, onWait }) {
   const keep = ai.provider !== 'tryout'; // the try-out's stand-in pictures are never kept
-  const key = await cacheKey(request, section.text);
+  const key = await keyOf(section, request);
   const saved = keep && await getCached(key);
   if (saved) return { scene: saved, usage: null, cached: true };
 
@@ -66,7 +66,7 @@ async function makeWith(model, { section, request, ai, signal, onRetry, onSend, 
       const sentAt = Date.now();
       const tr = log ? addTry(log, { userPrompt: user, maxTokens, timeoutMs, waitedMs: sentAt - t0, pending: true }) : null;
       try {
-        const out = await p.complete({ key: ai.key, model, signal, system: systemPrompt(), user, maxTokens, timeoutMs });
+        const out = await p.complete({ key: ai.key, model, signal, system: systemFor(section, request), user, maxTokens, timeoutMs });
         if (tr) updateTry(log, tr, { ms: Date.now() - sentAt, raw: out.text, usage: out.usage, finish: out.finish });
         return out;
       } catch (e) {
@@ -115,9 +115,12 @@ export function modelsFor(ai, level) {
   return other && other !== first ? [first, other] : [first];
 }
 
+// a story's part is remembered with its card: the same words in another story are another picture
+const keyOf = (section, request) => cacheKey(request, section.text + (section.story ? '\n#story ' + JSON.stringify(section.story) : ''));
+
 /** The saved picture for this request, if one was made before (no AI is asked). */
 export async function savedScene(section, request) {
-  return getCached(await cacheKey(request, section.text));
+  return getCached(await keyOf(section, request));
 }
 
 /** A tiny request that checks the key works (costs a few tokens). */

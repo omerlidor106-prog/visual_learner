@@ -56,14 +56,17 @@ export function findLoose(str, p, from = 0) {
   return -1;
 }
 
-/** First token of block `n` (or the next block that has one). */
-function blockStart(tokens, n) {
-  const i = tokens.findIndex((t) => t.block >= n);
-  return i < 0 ? -1 : i;
+/** First token of block `n` (or the next block that has one); with `word`, the token after that many of its words. */
+export function blockStart(tokens, n, word = 0) {
+  let i = tokens.findIndex((t) => t.block >= n);
+  for (let seen = 0; i >= 0 && seen < word && i + 1 < tokens.length && tokens[i + 1].block === n; i++) {
+    if (tokens[i].kind === 'word') seen += normalize(tokens[i].text).split(' ').filter(Boolean).length;
+  }
+  return i;
 }
 
 function place(index, anchor, fromTi) {
-  if (anchor.at && Number.isInteger(anchor.at.block)) return blockStart(index.tokens, anchor.at.block);
+  if (anchor.at && Number.isInteger(anchor.at.block)) return blockStart(index.tokens, anchor.at.block, anchor.at.word);
   return locate(index, anchor.from, fromTi);
 }
 
