@@ -1,0 +1,77 @@
+/* The story scene (frame/plugins/scene.js): how people walk, jump, wave and sleep, rain and waves,
+   and the names and speech bubbles over the picture. */
+.vl-scene { position: absolute; inset: 8px; border-radius: 16px; overflow: hidden; }
+.vl-scene .vl-svg { position: absolute; inset: 0; }
+.vl-scene .ln { fill: none; stroke: #3a2c2c; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.vl-scene .place.fresh, .vl-scene .born { animation: sc-in .6s both; }
+.vl-scene .actor.lit { filter: drop-shadow(0 0 5px #fff8d0); }
+.vl-scene .turn { transition: transform .3s; }
+.vl-scene .pose, .vl-scene .leg, .vl-scene .arm, .vl-scene .head { transform-box: fill-box; }
+.vl-scene .pose { transform-origin: 50% 100%; transition: transform .5s; }
+.vl-scene .leg { transform-origin: 50% 0; }
+.vl-scene .arm { transform-origin: 50% 8%; transition: transform .4s; }
+.vl-scene .arm.l { transform: rotate(9deg); }
+.vl-scene .arm.r { transform: rotate(-9deg); }
+.vl-scene .head { transform-origin: 50% 90%; animation: sc-nod 4.5s ease-in-out infinite; }
+
+.vl-scene .walk { animation: sc-bob .5s ease-in-out infinite; }
+.vl-scene .run { animation: sc-bob .3s ease-in-out infinite; }
+.vl-scene :is(.walk, .run) :is(.leg.l, .arm.r) { animation: sc-swing .5s ease-in-out infinite alternate; }
+.vl-scene :is(.walk, .run) :is(.leg.r, .arm.l) { animation: sc-swing .5s ease-in-out infinite alternate-reverse; }
+.vl-scene .run :is(.leg, .arm) { animation-duration: .27s; }
+.vl-scene .jump { animation: sc-jump .7s ease-out 3; }
+.vl-scene .jump .arm.l { transform: rotate(130deg); }
+.vl-scene .jump .arm.r { transform: rotate(-130deg); }
+.vl-scene .wave .arm.r { transform: rotate(-150deg); animation: sc-wave .5s ease-in-out infinite alternate; }
+.vl-scene .point .arm.r { transform: rotate(-85deg); }
+.vl-scene .person.sit .leg { transform: scaleY(.5); }
+.vl-scene .person.sit { transform: translateY(14px) scaleY(.95); }
+.vl-scene .sleep { transform: rotate(-86deg) translate(14px, 48px); }
+.vl-scene .beast.sleep { transform: scaleY(.8); }
+.vl-scene .dance { animation: sc-dance 1s ease-in-out infinite; }
+.vl-scene .dance .arm.l { transform: rotate(110deg); }
+.vl-scene .dance .arm.r { transform: rotate(-110deg); }
+.vl-scene .shake { animation: sc-shake .12s linear infinite; }
+.vl-scene .fly { animation: sc-fly 2.4s ease-in-out infinite; }
+
+.vl-scene .tear { animation: sc-tear 1.6s ease-in infinite; }
+.vl-scene .star.s1 { animation: sc-twinkle 3s ease-in-out infinite; }
+.vl-scene .cloud { animation: sc-drift 26s ease-in-out infinite alternate; }
+.vl-scene .cloud.b { animation-duration: 38s; animation-direction: alternate-reverse; }
+.vl-scene .place .wave { animation: sc-sea 3.4s ease-in-out infinite alternate; }
+.vl-scene .place .wave.b { animation-direction: alternate-reverse; }
+.vl-scene .fall { animation: sc-fall .8s linear infinite; }
+.vl-scene .fall.b { animation-duration: 1.1s; }
+.vl-scene .fall.snow { animation-duration: 9s; }
+.vl-scene .fall.snow.b { animation-duration: 13s; }
+.vl-scene .flash { opacity: 0; animation: sc-flash 6s linear infinite; }
+.vl-scene .gust { animation: sc-gust 3s ease-in-out infinite; }
+
+.vl-scene .over { position: absolute; inset: 0; pointer-events: none; }
+.vl-scene .nm { position: absolute; padding: 0 7px; border-radius: 9px; background: rgba(20, 22, 30, .62); color: #fff; font-size: 12px; font-weight: 600; line-height: 1.55; white-space: nowrap; animation: sc-in .4s both; }
+.vl-scene .bub { position: absolute; max-width: min(62%, 230px); width: max-content; padding: 7px 12px; border-radius: 15px; background: #fffdf6; color: #22242c; font-size: 14.5px; font-weight: 600; line-height: 1.3; text-align: center; box-shadow: 0 2px 9px rgba(0, 0, 0, .25); animation: sc-pop .35s both; }
+.vl-scene .bub::after { content: ''; position: absolute; left: var(--tail, 50%); top: calc(100% - 1px); margin-left: -6px; border: 6px solid transparent; border-top: 9px solid #fffdf6; }
+.vl-scene .bub.think { border-radius: 22px; font-weight: 500; font-style: italic; background: #eef3ff; }
+.vl-scene .bub.think::after { border: 0; width: 8px; height: 8px; margin-left: -4px; top: calc(100% + 2px); border-radius: 50%; background: #eef3ff; box-shadow: 3px 9px 0 -1.5px #eef3ff; }
+.tm-names .vl-scene .nm, .tm-none .vl-scene .over { display: none; }
+
+@keyframes sc-in { from { opacity: 0; } }
+@keyframes sc-pop { from { opacity: 0; transform: scale(.7); } }
+@keyframes sc-nod { 50% { transform: rotate(1.8deg) translateY(.8px); } }
+@keyframes sc-bob { 50% { transform: translateY(-3px); } }
+@keyframes sc-swing { from { transform: rotate(24deg); } to { transform: rotate(-24deg); } }
+@keyframes sc-jump { 45% { transform: translateY(-26px); } }
+@keyframes sc-wave { from { transform: rotate(-165deg); } to { transform: rotate(-130deg); } }
+@keyframes sc-dance { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes sc-shake { 25% { transform: translateX(-1.4px); } 75% { transform: translateX(1.4px); } }
+@keyframes sc-fly { 50% { transform: translateY(-9px); } }
+@keyframes sc-tear { from { transform: translateY(0); } to { transform: translateY(7px); opacity: 0; } }
+@keyframes sc-twinkle { 50% { opacity: .25; } }
+@keyframes sc-drift { to { transform: translateX(26px); } }
+@keyframes sc-sea { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
+@keyframes sc-fall { to { transform: translateY(var(--h, 300px)); } }
+@keyframes sc-flash { 90%, 93%, 96%, 100% { opacity: 0; } 91.5%, 94.5% { opacity: .55; } }
+@keyframes sc-gust { from { transform: translateX(-50px); opacity: 0; } 50% { opacity: 1; } to { transform: translateX(60px); opacity: 0; } }
+.still .vl-scene *, .still .vl-scene *::after { animation: none !important; transition: none !important; }
+.still .vl-scene .flash { display: none; }
+@media (prefers-reduced-motion: reduce) { .vl-scene *, .vl-scene *::after { animation: none !important; transition: none !important; } .vl-scene .flash { display: none; } }

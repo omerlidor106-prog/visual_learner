@@ -5,6 +5,7 @@
 // an AI picture); hidden for hand-made lessons.
 
 import { t } from '../reader/i18n/i18n.js';
+import { blockStart } from '../visual/sync.js';
 
 /**
  * @param {{ host: HTMLElement, fracOf: (ti: number) => number }} o
@@ -35,7 +36,7 @@ export function initSectionMarks({ host, fracOf }) {
     if (!show) return;
     // where each section starts: its first word
     const starts = p.sections.map((s) => {
-      const ti = p.tokens.findIndex((tk) => tk.block >= s.at);
+      const ti = blockStart(p.tokens, s.at, s.word);
       return ti < 0 ? 1 : fracOf(ti);
     });
     p.sections.forEach((s, i) => {

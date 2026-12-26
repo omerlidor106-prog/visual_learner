@@ -13,6 +13,7 @@
 // (cell, volcano, capacitor...; ./tryout-models.js).
 // With &trycircuit=1 a general picture is swapped for a worked example's circuit (./tryout-circuit.js).
 // With &tryparts=1 (or a recipe name) every part gets a 3D recipe of ready-made parts (./tryout-parts.js).
+// With &trystory=1 a text that looks like a story gets a story card and scenes (./tryout-story.js).
 // With &tryhang=N the first N requests get no answer (Omer's phone, Dec 13): each is given up
 // after its time limit, at most 12 s here ('slow'), to see the next try. With &trystuck=1 they
 // never end at all (only "try again" or leaving ends them), and the stuck watch speaks after 15 s.
@@ -21,6 +22,8 @@ import { shapeAnswer } from './tryout-shapes.js';
 import { modelAnswer } from './tryout-models.js';
 import { circuitAnswer } from './tryout-circuit.js';
 import { partsAnswer } from './tryout-parts.js';
+import { storyAnswer, storyCardAnswer } from './tryout-story.js';
+import { CARD_SYSTEM } from '../story-prompt.js';
 import { AiError } from './http.js';
 
 const query = (re) => (typeof location !== 'undefined' && re.exec(location.search || '')) || null;
@@ -90,7 +93,9 @@ export const tryout = {
   cheapModel: '',
   needsKey: false,
   available: tryoutOn,
-  async complete({ user, signal, timeoutMs }) {
+  async complete({ system, user, signal, timeoutMs }) {
+    const story = !!query(/[?&]trystory=1\b/);
+    if (system === CARD_SYSTEM) return { text: storyCardAnswer(story), usage: { input: 0, output: 0 } };
     const hangN = query(/[?&]tryhang=(\d+)/);
     if (hangN && hung < +hangN[1]) { hung++; await hang(signal, timeoutMs); }
     const want = /level (\d)/.exec(user || '');
@@ -101,7 +106,7 @@ export const tryout = {
     const body = sec ? sec[1] : '';
     const circ = !!query(/[?&]trycircuit=1\b/);
     const parts = query(/[?&]tryparts=([a-z0-9]+)/);
-    const text = parts ? partsAnswer(parts[1], body) : circ ? circuitAnswer(body) : model ? modelAnswer(model[1], body) : shape ? shapeAnswer(shape[1], body) : tryoutAnswer(want ? +want[1] : 3, '', body);
+    const text = story ? storyAnswer(body) : parts ? partsAnswer(parts[1], body) : circ ? circuitAnswer(body) : model ? modelAnswer(model[1], body) : shape ? shapeAnswer(shape[1], body) : tryoutAnswer(want ? +want[1] : 3, '', body);
     return { text, usage: { input: 0, output: 0 } };
   },
 };

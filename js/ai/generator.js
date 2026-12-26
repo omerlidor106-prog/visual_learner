@@ -13,6 +13,8 @@ import { basicPlan } from './providers/basic.js';
 
 export { sections } from './sections.js';
 export { makeScene, testConnection, modelFor, savedScene } from './scene-maker.js';
+export { makeCard, savedCard, withStory } from './story.js';
+export { looksLikeStory } from './story-detect.js';
 export { estimateCost, learnOutput, spentThisMonth, overLimit } from './cost.js';
 export { paceFor } from './limits.js';
 export { PROVIDERS, providerById, offered, resolveProvider, AiError } from './live/providers.js';

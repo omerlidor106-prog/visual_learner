@@ -11,8 +11,8 @@
 // Ready-made lessons are not sent to the AI by themselves (they are already drawn by
 // hand), but each part can still be upgraded on request.
 
-import { anchorPlan, activeAt } from '../visual/sync.js';
-import { makePlan, sections as splitSections, makeScene, savedScene, learnOutput, providerById, resolveProvider } from '../ai/generator.js';
+import { anchorPlan, activeAt, blockStart } from '../visual/sync.js';
+import { makePlan, sections as splitSections, makeScene, savedScene, looksLikeStory, savedCard, makeCard, withStory, learnOutput, providerById, resolveProvider } from '../ai/generator.js';
 import { settings } from './settings.js';
 import { t } from '../reader/i18n/i18n.js';
 import { LEVEL_NAMES } from './strings.js';
@@ -53,7 +53,7 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
   const changed = () => { if (onChange) onChange(); };
 
   function fresh() {
-    return { id: 0, tokens: [], doc: null, sections: [], plan: null, blockOf: new Map(), ai: new Map(), busy: new Map(),
+    return { id: 0, tokens: [], doc: null, sections: [], starts: [], text: '', story: null, plan: null, startOf: new Map(), ai: new Map(), busy: new Map(),
       failed: new Map(), broken: [], stopped: false, anchored: null, ti: 0, abort: null, moved: 0 };
   }
 
@@ -69,8 +69,8 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
   // ---- the plan: the first pictures, with the AI's pictures in place of their sections ----
 
   function rebuild() {
-    const covered = (block) => s.sections.some((sec) => s.ai.has(sec.k) && block >= sec.at && block < sec.end);
-    const scenes = s.plan.scenes.filter((sc) => !covered(s.blockOf.get(sc.id))).concat([...s.ai.values()]);
+    const covered = (ti) => s.ai.has((sectionOf(ti) || {}).k);
+    const scenes = s.plan.scenes.filter((sc) => !covered(s.startOf.get(sc.id))).concat([...s.ai.values()]);
     s.anchored = anchorPlan({ scenes }, s.tokens);
   }
 
@@ -80,6 +80,8 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
     s.tokens = tokens;
     s.doc = result.doc;
     s.sections = splitSections(result.doc);
+    s.starts = s.sections.map((sec) => blockStart(tokens, sec.at, sec.word));
+    s.text = looksLikeStory(result.doc) ? s.sections.map((sec) => sec.text).join('\n') : '';
     s.abort = new AbortController();
     stage.titleEl.textContent = t('loading');
     const plan = await makePlan({ doc: result.doc, text: result.text });
@@ -87,7 +89,7 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
     s.plan = plan;
     const first = anchorPlan(plan, tokens);
     if (first.missing.length) console.warn('Pictures whose place in the text was not found:', first.missing);
-    for (const a of first.scenes) s.blockOf.set(a.scene.id, Number.isInteger(a.scene.section) ? (s.sections[a.scene.section] || {}).at : (tokens[a.start] || {}).block);
+    for (const a of first.scenes) s.startOf.set(a.scene.id, Number.isInteger(a.scene.section) ? s.starts[a.scene.section] : a.start);
     await useSaved(id);
     if (id !== s.id) return;
     rebuild();
@@ -100,6 +102,9 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
   async function useSaved(id) {
     const max = settings.get('maxLevel');
     if (!max || s.plan.source === 'prepared') return;
+    const card = s.text ? await savedCard(s.text) : null;
+    if (id !== s.id) return;
+    if (card) s.sections = withStory(s.sections, card);
     const found = await Promise.all(s.sections.map((sec) => savedScene(sec, { mode: 'upTo', level: max }).catch(() => null)));
     if (id !== s.id) return;
     found.forEach((scene, k) => { if (scene) s.ai.set(k, scene); });
@@ -120,9 +125,33 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
   }
 
   const sectionOf = (ti) => {
-    const b = (s.tokens[ti] || {}).block;
-    return s.sections.find((sec) => b >= sec.at && b < sec.end) || null;
+    if (!s.tokens[ti]) return null;
+    let found = null;
+    for (const sec of s.sections) if (s.starts[sec.k] >= 0 && s.starts[sec.k] <= ti) found = sec;
+    return found;
   };
+
+  function countUse(usage) {
+    if (!usage) return;
+    const u = settings.get('aiUsed') || { input: 0, output: 0 };
+    settings.set('aiUsed', { input: u.input + (usage.input || 0), output: u.output + (usage.output || 0) });
+  }
+
+  /** A text that looks like a story gets its card first (js/ai/story.js), once; without one it is drawn like any other text. */
+  function storyReady(ai, ctl, live) {
+    if (!s.text || s.sections[0].story) return Promise.resolve();
+    if (!s.story) {
+      s.story = makeCard({ text: s.text, ai, signal: ctl.signal,
+        onSend: () => { if (live()) s.moved = Date.now(); },
+        onWait: (secs) => { if (live()) s.moved = Math.max(s.moved, Date.now() + secs * 1000); } })
+        .then(({ card, usage }) => {
+          if (!live()) return;
+          countUse(usage);
+          if (card) s.sections = withStory(s.sections, card);
+        });
+    }
+    return s.story.catch((e) => { if (e && e.name === 'AbortError') throw e; });
+  }
 
   // ---- following the reading ----
 
@@ -149,18 +178,15 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
     if (isHere()) els.note.hidden = true;
     s.moved = Date.now();
     // the clock for "time left" starts when the request really goes out, not while it waits its turn
-    const job = makeScene({ section: s.sections[k], request, ai, signal: ctl.signal,
+    const job = storyReady(ai, ctl, live).then(() => makeScene({ section: s.sections[k], request, ai, signal: ctl.signal,
       onSend: () => { if (live()) { s.moved = Date.now(); making.start(k, request.level, s.sections.length); } },
       // a known wait (Google's limit, a broken connection) is not "stuck": the clock starts after it
-      onWait: (secs) => { if (live()) { s.moved = Math.max(s.moved, Date.now() + secs * 1000); making.waiting(secs); } } })
+      onWait: (secs) => { if (live()) { s.moved = Math.max(s.moved, Date.now() + secs * 1000); making.waiting(secs); } } }))
       .then(({ scene, usage, cached }) => {
         if (!live()) return;
         s.moved = Date.now();
-        if (usage) {
-          const u = settings.get('aiUsed') || { input: 0, output: 0 };
-          settings.set('aiUsed', { input: u.input + (usage.input || 0), output: u.output + (usage.output || 0) });
-          learnOutput(request.level, usage.output);
-        }
+        countUse(usage);
+        if (usage) learnOutput(request.level, usage.output);
         making.end(k, !cached); // a saved picture says nothing about how long making one takes
         s.ai.set(k, scene);
         problem({ clear: 'ai' });
@@ -287,6 +313,7 @@ export function initPictures({ stage, els, connectKey, onChange, onLoaded, onPre
       s.stopped = false;
       if (s.abort) s.abort.abort();
       s.abort = new AbortController();
+      s.story = null;
       for (const k of [...s.busy.keys()]) making.end(k, false);
       s.busy.clear();
     }

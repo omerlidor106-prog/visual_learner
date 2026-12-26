@@ -12,6 +12,8 @@
 // models there are. The same for the illustrations: only those that fit the section go with it
 // (js/ai/icon-pick.js).
 
+import { SCENE_HELP } from './story-prompt.js';
+
 export const LEVEL_RULES = `Levels:
 1 = still picture: an idea type (process, timeline, compare, cycle, tree, cause, plot, labelled) or a still diagram; no movement.
 2 = the same picture built up with the reading: steps light the nodes one by one ("active"), arrows run, flat drawings may move (flow, along, blink, glow).
@@ -33,8 +35,8 @@ export const LANGUAGE = `Choose the picture type by WHAT THE TEXT EXPLAINS, for 
 - an electric circuit (a battery with resistors, bulbs, switches, in series or in parallel) -> "circuit" (the app works out every current and voltage)
 - a physical situation drawn as it looks -> "diagram" (flat) or "scene3d" (3D)
 Use the idea types for most texts; they are drawn richly by the app (cards, colours, icons, lit arrows).
-A story, a news item, a letter or any text that teaches nothing still gets a picture, never a refusal or an empty answer: show its scene
-(where and when, the people, the key objects) as "labelled" with "art", or "cards" with icons; a plot that moves on -> "timeline" or "cause".
+- something that happens to people (a story, a conversation, an event in history, the Bible or the news) -> "scene"
+A letter or any text that teaches nothing still gets a picture, never a refusal or an empty answer: a "scene", or "cards" with icons.
 
 Idea types. A "node" is {"id":"n1","text":"short name (1-4 words)","note":"one short line explaining it","icon":"illustration name","tone":"..."}.
 Give every node a unique string id, a fitting icon and a short note. "icon" is a NAME from the illustration list given after the section text (drawn as
@@ -65,6 +67,7 @@ A step may also change or add a node: {"nodes":[{"id":"n6","text":"...","note":"
 In any text, a formula goes between $ signs: "the energy $E=mc^2$". Never write raw LaTeX without $ in a text.
 
 Other types:
+${SCENE_HELP}
 - "diagram": flat drawing. {kind:"diagram", view:[w,h] (default [400,300]), items:[...]}. Every item is one flat object with a unique "id"
   and a "shape" field naming what it is, with its numbers beside it (never nested), e.g.
   {"id":"plate1","shape":"rect","x":120,"y":60,"w":20,"h":180,"fill":"metal"} or {"id":"t1","shape":"text","x":200,"y":30,"text":"..."}.

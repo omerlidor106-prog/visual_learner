@@ -20,9 +20,10 @@
 // the same thing on screen, so it can move smoothly instead of being redrawn).
 
 import { tidyScene, finishVisual } from './tidy.js';
+import { nextMoment } from './tidy-scene.js';
 import { CONCEPT_KINDS, fixKind } from './tidy-concept.js';
 
-export const KINDS = ['scene3d', 'diagram', 'graph', 'cards', 'formula', 'pair', 'circuit', ...CONCEPT_KINDS];
+export const KINDS = ['scene3d', 'diagram', 'graph', 'cards', 'formula', 'pair', 'circuit', 'scene', ...CONCEPT_KINDS];
 
 /** Keep only well-formed scenes, so a sloppy plan (say, from an AI) can't break the app. */
 export function cleanPlan(plan) {
@@ -50,7 +51,7 @@ export function visualAt(scene, step) {
   const s = tidyScene(scene); // the AI's own way of writing, turned into the drawer's (tidy.js)
   let v = s.visual;
   for (let i = 0; i <= step && i < s.steps.length; i++) {
-    if (s.steps[i].visual) v = merge(v, s.steps[i].visual);
+    if (s.steps[i].visual) v = merge(nextMoment(v), s.steps[i].visual);
   }
   return finishVisual(v);
 }
