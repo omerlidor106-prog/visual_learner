@@ -58,7 +58,7 @@
     let zoomZ = 1;
     let view = null; // how big and where the model is drawn, eased towards what fills the room (frameTo)
     const born = performance.now();
-    let lite = false, slow = 0, frames = 0;
+    let lite = false, slow = 0, frames = 0, before = 0;
 
     let fixNotes = null;
     let drawnLast = 0;
@@ -226,8 +226,12 @@
       // a device that can't keep up gets the plain drawing (no gradients, no shadows)
       const took = performance.now() - t0;
       frames++;
-      slow = slow * 0.92 + took * 0.08;
-      if (!lite && frames > 40 && slow > 24) lite = true;
+      // the browser paints after this function ends, so a long gap between frames counts too (under 45 ms is a phone
+      // saving battery; a very long one is a hidden page, so one gap never counts for more than 100)
+      const gap = t0 - before;
+      before = t0;
+      slow = slow * 0.92 + Math.max(took, gap > 45 ? Math.min(gap, 100) : 0) * 0.08;
+      if (!lite && frames > 20 && slow > 24) lite = true;
     }
 
     setSpec(visual, true);
