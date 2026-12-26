@@ -12,7 +12,8 @@
     const R = 3.6, tilt = 0.41;
     const axisAt = (c) => [[c[0] - 0.95 * Math.sin(tilt), c[1] - 0.95 * Math.cos(tilt), c[2]], [c[0] + 0.95 * Math.sin(tilt), c[1] + 0.95 * Math.cos(tilt), c[2]]];
     const earthAt = (c) => [ball(c, 0.55, '#3a86ff', { mat: 'glossy' }), rod(...axisAt(c), 0.03, '#e63946')];
-    const P = [[R, 0, 0], [0, 0, -R], [-R, 0, 0], [0, 0, R]];
+    // the earth goes round counter-clockwise seen from the north (above): summer on the left, then autumn nearest the reader
+    const P = [[R, 0, 0], [0, 0, R], [-R, 0, 0], [0, 0, -R]];
     VL.models.add('seasons', {
       title: 'עונות השנה',
       words: ['עונות השנה', 'עונות', 'קיץ', 'חורף', 'אביב', 'סתיו', 'נטיית הציר', 'seasons', 'summer', 'winter', 'equinox'],

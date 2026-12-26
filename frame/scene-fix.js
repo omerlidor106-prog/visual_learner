@@ -121,6 +121,7 @@
     else if (shape === 'label' && o.label != null) out.text = String(o.label);
     if (o.label != null && shape !== 'label') out.label = String(o.label);
     for (const k of ['dash', 'labelColor', 'glow', 'pill', 'axis']) if (o[k] != null) out[k] = o[k];
+    if (o.edge === false) out.edge = false;
     for (const k of ['zb', 'rot', 'sides', 'labelSize', 'spin']) if (o[k] != null) out[k] = num(o[k], vars, 0);
     for (const k of ['pulse', 'flat', 'minor']) if (o[k]) out[k] = true;
     const mat = matOf(o.mat ?? o.material);

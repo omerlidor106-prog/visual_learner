@@ -2,7 +2,7 @@
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('forces', 'כוחות ותנועה');
-  const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter } = VL.models.make;
+  const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter, slab } = VL.models.make;
 
 
   // ---- lever: beam, fulcrum, load, the force applied, the two arms
@@ -42,7 +42,7 @@
         swing: { name: 'מסלול התנודה', objects: [tube(arc, '#2a9d8f', 0, { w: 0.03, dash: true, opacity: 0.8 })], pin: arc[3] },
         rest: { name: 'נקודת שיווי משקל', objects: [line(top, [0, top[1] - L - 0.25, 0], '#adb5bd', { dash: true, sw: 1.5 }), ball([0, top[1] - L, 0], 0.08, '#adb5bd')], pin: [0, top[1] - L, 0] },
         gravity: { name: 'כוח הכובד', objects: [arrow(bob, [bob[0], bob[1] - 1.2, 0], '#e63946', { sw: 3 })], pin: [bob[0], bob[1] - 0.9, 0] },
-        length: { name: 'אורך החוט L', objects: [line([top[0] - 0.35, top[1], 0.3], [bob[0] - 0.35, bob[1], 0.3], '#f4a261', { sw: 1.5, dash: true })], pin: [(top[0] + bob[0]) / 2 - 0.35, (top[1] + bob[1]) / 2, 0.3] },
+        length: { name: 'אורך החוט L', objects: [line(...[top, bob].map((p) => [p[0] + 0.5 * Math.cos(a), p[1] + 0.5 * Math.sin(a), 0]), '#f4a261', { sw: 2, dash: true }), ...[top, bob].map((p) => line([p[0] + 0.4 * Math.cos(a), p[1] + 0.4 * Math.sin(a), 0], [p[0] + 0.6 * Math.cos(a), p[1] + 0.6 * Math.sin(a), 0], '#f4a261', { sw: 2 }))], pin: [(top[0] + bob[0]) / 2 + 0.5 * Math.cos(a), (top[1] + bob[1]) / 2 + 0.5 * Math.sin(a), 0] },
       },
     });
   }
@@ -72,20 +72,20 @@
     const a = 0.5; // the slope's angle (about 29°)
     const along = [Math.cos(a), Math.sin(a), 0], up = [-Math.sin(a), Math.cos(a), 0];
     const C = [0.2 * Math.cos(a), 0.2 * Math.sin(a) + 0.33, 0];
-    const at = (k, n) => [C[0] + along[0] * k + up[0] * n, C[1] + along[1] * k + up[1] * n, 0.0];
+    const at = (k, n) => [C[0] + along[0] * k + up[0] * n, C[1] + along[1] * k + up[1] * n, 0.68]; // the arrows stand in front of the box and the slope
     VL.models.add('inclined_plane', {
       title: 'מישור משופע',
       words: ['מישור משופע', 'מדרון', 'שיפוע', 'כוח נורמלי', 'חיכוך', 'פירוק כוחות', 'inclined plane', 'ramp', 'slope', 'friction', 'normal force', 'כוחות'],
       camera: { yaw: 0, pitch: 0.1, dist: 10 },
       turn: false,
       parts: {
-        ramp: { name: 'מישור משופע', objects: [box([0, 0, 0], [3.6, 0.08, 1.2], '#b08968', { mat: 'matte', tilt: [0, 0, a] }), box([1.56, -0.02, 0], [0.08, 1.78, 1.2], '#9c6644', { mat: 'matte' }), box([0, -0.9, 0], [3.4, 0.06, 1.3], '#adb5bd', { mat: 'matte' }), box([0, -0.02, -0.6], [3.1, 0.02, 0.02], '#9c6644', { opacity: 0 })], pin: [-1.0, -0.4, 0.6] },
+        ramp: { name: 'מישור משופע', objects: [slab([0, 0, 0], [[-1.58, -0.88], [1.58, -0.88], [1.58, 0.85]], 1.2, '#c29a72', { mat: 'matte' }), box([0, -0.92, 0], [3.6, 0.06, 1.4], '#adb5bd', { mat: 'matte', zb: -2 })], pin: [1.2, -0.2, 0.62] },
         box: { name: 'גוף', objects: [box(C, [0.6, 0.6, 0.6], '#3a86ff', { mat: 'glossy', tilt: [0, 0, a] })], pin: at(0, 0.3) },
-        weight: { name: 'כוח הכובד (mg)', objects: [arrow(at(0, 0), [C[0], C[1] - 1.6, 0.35], '#212529', { w: 0.05 })], pin: [C[0], C[1] - 1.5, 0.35] },
-        parallel: { name: 'רכיב במקביל למדרון', objects: [arrow(at(0, 0).map((v, i) => (i === 2 ? 0.4 : v)), at(-1.6 * Math.sin(a), 0).map((v, i) => (i === 2 ? 0.4 : v)), '#e63946', { w: 0.04, dash: true })], pin: at(-0.8, 0) },
-        normal: { name: 'כוח נורמלי', objects: [arrow(at(0, 0.3).map((v, i) => (i === 2 ? 0.35 : v)), at(0, 1.7).map((v, i) => (i === 2 ? 0.35 : v)), '#2a9d8f', { w: 0.05 })], pin: at(0, 1.6) },
-        friction: { name: 'חיכוך', objects: [arrow(at(0.3, -0.3).map((v, i) => (i === 2 ? 0.35 : v)), at(1.2, -0.3).map((v, i) => (i === 2 ? 0.35 : v)), '#f4a261', { w: 0.04 })], pin: at(1.1, -0.3) },
-        angle: { name: 'זווית השיפוע', objects: [tube(VL.models.make.ring([-1.58, -0.86, 0.62], 0.7, Math.PI / 2, 0, 12, -a, 0).map((p) => [p[0], -0.86 + (p[1] + 0.86) * -1, 0.62]), '#8338ec', 0, { w: 0.03 })], pin: [-0.95, -0.7, 0.62] },
+        weight: { name: 'כוח הכובד (mg)', objects: [arrow(at(0, 0), [C[0], C[1] - 1.6, 0.68], '#212529', { w: 0.05 })], pin: [C[0], C[1] - 1.5, 0.68] },
+        parallel: { name: 'רכיב במקביל למדרון', objects: [arrow(at(0, 0), at(-1.6 * Math.sin(a), 0), '#e63946', { w: 0.04, dash: true })], pin: at(-0.8, 0) },
+        normal: { name: 'כוח נורמלי', objects: [arrow(at(0, 0.3), at(0, 1.7), '#2a9d8f', { w: 0.05 })], pin: at(0, 1.6) },
+        friction: { name: 'חיכוך', objects: [arrow(at(0.3, -0.3), at(1.2, -0.3), '#f4a261', { w: 0.04 })], pin: at(1.1, -0.3) },
+        angle: { name: 'זווית השיפוע', objects: [tube(Array.from({ length: 13 }, (_, i) => { const t = (a * i) / 12; return [-1.58 + 0.85 * Math.cos(t), -0.88 + 0.85 * Math.sin(t), 0.64]; }), '#8338ec', 0, { w: 0.035, zb: 1 })], pin: [-0.76, -0.68, 0.64] },
       },
     });
   }

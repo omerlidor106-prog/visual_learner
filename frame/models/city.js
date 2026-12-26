@@ -2,7 +2,7 @@
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('city', 'עיר ומבנים');
-  const { ball, box, cyl, rod, tube, flow } = VL.models.make;
+  const { ball, box, cyl, rod, tube, flow, slab } = VL.models.make;
   const PI = Math.PI;
   const matte = (more) => ({ mat: 'matte', ...more });
 
@@ -12,13 +12,13 @@
     words: ['בית', 'בתים', 'בית מגורים', 'דירה', 'מגורים', 'בנייה', 'house', 'home', 'building', 'גג', 'קירות'],
     camera: { yaw: -0.6, pitch: 0.3, dist: 11 },
     parts: {
-      foundation: { name: 'יסודות', objects: [box([0, -1.25, 0], [3.4, 0.3, 2.6], '#adb5bd', matte())], pin: [1.7, -1.25, 1.3] },
+      foundation: { name: 'יסודות', objects: [box([0, -1.25, 0], [3.1, 0.3, 2.3], '#adb5bd', matte())], pin: [1.4, -1.25, 1.15] },
       walls: { name: 'קירות', objects: [box([0, -0.1, 0], [3.0, 2.0, 2.2], '#f6e7cb', matte())], pin: [-1.2, 0.2, 1.1] },
-      roof: { name: 'גג', objects: [cyl([0, 1.42, 0], 1.65, 3.4, '#bc4749', { axis: 'x', sides: 3, mat: 'matte' })], pin: [0.8, 1.9, 0] },
+      roof: { name: 'גג', objects: [slab([0, 0, 0], [[0.88, -1.4], [2.05, 0], [0.88, 1.4]], 3.4, '#bc4749', matte({ axis: 'x' }))], pin: [0.9, 1.4, 0.75] },
       door: { name: 'דלת', objects: [box([0.2, -0.55, 1.11], [0.6, 1.1, 0.04], '#7f5539', matte()), ball([0.4, -0.55, 1.15], 0.04, '#ffd166', { mat: 'metal' })], pin: [0.2, -0.4, 1.15] },
       windows: { name: 'חלונות', objects: [[-0.9, 0.3], [1.05, 0.3]].flatMap(([x, y]) => [box([x, y, 1.11], [0.6, 0.55, 0.04], '#a8dadc', { mat: 'glass' }), box([x, y, 1.13], [0.04, 0.55, 0.02], '#ffffff'), box([x, y, 1.13], [0.6, 0.04, 0.02], '#ffffff')]), pin: [-0.9, 0.3, 1.15] },
-      chimney: { name: 'ארובה', objects: [box([-0.9, 1.75, -0.4], [0.35, 0.9, 0.35], '#9c6644', matte())], pin: [-0.9, 2.2, -0.4] },
-      garden: { name: 'חצר', objects: [box([0, -1.42, 1.0], [5.0, 0.06, 4.6], '#95d5b2', matte()), box([0.2, -1.38, 2.2], [0.6, 0.04, 2.2], '#ddb892', matte()), cyl([-1.9, -0.9, 1.9], 0.35, 1.0, '#2d6a4f', { r2: 0, sides: 14, mat: 'soft' })], pin: [-1.9, -0.6, 1.9] },
+      chimney: { name: 'ארובה', objects: [box([-0.9, 1.95, 0.35], [0.36, 1.0, 0.36], '#9c6644', matte({ zb: 1 })), box([-0.9, 2.48, 0.35], [0.46, 0.08, 0.46], '#7f5539', matte({ zb: 1 }))], pin: [-0.9, 2.3, 0.5] },
+      garden: { name: 'חצר', objects: [box([0, -1.42, 1.0], [5.0, 0.06, 4.6], '#95d5b2', matte({ zb: -4 })), box([0.2, -1.38, 2.2], [0.6, 0.04, 2.2], '#ddb892', matte({ zb: -2 })), cyl([-1.9, -0.9, 1.9], 0.35, 1.0, '#2d6a4f', { r2: 0, sides: 14, mat: 'soft' })], pin: [-1.9, -0.6, 1.9] },
     },
   });
 

@@ -2,29 +2,31 @@
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('body_systems', 'חושים ומערכות');
-  const { ball, box, cyl, egg, rod, tube, flow, ring, helix } = VL.models.make;
+  const { ball, box, cyl, egg, rod, tube, flow, ring, helix, slab, curve } = VL.models.make;
   const PI = Math.PI;
   const soft = (more) => ({ mat: 'soft', ...more });
 
-  // ---- the ear: outer ear, ear canal, eardrum, the three little bones, cochlea, balance canals, the nerve, sound
+  // ---- the ear cut open: outer ear, ear canal, eardrum, the three little bones, cochlea, balance canals, the nerve, sound
   {
-    const cochlea = Array.from({ length: 60 }, (_, i) => { const t = (i / 59) * PI * 5, r = 0.5 * (1 - i / 75); return [1.55 + r * Math.cos(t), -0.35 + r * Math.sin(t), 0.1 + i * 0.006]; });
-    const waves = [0, 1, 2].map((i) => tube(ring([-2.5, 0.1, 0], 0.35 + i * 0.3, PI / 2, 0, 16, -0.7, 0.7).map((p) => [p[0] - 0.3, p[1], p[2]]), '#4cc9f0', 0, { w: 0.03 }));
+    const cochlea = Array.from({ length: 70 }, (_, i) => { const t = PI * 0.75 - (i / 69) * PI * 5, r = 0.62 * (1 - i / 80); return [2.0 + r * Math.cos(t), -0.5 + r * Math.sin(t), 0.05 + i * 0.004]; });
+    const waves = [0, 1, 2].map((i) => tube(ring([-4.0, 0.1, 0], 0.35 + i * 0.3, PI / 2, 0, 16, -0.7, 0.7), '#4cc9f0', 0, { w: 0.03 }));
+    const bone = { mat: 'matte', zb: 0.5 }, B = '#fff6e5';
     VL.models.add('ear', {
       title: 'האוזן',
       words: ['אוזן', 'אוזניים', 'שמיעה', 'עור התוף', 'שבלול', 'עצמות השמע', 'ear', 'hearing', 'eardrum', 'cochlea', 'שיווי משקל', 'קול'],
-      camera: { yaw: -0.1, pitch: 0.15, dist: 9 },
+      camera: { yaw: -0.1, pitch: 0.12, dist: 9 },
       turn: false,
       ground: false,
       parts: {
-        outer_ear: { name: 'אפרכסת', objects: [egg([-1.6, 0.2, 0.1], [0.3, 1.1, 0.7], '#f4a582', soft({ tilt: [0, 0.4, 0] })), tube(ring([-1.55, 0.35, 0.2], 0.55, 0, PI / 2, 24, -PI / 2, PI), '#e07a5f', 0, { w: 0.06, mat: 'soft' })], pin: [-1.7, 1.1, 0.2] },
-        canal: { name: 'תעלת השמע', objects: [rod([-1.4, 0.05, 0], [0.0, 0.05, 0], 0.18, '#f4a582', soft({ opacity: 0.55 }))], pin: [-0.7, 0.25, 0.1] },
-        eardrum: { name: 'עור התוף', objects: [cyl([0.05, 0.05, 0], 0.26, 0.03, '#ffb4a2', { axis: 'x', mat: 'soft', sides: 24 })], pin: [0.05, 0.35, 0] },
-        ossicles: { name: 'עצמות השמע', objects: [ball([0.25, 0.25, 0], 0.11, '#f1e9da', { mat: 'matte' }), rod([0.25, 0.25, 0], [0.5, 0.05, 0], 0.05, '#f1e9da', { mat: 'matte' }), ball([0.55, 0.05, 0], 0.08, '#f1e9da', { mat: 'matte' }), rod([0.55, 0.05, 0], [0.85, -0.2, 0], 0.04, '#f1e9da', { mat: 'matte' }), cyl([0.9, -0.22, 0], 0.09, 0.04, '#f1e9da', { axis: 'x', mat: 'matte' })], pin: [0.5, 0.35, 0] },
-        cochlea: { name: 'שבלול', objects: [tube(cochlea, '#c77dff', 0, { w: 0.12, mat: 'soft' })], pin: [1.6, -0.9, 0.3] },
-        canals: { name: 'תעלות שיווי המשקל', objects: [tube(ring([1.2, 0.8, 0], 0.35, PI / 2, 0, 24), '#9d4edd', 0, { w: 0.05 }), tube(ring([1.4, 0.65, 0.1], 0.32, 0, 0, 24), '#9d4edd', 0, { w: 0.05 }), tube(ring([1.15, 0.65, -0.1], 0.3, PI / 2, PI / 2, 24), '#9d4edd', 0, { w: 0.05 })], pin: [1.2, 1.15, 0] },
-        nerve: { name: 'עצב השמע', objects: [tube([[1.75, -0.2, 0.2], [2.2, 0.1, 0.1], [2.6, 0.5, 0]], '#ffd166', 0, { w: 0.07 })], pin: [2.5, 0.45, 0] },
-        sound: { name: 'גלי קול', objects: [...waves, flow([[-3.0, 0.1, 0], [-1.5, 0.05, 0], [0.0, 0.05, 0]], 4, '#4cc9f0', { r: 0.06, speed: 0.15 })], pin: [-2.7, 0.8, 0] },
+        outer_ear: { name: 'אפרכסת', objects: [slab([0, 0, 0], curve([[-2.45, 1.5], [-1.9, 1.6], [-1.45, 1.2], [-1.35, 0.5], [-1.4, -0.4], [-1.6, -1.0], [-1.95, -1.4], [-2.3, -1.2], [-2.35, -0.5], [-2.75, 0.3], [-2.85, 1.0]], 6, true), 0.45, '#f4a582', soft()), tube(curve([[-1.7, 0.75, 0.24], [-1.75, 1.2, 0.24], [-2.2, 1.35, 0.24], [-2.6, 1.0, 0.24], [-2.5, 0.3, 0.24], [-2.15, -0.4, 0.24], [-2.05, -1.0, 0.24]]), '#d9805f', 0, { w: 0.07, mat: 'soft', zb: 0.5 }), egg([-1.75, 0.0, 0.2], [0.3, 0.4, 0.08], '#c46a4a', soft({ zb: 0.5 }))], pin: [-2.6, 0.9, 0.25] },
+        canal: { name: 'תעלת השמע', objects: [rod([-1.6, 0.02, 0.1], [0.05, 0.05, 0.1], 0.3, '#e9967a', soft({ r2: 0.24, opacity: 0.8, zb: 0.4 }))], pin: [-0.7, 0.3, 0.2] },
+        bone: { name: 'עצם הרקה', objects: [slab([0, 0, -0.75], curve([[-1.2, 1.5], [0.6, 1.7], [2.4, 1.5], [3.1, 0.6], [2.9, -1.1], [1.6, -1.6], [-0.4, -1.45], [-1.25, -0.9]], 6, true), 0.3, '#eadcc6', { mat: 'matte', zb: -2 })], pin: [-0.3, 1.3, -0.5] },
+        eardrum: { name: 'עור התוף', objects: [rod([0.02, 0.08, 0.1], [0.07, 0.06, 0.1], 0.36, '#ff8fa3', { mat: 'soft', sides: 28, zb: 0.5 })], pin: [0.08, 0.4, 0.15] },
+        ossicles: { name: 'עצמות השמע', objects: [ball([0.36, 0.5, 0.1], 0.15, B, bone), rod([0.36, 0.5, 0.1], [0.14, 0.02, 0.1], 0.055, B, bone), ball([0.66, 0.46, 0.1], 0.13, B, bone), rod([0.4, 0.5, 0.1], [0.66, 0.46, 0.1], 0.07, B, bone), rod([0.66, 0.46, 0.1], [0.76, 0.02, 0.1], 0.05, B, bone), rod([0.76, 0.02, 0.1], [1.12, -0.02, 0.1], 0.04, B, bone), rod([1.1, -0.02, 0.1], [1.17, -0.02, 0.1], 0.13, B, bone)], pin: [0.55, 0.62, 0.1] },
+        cochlea: { name: 'שבלול', objects: [tube(cochlea, '#c77dff', 0, { w: 0.13, mat: 'soft' }), egg([1.45, 0.05, 0], [0.34, 0.3, 0.25], '#c77dff', soft())], pin: [2.2, -1.0, 0.2] },
+        canals: { name: 'תעלות שיווי המשקל', objects: [tube(ring([1.35, 0.72, 0], 0.42, PI / 2, 0, 28), '#9d4edd', 0, { w: 0.075 }), tube(ring([1.7, 0.55, 0.1], 0.4, 0.3, 0.2, 28), '#9d4edd', 0, { w: 0.075 }), tube(ring([1.65, 0.7, -0.05], 0.42, PI / 2, 1.1, 28), '#7b2cbf', 0, { w: 0.075 })], pin: [1.35, 1.15, 0] },
+        nerve: { name: 'עצב השמע', objects: [tube(curve([[2.1, -0.4, 0.0], [2.6, -0.1, 0.0], [3.1, 0.25, 0], [3.7, 0.4, 0]]), '#ffd166', 0, { w: 0.12 })], pin: [3.3, 0.33, 0.1] },
+        sound: { name: 'גלי קול', objects: [...waves, flow([[-3.6, 0.1, 0.1], [-1.7, 0.05, 0.4], [0.0, 0.05, 0.4]], 5, '#4cc9f0', { r: 0.06, speed: 0.15, zb: 1 })], pin: [-3.35, 0.5, 0] },
       },
     });
   }

@@ -43,7 +43,10 @@
       for (let i = 0; i < ring.length; i++) {
         const j = (i + 1) % ring.length;
         const du = ring[j][0] - ring[i][0], dv = ring[j][1] - ring[i][1];
-        faces.push({ k: [b0 + 2 * i, b0 + 2 * j, b0 + 2 * j + 1, b0 + 2 * i + 1], n: D(dv, -du, 0) });
+        // a gentle bend to the next side: part of a curve, drawn without a seam line
+        const m = (i + 2) % ring.length, eu = ring[m][0] - ring[j][0], ev = ring[m][1] - ring[j][1];
+        const smooth = du * eu + dv * ev > 0.8 * Math.hypot(du, dv) * Math.hypot(eu, ev);
+        faces.push({ k: [b0 + 2 * i, b0 + 2 * j, b0 + 2 * j + 1, b0 + 2 * i + 1], n: D(dv, -du, 0), smooth });
       }
       return { lo: ring.map((_, i) => b0 + 2 * i), hi: ring.map((_, i) => b0 + 2 * i + 1) };
     }
@@ -80,15 +83,12 @@
     return { P: pts, faces };
   }
 
-  // How far one reaches from its own centre `at` (for framing the scene).
+  // How far one reaches: the corners of the box round it (for framing the scene and finding the floor).
   function reach(o) {
-    const at = o.at || [0, 0, 0];
-    if (o.shape === 'extrude') {
-      const R = Math.max(0, ...(o.outline || []).map((p) => Math.hypot(p[0], p[1])));
-      return [[at, Math.hypot(R, (+o.depth || 0.2) / 2)]];
-    }
-    const prof = o.profile || [];
-    return [[at, Math.max(0, ...prof.map((p) => Math.hypot(p[0], p[1])))]];
+    const P = (o.shape === 'extrude' ? extrude(o) : lathe(o)).P;
+    if (!P.length) return [[o.at || [0, 0, 0], 0]];
+    const lo = [0, 1, 2].map((j) => Math.min(...P.map((p) => p[j]))), hi = [0, 1, 2].map((j) => Math.max(...P.map((p) => p[j])));
+    return [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [[0, 1, 2].map((j) => ((k >> j) & 1 ? hi[j] : lo[j])), 0]);
   }
 
   // Adds the faces to the scene's list to sort and draw (called by scene3d-paint.js collect).
@@ -110,7 +110,13 @@
           ring.forEach((i, q) => (q ? ctx.lineTo(S[i].x, S[i].y) : ctx.moveTo(S[i].x, S[i].y)));
           ctx.closePath();
         }
-        const fill = css(c, aa);
+        let fill = css(c, aa);
+        if (f.cap && !env.lite) { // a soft sheen across a flat side, lighter toward the light (as on a box)
+          const xs = f.k.map((i) => S[i].x), ys = f.k.map((i) => S[i].y);
+          const g = ctx.createLinearGradient(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+          g.addColorStop(0, css(scale(c, 1.1), aa)); g.addColorStop(1, css(scale(c, 0.88), aa));
+          fill = g;
+        }
         ctx.fillStyle = fill;
         ctx.fill('evenodd');
         // a hairline: the same colour on round sides (no seams), a darker edge on flat ones
@@ -121,9 +127,8 @@
       } });
     }
     if (o.label) {
-      const top = reach(o)[0];
-      const at = top[0];
-      env.labels.push(VL.labels3d.plain(ctx, [at[0], at[1] + top[1] + 0.3, at[2]], o.label, o.labelColor || o.color, o.labelSize, a, env.proj));
+      const c = reach(o), lo = c[0][0], hi = c[7][0];
+      env.labels.push(VL.labels3d.plain(ctx, [(lo[0] + hi[0]) / 2, hi[1] + 0.3, (lo[2] + hi[2]) / 2], o.label, o.labelColor || o.color, o.labelSize, a, env.proj));
     }
   }
 

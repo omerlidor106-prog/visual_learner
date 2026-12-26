@@ -103,6 +103,17 @@
       return P([r * Math.sin(ph) * Math.cos(t), r * Math.cos(ph) * squash, r * Math.sin(ph) * Math.sin(t)]);
     });
   }
+  // a smooth line through a few points, flat [x, y] or in space (Catmull-Rom); closed = back to the start
+  function curve(pts, n = 8, closed = false) {
+    const N = pts.length, at = (i) => (closed ? pts[(i + N) % N] : pts[Math.max(0, Math.min(N - 1, i))]);
+    const out = [];
+    for (let i = 0; i < (closed ? N : N - 1); i++) for (let k = 0; k < n; k++) {
+      const u = k / n, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+      out.push(P(b.map((v, j) => 0.5 * (2 * v + (c[j] - a[j]) * u + (2 * a[j] - 5 * v + 4 * c[j] - d[j]) * u * u + (3 * v - a[j] - 3 * c[j] + d[j]) * u * u * u))));
+    }
+    if (!closed) out.push(P(pts[N - 1]));
+    return out;
+  }
   const make = {
     ball: (at, r, color, more) => ({ shape: 'sphere', at, r, color, ...more }),
     box: (at, size, color, more) => ({ shape: 'box', at, size, color, ...more }),
@@ -116,7 +127,11 @@
     egg: (at, size, color, more) => ({ shape: 'ellipsoid', at, size, color, ...more }),
     // a round rod (or a cone with r2) from one point to another
     rod: (from, to, r, color, more) => ({ shape: 'cylinder', from, to, r, color, ...more }),
-    ring, helix, scatter,
+    // a flat outline [[x, y], ...] made thick (it faces the reader; axis: 'y' lays it flat, [x, z])
+    slab: (at, outline, depth, color, more) => ({ shape: 'extrude', at, outline, depth, color, ...more }),
+    // a side profile [[r, height], ...] turned round an axis (default y)
+    turned: (at, profile, color, more) => ({ shape: 'lathe', at, profile, color, sides: 36, ...more }),
+    ring, helix, scatter, curve,
   };
 
   // ---- expanding a model into plain shapes ----
@@ -169,7 +184,8 @@
         if (n.to) n.to = T(n.to);
         if (n.path) n.path = n.path.map(T);
         if (n.pin) n.pin = T(n.pin);
-        for (const f of ['r', 'r2', 'h', 'w']) if (n[f] != null) n[f] *= k;
+        for (const f of ['r', 'r2', 'h', 'w', 'depth']) if (n[f] != null) n[f] *= k;
+        for (const f of ['outline', 'profile', 'hole']) if (n[f] != null) n[f] = Array.isArray(n[f]) ? n[f].map((p) => p.map((v) => v * k)) : n[f] * k;
         if (n.size != null) n.size = Array.isArray(n.size) ? n.size.map((v) => v * k) : n.size;
         n.opacity = (o.opacity == null ? 1 : o.opacity) * fade;
         if (n.shape === 'flow' && fk !== 1) n.speed = (o.speed == null ? 0.12 : o.speed) * fk;

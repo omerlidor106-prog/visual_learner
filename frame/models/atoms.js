@@ -74,7 +74,7 @@
       parts: {
         carbon: { name: 'פחמן', objects: [atom([0, 0, 0], 0.62, '#3a3f47')], pin: [0, 0.4, 0.5] },
         hydrogen: { name: 'מימנים', objects: H.map((p) => atom(p, 0.38, '#f1f3f5')), pin: H[0] },
-        bonds: { name: 'קשרים קוולנטיים', objects: H.map((p) => bond([0, 0, 0], p)), pin: H[2].map((v) => v / 2) },
+        bonds: { name: 'קשרים קוולנטיים', objects: H.map((p) => bond(p.map((v) => v * 0.36), p.map((v) => v * 0.8))), pin: H[2].map((v) => v / 2) },
         angle: { name: 'זווית 109.5°', objects: [tube(arc(H[0], H[2], 0.75), '#f4a261', 0, { w: 0.03, zb: 1 })], pin: arc(H[0], H[2], 0.75)[6] },
       },
     });
