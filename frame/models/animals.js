@@ -3,14 +3,14 @@
 // Bodies are soft egg shapes (`mat: 'soft'`) so animals look rounded and alive.
 (function () {
   VL.models.family('animals', 'בעלי חיים');
-  const { ball, box, cyl, egg, rod, tube, flow, arrow, ring } = VL.models.make;
+  const { ball, box, cyl, egg, rod, tube, flow, arrow, ring, slab, curve } = VL.models.make;
   const PI = Math.PI;
   const soft = (more) => ({ mat: 'soft', ...more });
 
   // ---- a fish: body and scales, head and mouth, eye, gills, fins, tail, the side line, bubbles
   {
     const scales = [];
-    for (let i = 0; i < 6; i++) for (let j = -1; j <= 1; j++) scales.push(egg([-0.9 + i * 0.3, j * 0.22, 0.33 - Math.abs(j) * 0.06 - Math.abs(i - 2.5) * 0.02], [0.12, 0.09, 0.03], '#fcbf49', { mat: 'glossy', opacity: 0.7 }));
+    for (let i = 0; i < 6; i++) for (let j = -1; j <= 1; j++) scales.push(egg([-1.0 + i * 0.27, j * 0.22, 0.33 - Math.abs(j) * 0.06 - Math.abs(i - 2.5) * 0.02], [0.12, 0.09, 0.03], '#fcbf49', { mat: 'glossy', opacity: 0.7 }));
     VL.models.add('fish', {
       title: 'דג',
       words: ['דג', 'דגים', 'זימים', 'סנפיר', 'סנפירים', 'קשקשים', 'fish', 'gills', 'fin', 'fins', 'בעלי חיים ימיים', 'ים'],
@@ -18,12 +18,12 @@
       ground: false,
       parts: {
         body: { name: 'גוף וקשקשים', objects: [egg([0, 0, 0], [1.7, 0.75, 0.38], '#f8961e', soft()), ...scales], pin: [-0.3, 0.45, 0.3] },
-        head: { name: 'ראש ופה', objects: [egg([1.35, -0.05, 0], [0.55, 0.52, 0.34], '#f3722c', soft()), egg([1.85, -0.15, 0], [0.1, 0.06, 0.12], '#9d0208', soft())], pin: [1.85, -0.15, 0.1] },
-        eye: { name: 'עין', objects: [ball([1.45, 0.15, 0.3], 0.13, '#ffffff', { mat: 'glossy' }), ball([1.49, 0.15, 0.4], 0.07, '#03071e', { mat: 'glossy' })], pin: [1.47, 0.17, 0.4] },
-        gills: { name: 'זימים', objects: [0, 1, 2].map((i) => tube(ring([1.05 - i * 0.08, -0.05, 0.22], 0.38 - i * 0.05, PI / 2, 0, 16, -1.1, 1.1).map((p) => [p[0], p[1], 0.3 - i * 0.02]), '#9d0208', 0, { w: 0.025 })), pin: [1.05, -0.05, 0.32] },
-        fins: { name: 'סנפירים', objects: [cyl([-0.1, 0.85, 0], 0.55, 0.05, '#f94144', { axis: 'z', sides: 3, rot: PI / 2, mat: 'soft', opacity: 0.85 }), egg([0.7, -0.35, 0.35], [0.4, 0.12, 0.05], '#f94144', soft({ opacity: 0.85, tilt: [0, 0, -0.5] })), cyl([-0.2, -0.75, 0], 0.35, 0.05, '#f94144', { axis: 'z', sides: 3, rot: -PI / 2, mat: 'soft', opacity: 0.85 })], pin: [-0.1, 1.1, 0] },
-        tail: { name: 'סנפיר זנב', objects: [box([-1.95, 0.35, 0], [0.7, 0.18, 0.05], '#f94144', soft({ tilt: [0, 0, -0.7], opacity: 0.9 })), box([-1.95, -0.35, 0], [0.7, 0.18, 0.05], '#f94144', soft({ tilt: [0, 0, 0.7], opacity: 0.9 })), egg([-1.6, 0, 0], [0.3, 0.25, 0.15], '#f8961e', soft())], pin: [-2.2, 0.55, 0] },
-        lateral_line: { name: 'קו צדי', objects: [tube(Array.from({ length: 15 }, (_, i) => [-1.4 + i * 0.18, 0.05 + 0.08 * Math.sin(i / 3), 0.37 - Math.abs(i - 7) * 0.012]), '#6a040f', 0, { w: 0.015 })], pin: [-0.4, 0.1, 0.38] },
+        head: { name: 'ראש ופה', objects: [egg([1.02, -0.02, 0], [0.74, 0.62, 0.4], '#f3722c', soft({ zb: 0.05 })), egg([1.72, -0.12, 0], [0.09, 0.1, 0.14], '#9d0208', soft({ zb: 0.1 }))], pin: [1.75, -0.12, 0.1] },
+        eye: { name: 'עין', objects: [1, -1].flatMap((s) => [ball([1.3, 0.17, s * 0.32], 0.14, '#ffffff', { mat: 'glossy' }), ball([1.34, 0.17, s * 0.42], 0.08, '#03071e', { mat: 'glossy' })]), pin: [1.34, 0.17, 0.45] },
+        gills: { name: 'זימים', objects: [0, 1, 2].map((i) => tube(curve([[0.72 - i * 0.1, 0.32, 0.4], [0.58 - i * 0.1, -0.02, 0.43], [0.72 - i * 0.1, -0.36, 0.4]]), '#9d0208', 0, { w: 0.03, zb: 0.5 })), pin: [0.6, -0.05, 0.45] },
+        fins: { name: 'סנפירים', objects: [slab([0, 0, 0], curve([[0.6, 0.66], [0.2, 1.25], [-0.5, 1.2], [-0.95, 0.85], [-0.8, 0.55], [-0.1, 0.7]], 5, true), 0.06, '#f94144', soft({ zb: -0.1 })), slab([0, 0, 0], curve([[-0.3, -0.7], [-0.75, -1.15], [-1.0, -1.0], [-0.95, -0.5]], 5, true), 0.06, '#f94144', soft({ zb: -0.1 })), slab([0, 0, 0.44], curve([[0.55, -0.2], [0.15, -0.3], [-0.2, -0.65], [0.05, -0.75], [0.5, -0.5]], 5, true), 0.05, '#f94144', soft({ zb: 0.5 }))], pin: [-0.2, 1.15, 0] },
+        tail: { name: 'סנפיר זנב', objects: [slab([0, 0, 0], curve([[-1.45, 0.14], [-1.9, 0.45], [-2.5, 0.95], [-2.55, 0.7], [-2.15, 0.0], [-2.55, -0.7], [-2.5, -0.95], [-1.9, -0.45], [-1.45, -0.14]], 5, true), 0.08, '#f94144', soft())], pin: [-2.4, 0.75, 0] },
+        lateral_line: { name: 'קו צדי', objects: [tube(Array.from({ length: 15 }, (_, i) => [-1.5 + i * 0.13, 0.05 + 0.08 * Math.sin(i / 3), 0.37 - Math.abs(i - 7) * 0.012]), '#6a040f', 0, { w: 0.015 })], pin: [-0.4, 0.1, 0.38] },
         bubbles: { name: 'בועות (נשימה)', objects: [flow([[1.95, -0.1, 0], [2.2, 0.5, 0], [2.3, 1.2, 0], [2.2, 1.9, 0]], 5, '#caf0f8', { r: 0.08, speed: 0.08, mat: 'glass', opacity: 0.7 })], pin: [2.25, 1.4, 0] },
       },
     });
@@ -36,12 +36,15 @@
     camera: { yaw: -0.4, pitch: 0.2, dist: 8 },
     turn: false,
     parts: {
-      head: { name: 'ראש', objects: [ball([1.05, 0.95, 0], 0.48, '#3a86ff', soft())], pin: [1.0, 1.4, 0] },
-      beak: { name: 'מקור', objects: [cyl([1.65, 0.9, 0], 0.13, 0.45, '#ffb703', { axis: 'x', r2: 0, mat: 'glossy', sides: 14 })], pin: [1.85, 0.9, 0] },
-      eye: { name: 'עין', objects: [ball([1.3, 1.08, 0.33], 0.09, '#03071e', { mat: 'glossy' }), ball([1.3, 1.08, -0.33], 0.09, '#03071e', { mat: 'glossy' })], pin: [1.32, 1.1, 0.4] },
-      body: { name: 'גוף', objects: [egg([0, 0.2, 0], [1.05, 0.7, 0.6], '#3a86ff', soft({ tilt: [0, 0, -0.35] })), egg([0.3, -0.05, 0], [0.7, 0.5, 0.5], '#e5ecf4', soft({ tilt: [0, 0, -0.35] }))], pin: [0.35, -0.3, 0.45] },
-      wings: { name: 'כנפיים ונוצות', objects: [egg([-0.15, 0.3, 0.58], [0.95, 0.45, 0.12], '#023e8a', soft({ tilt: [0, 0.15, -0.35] })), egg([-0.15, 0.3, -0.58], [0.95, 0.45, 0.12], '#023e8a', soft({ tilt: [0, -0.15, -0.35] })), ...[0, 1, 2].map((i) => box([-0.75 - i * 0.12, 0.2 + i * 0.08, 0.62], [0.5, 0.1, 0.04], '#03045e', soft({ tilt: [0, 0, -0.5] })))], pin: [-0.4, 0.5, 0.7] },
-      tail: { name: 'זנב', objects: [-0.15, 0, 0.15].map((z) => box([-1.35, -0.2, z], [0.9, 0.08, 0.16], '#023e8a', soft({ tilt: [0, z * 1.5, 0.45] }))), pin: [-1.7, -0.35, 0] },
+      head: { name: 'ראש', objects: [egg([0.72, 0.62, 0], [0.42, 0.55, 0.4], '#3a86ff', soft({ tilt: [0, 0, -0.55] })), ball([1.02, 1.02, 0], 0.42, '#3a86ff', soft())], pin: [0.95, 1.4, 0] },
+      beak: { name: 'מקור', objects: [cyl([1.58, 0.98, 0], 0.14, 0.42, '#ffb703', { axis: 'x', r2: 0, mat: 'glossy', sides: 14 })], pin: [1.75, 0.98, 0] },
+      eye: { name: 'עין', objects: [1, -1].flatMap((s) => [ball([1.2, 1.12, s * 0.35], 0.09, '#03071e', { mat: 'glossy' }), ball([1.23, 1.15, s * 0.43], 0.03, '#ffffff', { mat: 'glow' })]), pin: [1.22, 1.12, 0.42] },
+      body: { name: 'גוף', objects: [egg([0, 0.12, 0], [1.05, 0.6, 0.52], '#3a86ff', soft({ tilt: [0, 0, 0.4] })), egg([0.32, 0.06, 0], [0.72, 0.52, 0.5], '#e5ecf4', soft({ tilt: [0, 0, 0.55], zb: 0.03 }))], pin: [0.6, 0.05, 0.45] },
+      wings: { name: 'כנפיים ונוצות', objects: [1, -1].flatMap((s) => [
+        slab([0, 0, s * 0.52], curve([[0.55, 0.5], [0.1, 0.62], [-0.5, 0.3], [-1.45, -0.5], [-0.75, -0.4], [0.0, -0.15], [0.45, 0.15]], 6, true), 0.08, '#023e8a', soft({ zb: s * 0.3 })),
+        ...[[[0.2, 0.05], [-0.4, -0.12], [-1.05, -0.42]], [[0.25, 0.28], [-0.35, 0.05], [-1.15, -0.4]]].map((p) => tube(curve(p.map(([x, y]) => [x, y, s * 0.57])), '#6ea8fe', 0, { w: 0.02, zb: s * 0.4 })),
+      ]), pin: [-0.4, 0.2, 0.6] },
+      tail: { name: 'זנב', objects: [-0.13, 0, 0.13].map((z) => box([-1.4, -0.55, z], [1.1, 0.07, 0.17], '#023e8a', soft({ tilt: [0, z * 1.5, 0.42] }))), pin: [-1.8, -0.72, 0] },
       legs: { name: 'רגליים וטפרים', objects: [0.15, -0.15].flatMap((z) => [rod([0.2, -0.45, z], [0.25, -0.95, z], 0.04, '#e76f51'), ...[-0.4, 0, 0.4].map((a) => rod([0.25, -0.95, z], [0.25 + 0.25 * Math.cos(a), -1.0, z + 0.25 * Math.sin(a)], 0.025, '#e76f51'))]), pin: [0.25, -0.8, 0.2] },
       branch: { name: 'ענף', objects: [rod([-1.8, -1.05, 0], [2.0, -1.0, 0.1], 0.09, '#7f5539', { mat: 'matte' }), egg([1.7, -0.85, 0.2], [0.25, 0.08, 0.14], '#52b788', soft())], pin: [-1.5, -1.05, 0] },
     },
@@ -74,8 +77,14 @@
   // ---- the butterfly's life cycle (full metamorphosis): egg, caterpillar, chrysalis, butterfly, and the way round
   {
     const at = (t, r = 1.7) => [r * Math.cos(t), 0, r * Math.sin(t)];
-    const P = { egg: at(PI / 2), larva: at(0), pupa: at(-PI / 2), adult: at(PI) };
-    const wing = (c, side, up) => egg([c[0], c[1] + up, c[2] + side * 0.45], [0.5, 0.03, 0.42], up > 0 ? '#f77f00' : '#fcbf49', { mat: 'soft', tilt: [side * 0.5, 0, 0] });
+    const P = { egg: at(PI / 2), larva: at(0), pupa: at(-PI / 2), adult: at(PI, 2.1) };
+    // one wing of the pair: the shape [along the body, away from it], a dark one with the coloured one on it
+    const wing = (c, s) => {
+      const fore = [[-0.05, 0.02], [-0.45, 0.3], [-0.95, 0.85], [-0.6, 1.1], [-0.1, 0.8], [0.02, 0.3]], hind = [[0.0, 0.02], [0.02, 0.55], [0.3, 0.85], [0.7, 0.65], [0.6, 0.3], [0.2, 0.05]];
+      const inner = (pts) => { const m = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]); return pts.map((p) => p.map((v, j) => m[j] + (v - m[j]) * 0.72)); };
+      const lay = (pts, color, up) => slab([c[0], c[1] + up, c[2]], curve(pts, 5, true).map(([u, v]) => [u, v * s]), 0.03, color, { mat: 'soft', dir: [-s * 0.35, 1, 0], zb: up * 8 });
+      return [lay(fore, '#3d2c1e', 0), lay(hind, '#3d2c1e', 0), lay(inner(fore), '#f77f00', 0.03), lay(inner(hind), '#fcbf49', 0.03)];
+    };
     const leaf = (c) => egg([c[0], c[1] - 0.25, c[2]], [0.8, 0.05, 0.45], '#52b788', soft());
     const arc = (a, b) => ring([0, -0.1, 0], 1.7, 0, 0, 14, a, b);
     VL.models.add('butterfly_cycle', {
@@ -87,7 +96,7 @@
         egg: { name: 'ביצה', objects: [leaf(P.egg), ...[-0.12, 0, 0.12].map((dx) => ball([P.egg[0] + dx * 1.4, -0.1, P.egg[2] + (dx ? 0.1 : -0.08)], 0.11, '#fefae0', { mat: 'glossy' }))], pin: [P.egg[0], 0, P.egg[2]] },
         larva: { name: 'זחל', objects: [leaf(P.larva), ...Array.from({ length: 7 }, (_, i) => ball([P.larva[0] - 0.6 + i * 0.2, -0.02 + 0.05 * Math.sin(i), P.larva[2] + 0.15 * Math.sin(i * 0.9)], i === 6 ? 0.17 : 0.14, i % 2 ? '#80b918' : '#2b9348', soft()))], pin: [P.larva[0] + 0.45, 0.1, P.larva[2]] },
         pupa: { name: 'גולם', objects: [rod([P.pupa[0], 0.9, P.pupa[2]], [P.pupa[0], 1.6, P.pupa[2]], 0.05, '#7f5539', { mat: 'matte' }), egg([P.pupa[0], 0.4, P.pupa[2]], [0.27, 0.55, 0.27], '#90a955', soft())], pin: [P.pupa[0], 0.4, P.pupa[2] + 0.2] },
-        adult: { name: 'פרפר בוגר', objects: [rod([P.adult[0] - 0.4, 0.3, P.adult[2]], [P.adult[0] + 0.4, 0.3, P.adult[2]], 0.07, '#212529'), wing([P.adult[0] + 0.12, 0.3, P.adult[2]], 1, 0.02), wing([P.adult[0] + 0.12, 0.3, P.adult[2]], -1, 0.02), wing([P.adult[0] - 0.25, 0.28, P.adult[2]], 1, -0.02), wing([P.adult[0] - 0.25, 0.28, P.adult[2]], -1, -0.02)], pin: [P.adult[0], 0.4, P.adult[2] + 0.6] },
+        adult: { name: 'פרפר בוגר', objects: [...wing([P.adult[0], 0.3, P.adult[2]], 1), ...wing([P.adult[0], 0.3, P.adult[2]], -1), rod([P.adult[0], 0.36, P.adult[2] - 0.35], [P.adult[0], 0.36, P.adult[2] + 0.5], 0.08, '#212529', { r2: 0.04, zb: 0.6 }), ball([P.adult[0], 0.38, P.adult[2] - 0.42], 0.1, '#212529', { zb: 0.6 }), ...[1, -1].map((s) => tube(curve([[P.adult[0], 0.42, P.adult[2] - 0.45], [P.adult[0] + s * 0.12, 0.55, P.adult[2] - 0.75], [P.adult[0] + s * 0.25, 0.55, P.adult[2] - 0.95]]), '#212529', 0, { w: 0.02, zb: 0.6 }))], pin: [P.adult[0] - 0.5, 0.4, P.adult[2] - 0.3] },
         cycle: { name: 'מחזור החיים', objects: [[PI / 2 + 0.35, PI - 0.4], [0.35, PI / 2 - 0.35], [-PI / 2 + 0.35, -0.35], [PI + 0.4, 1.5 * PI - 0.35]].map(([a, b]) => tube(arc(b, a), '#6c757d', 0, { w: 0.03 })).concat([0.35, -PI / 2 + 0.35, PI + 0.4, PI / 2 + 0.35].map((t) => arrow(at(t + 0.12).map((v, i) => (i === 1 ? -0.1 : v)), at(t).map((v, i) => (i === 1 ? -0.1 : v)), '#6c757d', { w: 0.05 }))), pin: [1.41, -0.1, 1.41] },
       },
     });

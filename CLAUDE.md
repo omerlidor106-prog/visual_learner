@@ -179,7 +179,8 @@ Omer cannot remind you each session, so do these on your own, without being aske
   (`prompt.js userPrompt`); the instructions themselves list no models, so they stay short and the same for
   every request. Watch for Hebrew words with two meanings (עלה = leaf / went up: removed from `plants`).
   Helpers: ball, box, cyl, egg (ellipsoid), rod (cylinder between two points), tube (`w` = thickness), flow, label,
-  ring, helix, scatter; `zb` pushes an object forward or back in the drawing order (a big flat plate under small
+  ring, helix, scatter, slab (a flat outline made thick), turned (a profile turned round an axis), curve (a smooth line
+  through points, open or closed; also for a slab's outline); `edge: false` on a cylinder = a flat patch; `zb` pushes an object forward or back in the drawing order (a big flat plate under small
   things needs a negative `zb`). New model = `VL.models.add(...)` in a family file (keep a family to 2-6 models; a
   new family = a new file), then `node tools/build-model-list.mjs` (writes `js/visual/model-names.js` and
   `frame/models/index.js`; a test fails if the index is stale). See it: `node tools/model-sheet.cjs out.png
@@ -353,3 +354,9 @@ that route: pictures never showed inside Claude); don't update it.
     `sync.js findLoose`.
   - "(text18 18)" in a legend: `\text{V}` was read as the slider `{V}`; `plainTex` reads `\text{}` first. Slider names and
     units with LaTeX ("3 \Omega") get signs (`finishVisual`).
+- Dec 26 (round 26, Omer: "go over all 109 models and fix the weak ones"): every model looked at, 43 repaired, mostly redrawn from
+  slabs, turned shapes and curves instead of boxes and eggs. Shared fixes: a bent tube is one unbroken pipe (`tubeOf`: pieces
+  meet at mitred joints, the light streak included); `solids3d.reach` gives a solid's real corners, so framing and floor fit
+  it. Facts fixed: autumn and spring were swapped in `seasons`; `moon_phases` shows the lit half and, on a disc, the view from
+  the earth. Part ids and names stayed (saved pictures use them); new parts: heart `muscle`, ear `bone`. In a cut-open model
+  the inner pieces are slabs a little thicker than the outer one, with a higher `zb`.

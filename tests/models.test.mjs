@@ -96,3 +96,14 @@ test('the try-out model answers read, and each step lights the next part', async
     });
   }
 });
+
+test('slab, turned and curve: a model with them grows evenly with `scale`, and a curve passes through its points', () => {
+  const { slab, turned, curve } = VL.models.make;
+  VL.models.add('test_shapes', { title: 'x', words: [], parts: { a: { name: 'a', objects: [slab([1, 0, 0], [[0, 0], [1, 0], [0, 1]], 0.4, '#fff'), turned([0, 0, 0], [[0.5, 0], [0.2, 1]], '#fff')] } } });
+  const parts = (scale) => VL.models.expand({ kind: 'scene3d', objects: [{ id: 'm', shape: 'model', model: 'test_shapes', scale }] }).objects;
+  const [one, two] = [parts(1), parts(2)].map((l) => ({ s: l.find((o) => o.outline), t: l.find((o) => o.profile) }));
+  assert(two.s.depth === one.s.depth * 2 && two.s.outline[1][0] === one.s.outline[1][0] * 2, 'the slab did not grow');
+  assert(two.t.profile[1][1] === one.t.profile[1][1] * 2, 'the turned shape did not grow');
+  const pts = [[0, 0], [1, 2], [3, 1]], c = curve(pts, 4);
+  assert(pts.every((p) => c.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-9)), 'the curve misses a point');
+});

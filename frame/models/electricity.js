@@ -2,7 +2,7 @@
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('electricity', 'חשמל ומגנטיות');
-  const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter } = VL.models.make;
+  const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter, curve } = VL.models.make;
 
 
   // ---- capacitor: two plates, the material between them, charges, the field, wires, a battery
@@ -47,14 +47,9 @@
 
   // ---- a bar magnet: north and south halves and the field lines from north round to south
   {
-    const lines = [0.55, 1.05, 1.65, 2.35].flatMap((h) => [1, -1].map((s) => {
-      const pts = [];
-      for (let i = 0; i <= 24; i++) {
-        const t = Math.PI * (i / 24);
-        pts.push([1.25 * Math.cos(t) * (1 + h * 0.75), s * (0.25 + h * Math.sin(t)), 0]);
-      }
-      return tube(pts, '#4895ef', 0, { w: 0.025, opacity: 0.85 });
-    }));
+    // each line leaves the north end and comes back to the south end
+    const loop = (h, s) => { const half = [[1.5, 0.12], [1.55 + 0.4 * h, 0.12 + 0.4 * h], [0.95 + 0.35 * h, 0.2 + 0.95 * h], [0, 0.35 + 1.1 * h]]; return curve([...half, ...half.slice(0, 3).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x, y * s, 0])); };
+    const lines = [0.3, 0.75, 1.3].flatMap((h) => [1, -1].map((s) => tube(loop(h, s), '#4895ef', 0, { w: 0.025, opacity: 0.85 })));
     VL.models.add('magnet', {
       title: 'מגנט ושדה מגנטי',
       words: ['מגנט', 'מגנטים', 'שדה מגנטי', 'קוטב צפוני', 'מגנטיות', 'magnet', 'magnetic', 'מצפן'],
@@ -68,11 +63,11 @@
           name: 'קווי שדה',
           objects: [
             ...lines,
-            ...[1, -1].map((s) => flow([[1.6, s * 0.3, 0], [0, s * 1.9, 0], [-1.6, s * 0.3, 0]], 4, '#90e0ef', { r: 0.06, speed: 0.15 })),
+            ...[1, -1].map((s) => flow(loop(0.75, s), 5, '#f77f00', { r: 0.06, speed: 0.12 })),
           ],
-          pin: [0, 1.6, 0],
+          pin: [0, 1.17, 0],
         },
-        compass: { name: 'מצפן', objects: [cyl([2.8, -1.6, 0], 0.4, 0.08, '#f1faee', { sides: 28, mat: 'glossy' }), arrow([2.55, -1.6, 0.07], [3.1, -1.25, 0.07], '#e63946', { sw: 3 })], pin: [2.8, -1.6, 0.1] },
+        compass: { name: 'מצפן', objects: [cyl([2.9, -1.3, 0], 0.4, 0.08, '#f1faee', { sides: 28, mat: 'glossy' }), arrow([3.1, -1.23, 0.17], [2.7, -1.23, -0.1], '#e63946', { sw: 3 })], pin: [2.9, -1.3, 0.1] },
       },
     });
   }

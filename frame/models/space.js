@@ -2,7 +2,7 @@
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('space', 'חלל');
-  const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter } = VL.models.make;
+  const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter, slab, turned, curve } = VL.models.make;
   const PI = Math.PI;
 
 
@@ -38,17 +38,20 @@
       earth: { name: 'כדור הארץ', objects: [ball([0, 0, 0], 0.75, '#3a86ff', { mat: 'glossy' }), egg([0.1, 0.25, 0.55], [0.3, 0.2, 0.18], '#52b788', { mat: 'matte', zb: 0.4 })], pin: [0, 0.8, 0] },
       orbit: { name: 'מסלול הירח', objects: [tube(ring([0, 0, 0], R, 0, 0, 64), '#adb5bd', 0, { w: 0.02, dash: true, opacity: 0.7, zb: -1 })], pin: [0, 0, -R] },
     };
+    const face = (i) => Array.from({ length: 33 }, (_, j) => { const t = i === 2 ? (j / 33) * 2 * PI : (i === 1 ? -PI / 2 : PI / 2) + (j / 32) * PI; return [0.52 * Math.cos(t), 0.52 * Math.sin(t)]; });
     // the moon at angle t (0 = between earth and sun); a dark ball plus its lit half
     [0, 1, 2, 3].forEach((i) => {
       const t = (i * Math.PI) / 2;
-      const at = [R * Math.cos(t), 0, -R * Math.sin(t)];
+      const at = [R * Math.cos(t), 0, -R * Math.sin(t)], up = i === 3 ? -1.2 : 1.2; // the nearest one's disc goes below it, not over the earth
       parts[names[i]] = {
         name: hebrew[i],
-        objects: [ball(at, 0.42, '#495057', { mat: 'matte' }), egg([at[0] + 0.05, at[1], at[2]], [0.22, 0.425, 0.425], '#f8f9fa', { mat: 'matte', zb: 0.3 })],
-        pin: [at[0], 0.5, at[2]],
+        // the moon itself: the half facing the sun is lit; above it, a flat disc: how it looks from the earth (from the north)
+        objects: [...[['#fff8dc', 1], ['#343a40', -1]].map(([c, s]) => turned(at, Array.from({ length: 9 }, (_, j) => [0.42 * Math.cos((j * PI) / 16), s * 0.42 * Math.sin((j * PI) / 16)]), c, { axis: 'x', mat: 'matte' })),
+          cyl([at[0], up, at[2]], 0.55, 0.05, '#343a40', { axis: 'z', sides: 36 }), ...(i ? [slab([at[0], up, at[2]], face(i), 0.07, '#fff8dc', { mat: 'matte', zb: 0.2 })] : [])],
+        pin: [at[0] + 0.3, up, at[2]],
       };
     });
-    VL.models.add('moon_phases', { title: 'מופעי הירח', words: ['מופעי הירח', 'ירח', 'ירח מלא', 'מולד', 'סהר', 'moon', 'phases', 'lunar', 'ליקוי'], camera: { yaw: -0.25, pitch: 0.6, dist: 12 }, turn: false, ground: false, parts });
+    VL.models.add('moon_phases', { title: 'מופעי הירח', words: ['מופעי הירח', 'ירח', 'ירח מלא', 'מולד', 'סהר', 'moon', 'phases', 'lunar', 'ליקוי'], camera: { yaw: -0.15, pitch: 0.42, dist: 12 }, turn: false, ground: false, parts });
   }
 
   // ---- a rocket on its way up: the payload in the nose, the body, the fuel and oxygen tanks, the engine, the flame, fins, thrust
@@ -72,7 +75,8 @@
 
   // ---- a satellite going round the earth: its body, solar panels, the dish, the signal, the orbit, the earth below
   {
-    const cells = (side) => Array.from({ length: 5 }, (_, i) => box([side * (0.75 + i * 0.36), 1.3, 0], [0.32, 0.03, 0.62], '#1d3557', { mat: 'glossy' }));
+    const C = [0, -1.3, 0], orbit = ring(C, 2.6, PI / 2, 0, 72); // the satellite sits at the orbit's top
+    const cells = (side) => Array.from({ length: 4 }, (_, i) => box([side * (0.6 + i * 0.36), 1.3, 0], [0.32, 0.03, 0.62], '#1d3557', { mat: 'glossy' }));
     VL.models.add('satellite', {
       title: 'לוויין',
       words: ['לוויין', 'לוויינים', 'מסלול סביב כדור הארץ', 'תקשורת לוויינית', 'gps', 'גי פי אס', 'satellite', 'satellites', 'orbit', 'תחנת החלל'],
@@ -80,24 +84,29 @@
       turn: false,
       ground: false,
       parts: {
-        body: { name: 'גוף הלוויין', objects: [box([0, 1.3, 0], [0.7, 0.7, 0.7], '#e9c46a', { mat: 'metal' })], pin: [0, 1.75, 0.35] },
-        panels: { name: 'לוחות סולאריים', objects: [...cells(1), ...cells(-1), rod([-0.75, 1.3, 0], [0.75, 1.3, 0], 0.03, '#adb5bd', { mat: 'metal' })], pin: [1.9, 1.35, 0.3] },
+        body: { name: 'גוף הלוויין', objects: [box([0, 1.3, 0], [0.6, 0.6, 0.6], '#e9c46a', { mat: 'metal' })], pin: [0, 1.6, 0.3] },
+        panels: { name: 'לוחות סולאריים', objects: [...cells(1), ...cells(-1), rod([-0.75, 1.3, 0], [0.75, 1.3, 0], 0.03, '#adb5bd', { mat: 'metal' })], pin: [1.6, 1.32, 0.2] },
         dish: { name: 'צלחת אנטנה', objects: [cyl([0, 0.75, 0], 0.45, 0.18, '#f8f9fa', { r2: 0.08, mat: 'glossy', sides: 24 }), rod([0, 0.95, 0], [0, 0.65, 0], 0.03, '#adb5bd', { mat: 'metal' })], pin: [0.45, 0.7, 0.2] },
-        signal: { name: 'אות (גלי רדיו)', objects: [0, 1, 2].map((i) => tube(ring([0, 0.2 - i * 0.45, 0], 0.3 + i * 0.25, 0, 0, 24), '#4cc9f0', 0, { w: 0.02, opacity: 0.9 - i * 0.25 })), pin: [0.8, -0.7, 0] },
-        orbit: { name: 'מסלול', objects: [tube(ring([0, -3.0, 0], 4.3, 0.12, 0, 64, 1.0, 2.15).map((p) => [p[0], p[1] + 0.0, p[2]]), '#adb5bd', 0, { w: 0.02, dash: true })], pin: [-2.0, 0.8, 0] },
-        earth: { name: 'כדור הארץ', objects: [ball([0, -3.0, 0], 1.5, '#2a6f97', { mat: 'glossy' }), egg([-0.5, -1.75, 0.55], [0.6, 0.2, 0.45], '#52b788', { mat: 'matte' })], pin: [1.1, -2.0, 0.5] },
+        signal: { name: 'אות (גלי רדיו)', objects: [0, 1, 2].map((i) => tube(ring([0, 0.5 - i * 0.2, 0], 0.2 + i * 0.12, 0, 0, 24), '#4cc9f0', 0, { w: 0.025, opacity: 0.9 - i * 0.2 })), pin: [0.42, 0.1, 0] },
+        orbit: { name: 'מסלול', objects: [tube(orbit, '#adb5bd', 0, { w: 0.02, dash: true }), arrow([2.58, -1.0, 0], [2.58, -1.6, 0], '#868e96', { w: 0.05 })], pin: orbit[42] },
+        earth: { name: 'כדור הארץ', objects: [ball(C, 1.2, '#2a6f97', { mat: 'glossy' }), slab([C[0], C[1], C[2] + 1.1], curve([[-0.45, 0.35], [-0.1, 0.45], [0.25, 0.2], [0.2, -0.2], [0.0, -0.5], [-0.15, -0.1], [-0.5, 0.05]], 5, true), 0.06, '#52b788', { mat: 'matte', zb: 0.4 })], pin: [0.9, -1.9, 0.5] },
       },
     });
   }
 
   // ---- our galaxy, the Milky Way: the bright centre, the spiral arms of stars, where our sun is
   {
-    const arms = [];
-    for (const a0 of [0, PI]) for (let i = 0; i < 60; i++) {
-      const t = i / 60, ang = a0 + t * PI * 2.2, r = 0.5 + t * 3.0;
-      arms.push(ball([r * Math.cos(ang) + Math.sin(i * 7.1) * 0.15, Math.sin(i * 3.3) * 0.06, r * Math.sin(ang) + Math.cos(i * 5.3) * 0.15], 0.05 + (i % 3) * 0.02, i % 4 ? '#bde0fe' : '#ffc8dd', { mat: 'glow', opacity: 0.85 }));
+    const arms = [], on = (a0, t) => { const ang = a0 + t * PI * 2.2, r = 0.5 + t * 3.0; return [r * Math.cos(ang), 0, r * Math.sin(ang)]; };
+    // each arm: a soft band of light, and stars thicker near the centre, scattered round the band
+    for (const a0 of [0, PI]) {
+      const edge = (s) => Array.from({ length: 41 }, (_, i) => { const p = on(a0, i / 40), d = 1 + (s * (0.12 + 0.2 * Math.sin((i / 40) * PI))) / Math.hypot(p[0], p[2]); return [p[0] * d, p[2] * d]; });
+      arms.push(slab([0, 0, 0], [...edge(1), ...edge(-1).reverse()], 0.02, '#4895ef', { axis: 'y', mat: 'matte', opacity: 0.32, zb: -2 }));
+      for (let i = 0; i < 95; i++) {
+        const t = i / 95, p = on(a0, t), wide = 0.12 + t * 0.14;
+        arms.push(ball([p[0] + Math.sin(i * 7.1) * wide, Math.sin(i * 3.3) * 0.06, p[2] + Math.cos(i * 5.3) * wide], 0.035 + (i % 3) * 0.018, ['#3a86ff', '#7209b7', '#4895ef', '#f72585'][i % 4], { mat: 'glossy' }));
+      }
     }
-    const sunAt = [2.2 * Math.cos(1.4 * PI), 0, 2.2 * Math.sin(1.4 * PI)];
+    const sunAt = on(0, 0.58);
     VL.models.add('galaxy', {
       title: 'גלקסיית שביל החלב',
       words: ['גלקסיה', 'גלקסיות', 'שביל החלב', 'כוכבים', 'יקום', 'שנות אור', 'galaxy', 'milky way', 'stars', 'universe', 'light years', 'אסטרונומיה'],
@@ -106,7 +115,7 @@
       ground: false,
       parts: {
         core: { name: 'מרכז הגלקסיה', objects: [egg([0, 0, 0], [0.8, 0.35, 0.8], '#ffe8a3', { mat: 'glow' }), ball([0, 0, 0], 0.3, '#fff3b0', { mat: 'glow' })], pin: [0, 0.35, 0] },
-        arms: { name: 'זרועות ספירליות', objects: arms, pin: arms[100].at },
+        arms: { name: 'זרועות ספירליות', objects: arms, pin: on(PI, 0.75) },
         sun: { name: 'השמש שלנו', objects: [ball(sunAt, 0.12, '#ffbe0b', { mat: 'glow' })], pin: sunAt },
         size: { name: 'קוטר: כ־100,000 שנות אור', objects: [line([-3.6, -0.3, 0], [3.6, -0.3, 0], '#adb5bd', { dash: true })], pin: [3.6, -0.3, 0] },
       },

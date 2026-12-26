@@ -2,7 +2,7 @@
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('ancient', 'העולם העתיק');
-  const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter } = VL.models.make;
+  const { ball, box, cyl, egg, rod, tube, arrow, line, flow, label, ring, helix, scatter, slab } = VL.models.make;
   const PI = Math.PI;
   const stone = (more) => ({ mat: 'matte', ...more });
 
@@ -45,22 +45,24 @@
 
   // ---- the Colosseum in Rome: the outer wall of arches in three storeys, the arena, the seats, the passages under the arena
   {
-    const arches = [], R = 2.3, n = 28;
+    const wall = [], R = 2.5, n = 28, el = (r, m = 48) => Array.from({ length: m }, (_, i) => [r * Math.cos((i / m) * 2 * PI), r * 0.8 * Math.sin((i / m) * 2 * PI)]);
     for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) {
       const t = (i / n) * PI * 2;
-      if (Math.sin(t) > 0.55) continue; // the front is broken away, so the inside shows (as it is today)
-      arches.push(box([R * Math.cos(t), -0.85 + k * 0.6, R * 0.8 * Math.sin(t)], [0.12, 0.55, 0.18], '#e9d8a6', stone({ tilt: [0, -t, 0] })));
+      if (k && Math.sin(t) > 0.3) continue; // the front is broken away above the first storey, so the inside shows (as it is today)
+      const at = [R * Math.cos(t), -0.9 + k * 0.62, R * 0.8 * Math.sin(t)], tilt = [0, Math.atan2(-0.8 * Math.cos(t), -Math.sin(t)), 0];
+      wall.push(box(at, [0.58, 0.62, 0.24], k % 2 ? '#e3cf98' : '#e9d8a6', stone({ tilt })), box([at[0], at[1] - 0.05, at[2]], [0.28, 0.4, 0.27], '#6b5638', stone({ tilt, zb: 0.02 })));
     }
     VL.models.add('colosseum', {
       title: 'הקולוסיאום',
       words: ['קולוסיאום', 'רומא', 'רומא העתיקה', 'האימפריה הרומית', 'גלדיאטורים', 'זירה', 'אמפיתיאטרון', 'colosseum', 'rome', 'roman', 'gladiators', 'arena', 'amphitheatre'],
-      camera: { yaw: -0.3, pitch: 0.5, dist: 11 },
+      camera: { yaw: -0.3, pitch: 0.6, dist: 11 },
+      turn: false,
       parts: {
-        outer_wall: { name: 'חומה חיצונית וקשתות', objects: [...arches, ...[0, 1, 2].map((k) => tube(ring([0, -0.55 + k * 0.6, 0], R, 0, 0, 56).map((p) => [p[0], p[1], p[2] * 0.8]).filter((p) => p[2] / (R * 0.8) < 0.6), '#ddb892', 0, { w: 0.06 }))], pin: [-R, 0.6, 0] },
-        seats: { name: 'מושבי הצופים', objects: [0, 1, 2, 3].map((k) => tube(ring([0, -1.0 + k * 0.25, 0], 1.25 + k * 0.28, 0, 0, 48).map((p) => [p[0], p[1], p[2] * 0.8]), '#cdb891', 0, { w: 0.12, mat: 'matte' })), pin: [1.6, -0.3, -1.0] },
-        arena: { name: 'הזירה', objects: [cyl([0, -1.15, 0], 1.05, 0.06, '#e9c46a', { mat: 'matte', sides: 40 })], pin: [0, -1.1, 0.4] },
-        hypogeum: { name: 'מעברים תת־קרקעיים', objects: [-0.5, -0.2, 0.1, 0.4].map((x) => box([x, -1.25, 0], [0.12, 0.2, 1.2], '#9c6644', stone({ opacity: 0.8 }))), pin: [0.4, -1.3, 0.6] },
-        gladiators: { name: 'לוחמים בזירה', objects: [[-0.3, 0.2], [0.3, -0.2]].flatMap(([x, z]) => [cyl([x, -0.95, z], 0.07, 0.35, '#9c2f2f', { mat: 'matte' }), ball([x, -0.72, z], 0.07, '#f4c7a1', { mat: 'soft' })]), pin: [0.3, -0.7, -0.2] },
+        outer_wall: { name: 'חומה חיצונית וקשתות', objects: wall, pin: [-R, 0.4, 0] },
+        seats: { name: 'מושבי הצופים', objects: [0, 1, 2, 3, 4].map((k) => { const top = -0.95 + k * 0.24, r = 1.1 + k * 0.25; return slab([0, (top - 1.2) / 2, 0], el(r + 0.25), top + 1.2, k % 2 ? '#cdb891' : '#bfa77c', stone({ axis: 'y', hole: el(r) })); }), pin: [1.2, -0.45, -1.1] },
+        arena: { name: 'הזירה', objects: [slab([0, -1.2, 0], el(1.1), 0.08, '#e9c46a', stone({ axis: 'y', zb: -1 }))], pin: [-0.5, -1.15, 0.2] },
+        hypogeum: { name: 'מעברים תת־קרקעיים', objects: [0.1, 0.3, 0.5, 0.7].map((x) => box([x, -1.15, 0], [0.1, 0.05, 1.1 - x * 0.6], '#6b4a2b', stone({ zb: -0.5 }))), pin: [0.5, -1.12, 0.2] },
+        gladiators: { name: 'לוחמים בזירה', objects: [[-0.35, 0.2], [-0.1, -0.2]].flatMap(([x, z]) => [cyl([x, -0.95, z], 0.08, 0.4, '#9c2f2f', { mat: 'matte' }), ball([x, -0.68, z], 0.09, '#f4c7a1', { mat: 'soft' })]), pin: [-0.1, -0.7, -0.2] },
       },
     });
   }

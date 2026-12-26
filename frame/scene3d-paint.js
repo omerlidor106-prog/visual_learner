@@ -74,7 +74,7 @@
       const near = env.near(env.toCam(c.centre)[2]);
       const colAt = c.nrm.map((_, i) => L.lit(col, N[i], o.mat, near, boost));
       const smooth = c.n > 8;
-      for (let i = 0; i < c.n; i++) {
+      for (let i = 0; i < c.n && o.edge !== false; i++) {
         const j = (i + 1) % c.n;
         const nm = [(N[i][0] + N[j][0]) / 2, (N[i][1] + N[j][1]) / 2, (N[i][2] + N[j][2]) / 2];
         if (aa > 0.95 && nm[2] < -0.12) continue;
@@ -103,14 +103,15 @@
         const cc = L.lit(col, n, o.mat, near, boost);
         env.list.push({ z: z + zb + 0.001, draw: () => {
           let fill = css(cc, aa);
-          if (!env.lite) {
+          if (!env.lite && o.edge !== false) {
             const m = S.reduce((s, p) => ({ x: s.x + p.x / S.length, y: s.y + p.y / S.length }), { x: 0, y: 0 });
             const R = Math.max(...S.map((p) => Math.hypot(p.x - m.x, p.y - m.y))) || 1;
             const g = ctx.createRadialGradient(m.x - R * 0.3, m.y - R * 0.3, R * 0.1, m.x, m.y, R);
             g.addColorStop(0, css(scale(cc, 1.1), aa)); g.addColorStop(1, css(scale(cc, 0.88), aa));
             fill = g;
           }
-          poly(S, fill, css(scale(cc, 0.72), Math.min(1, aa + 0.15)), 0.9);
+          // `edge: false`: no side, dark rim, sheen or shadow, so flat discs side by side read as one patch (the globe's land)
+          poly(S, fill, o.edge === false ? fill : css(scale(cc, 0.72), Math.min(1, aa + 0.15)), 0.9);
         } });
       }
       if (o.label) {
@@ -210,6 +211,22 @@
       const P = (o.path || []).map(env.proj);
       const zb = +o.zb || 0, aa = seeA(o, a), boost = env.boost(o);
       const stops = Array.isArray(o.colors) && o.colors.length > 1 ? o.colors.map((c) => L.rgb(VL.color(c))) : null;
+      // where two pieces meet, both end on the same slanted line (a mitre), so a bend has no gap and no
+      // bead; a sharp bend (over about 80 degrees) and the tube's two ends are round instead
+      const dirs = [];
+      for (let i = 1; i < P.length; i++) {
+        const dx = P[i].x - P[i - 1].x, dy = P[i].y - P[i - 1].y, l = Math.hypot(dx, dy);
+        dirs.push(l > 0.01 ? [dx / l, dy / l] : dirs[i - 2] || [1, 0]);
+      }
+      const last = P.length - 1;
+      const closed = P.length > 3 && Math.hypot(P[0].x - P[last].x, P[0].y - P[last].y) < 0.5;
+      const joints = P.map((_, i) => {
+        const a = dirs[i - 1] || (closed ? dirs[last - 1] : null), b = dirs[i] || (closed ? dirs[0] : null);
+        const c = a && b ? a[0] * b[0] + a[1] * b[1] : -1;
+        if (c < 0.17) return null; // round
+        const k = 1 / (1 + c);
+        return [-(a[1] + b[1]) * k, (a[0] + b[0]) * k];
+      });
       for (let i = 1; i < P.length; i++) {
         const p = P[i - 1], q = P[i];
         // `colors`: the tube's colour moves from the first to the last along it (a light ray, a flow)
@@ -220,17 +237,30 @@
         env.list.push({ z: (p.z + q.z) / 2 + zb, draw: () => {
           ctx.lineCap = 'round';
           ctx.setLineDash(o.dash ? [6, 6] : []);
-          const line = (lw, c, dx = 0, dy = 0) => { ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(p.x + dx, p.y + dy); ctx.lineTo(q.x + dx, q.y + dy); ctx.stroke(); };
+          const line = (lw, c) => { ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); };
           const body = L.lit(base, [0, 0, 1], o.mat, near, boost);
           if (env.lite || w < 2.5 || o.dash) line(w, css(body, aa));
           else {
-            // square ends where pieces meet (pieces are drawn in depth order, so a round end would
-            // cover the next piece's light streak: the tube looked beaded); round only at its two ends
-            ctx.lineCap = i > 1 && i < P.length - 1 ? 'butt' : 'round';
-            line(w + 1.2, css(scale(body, 0.62), aa));
-            line(w, css(body, aa));
-            ctx.lineCap = 'round';
-            line(Math.max(1, w * 0.32), css(L.lit(base, L.HALF, o.mat, near, boost), aa * 0.9), L.KEY[0] * w * 0.22, -L.KEY[1] * w * 0.22);
+            const d = dirs[i - 1], nP = joints[i - 1] || [-d[1], d[0]], nQ = joints[i] || [-d[1], d[0]];
+            const piece = (h, c, x, tp = 0, tq = 0) => {
+              const px = p.x + nP[0] * tp, py = p.y + nP[1] * tp, qx = q.x + nQ[0] * tq, qy = q.y + nQ[1] * tq;
+              ctx.fillStyle = c;
+              ctx.beginPath();
+              // the body is half a pixel longer (x) at both ends, so no hairline shows between pieces
+              ctx.moveTo(px + nP[0] * h - d[0] * x, py + nP[1] * h - d[1] * x);
+              ctx.lineTo(qx + nQ[0] * h + d[0] * x, qy + nQ[1] * h + d[1] * x);
+              if (!joints[i]) { const t = Math.atan2(d[0], -d[1]); ctx.arc(qx, qy, h, t, t - Math.PI, true); }
+              ctx.lineTo(qx - nQ[0] * h + d[0] * x, qy - nQ[1] * h + d[1] * x);
+              ctx.lineTo(px - nP[0] * h - d[0] * x, py - nP[1] * h - d[1] * x);
+              if (!joints[i - 1]) { const t = Math.atan2(-d[0], d[1]); ctx.arc(px, py, h, t, t - Math.PI, true); }
+              ctx.closePath();
+              ctx.fill();
+            };
+            piece(w / 2 + 0.6, css(scale(body, 0.62), aa), 0);
+            piece(w / 2, css(body, aa), 0.5);
+            // the light streak, moved across the tube toward the light (never along it: it would break at the joints)
+            const toLight = (n) => ((L.KEY[0] * n[0] - L.KEY[1] * n[1]) / Math.hypot(n[0], n[1])) * w * 0.22;
+            piece(Math.max(0.5, w * 0.16), css(L.lit(base, L.HALF, o.mat, near, boost), aa), 0.5, toLight(nP), toLight(nQ));
           }
           ctx.setLineDash([]);
         } });
@@ -286,7 +316,7 @@
         const u = segs[si] ? d / segs[si] : 0;
         const pt = path[si].map((v, j) => v + (path[si + 1][j] - v) * u);
         const p = env.proj(pt);
-        env.list.push({ z: p.z, draw: () => {
+        env.list.push({ z: p.z + (+o.zb || 0), draw: () => {
           const r = (o.r || 0.12) * p.s;
           if (o.glow) halo(p.x, p.y, r, col, a * 0.7, env.now);
           ballPaint(p.x, p.y, r, col, a, o.mat || 'glossy', env.boost(o), env.near(p.z), o.text);
@@ -298,7 +328,7 @@
     // A soft dark patch under each solid thing, fainter the higher it floats; and one wide, very
     // soft patch under the whole scene, so the model stands on something.
     function shadowOf(o, a, env) {
-      if (env.floor == null || env.lite || (o.opacity != null && o.opacity < 0.35) || o.mat === 'glow' || glass(o)) return;
+      if (env.floor == null || env.lite || o.edge === false || (o.opacity != null && o.opacity < 0.35) || o.mat === 'glow' || glass(o)) return;
       let c, R, low;
       if (o.shape === 'box') { c = o.at; R = Math.hypot(o.size[0], o.size[2]) / 2; low = o.at[1] - o.size[1] / 2; }
       else if (o.shape === 'sphere') { c = o.at; R = o.r; low = o.at[1] - o.r; }

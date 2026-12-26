@@ -36,8 +36,8 @@
       ground: false,
       parts: {
         prism: { name: 'מנסרה', objects: [cyl([0, 0, 0], 1.0, 1.2, '#e0fbfc', { axis: 'z', sides: 3, rot: Math.PI / 2, mat: 'glass', opacity: 0.45 })], pin: [0, 1.0, 0] },
-        white_light: { name: 'אור לבן', objects: [rod([-3.0, -0.4, 0], [-0.45, 0.15, 0], 0.05, '#ffffff', { mat: 'glow' }), flow([[-3.0, -0.4, 0], [-0.45, 0.15, 0]], 4, '#ffffff', { r: 0.06, speed: 0.2 })], pin: [-2.2, -0.2, 0] },
-        inside: { name: 'השבירה בתוך המנסרה', objects: [tube([[-0.45, 0.15, 0], [0.4, -0.05, 0]], '#ffffff', 0, { w: 0.04, opacity: 0.8 })], pin: [0, 0.05, 0] },
+        white_light: { name: 'אור לבן', objects: [tube([[-3.0, -0.4, 0], [-0.45, 0.15, 0]], '#ffffff', 0, { w: 0.09, mat: 'matte' }), flow([[-3.0, -0.4, 0], [-0.45, 0.15, 0]], 4, '#ffd60a', { r: 0.06, speed: 0.2, zb: 0.5 })], pin: [-2.2, -0.2, 0] },
+        inside: { name: 'השבירה בתוך המנסרה', objects: [tube([[-0.45, 0.15, 0], [0.4, -0.05, 0]], '#ffffff', 0, { w: 0.07, mat: 'matte', zb: 1 })], pin: [0, 0.05, 0] },
         spectrum: { name: 'צבעי הקשת', objects: cols.map((c, i) => rod([0.4, -0.05, 0], [3.0, 0.5 - i * 0.28, 0], 0.035, c, { mat: 'glow' })), pin: [3.0, -0.4, 0] },
         screen: { name: 'מסך', objects: [box([3.15, -0.35, 0], [0.06, 2.4, 1.2], '#f8f9fa', { mat: 'matte' })], pin: [3.2, 0.8, 0] },
       },

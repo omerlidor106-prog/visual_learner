@@ -2,20 +2,21 @@
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('ecology', 'אקולוגיה וסביבה');
-  const { ball, box, cyl, egg, rod, tube, arrow, flow, ring } = VL.models.make;
+  const { ball, box, cyl, egg, rod, tube, arrow, flow, ring, slab, curve } = VL.models.make;
   const PI = Math.PI;
   const soft = (more) => ({ mat: 'soft', ...more });
   // a simple four-legged animal: body, head, legs, ears (for the food chain)
   const beast = (at, s, color, ears) => [
     egg([at[0], at[1] + 0.45 * s, at[2]], [0.5 * s, 0.25 * s, 0.22 * s], color, soft()),
     ball([at[0] + 0.5 * s, at[1] + 0.65 * s, at[2]], 0.17 * s, color, soft()),
+    egg([at[0] + 0.66 * s, at[1] + 0.61 * s, at[2]], [0.1 * s, 0.07 * s, 0.08 * s], color, soft()), ball([at[0] + 0.76 * s, at[1] + 0.63 * s, at[2]], 0.03 * s, '#212529'), ...[-0.12, 0.12].map((dz) => ball([at[0] + 0.58 * s, at[1] + 0.71 * s, at[2] + dz * s], 0.028 * s, '#212529', { zb: 0.05 })),
     ...[[-0.3, -0.1], [-0.3, 0.1], [0.3, -0.1], [0.3, 0.1]].map(([dx, dz]) => rod([at[0] + dx * s, at[1] + 0.35 * s, at[2] + dz * s], [at[0] + dx * s, at[1], at[2] + dz * s], 0.04 * s, color)),
     ...[-0.07, 0.07].map((dz) => egg([at[0] + 0.5 * s, at[1] + (0.85 + ears) * s, at[2] + dz * s], [0.04 * s, (0.1 + ears) * s, 0.04 * s], color, soft())),
   ];
 
   // ---- a food chain: the sun, grass, a rabbit, a fox, an eagle, decomposers; arrows show where the energy goes
   {
-    const sun = [-2.8, 1.8, -0.5], grass = [-2.1, -1.0, 0.3], rabbit = [-0.7, -1.0, 0.4], fox = [1.0, -1.0, 0.3], eagle = [2.6, 1.2, -0.2], soil = [0.4, -1.05, -1.2];
+    const sun = [-2.8, 1.8, -0.5], grass = [-2.1, -1.0, 0.3], rabbit = [-0.7, -1.0, 0.4], fox = [1.0, -1.0, 0.3], eagle = [2.6, 1.2, -0.2], soil = [0.15, -1.05, 1.0];
     VL.models.add('food_chain', {
       title: 'שרשרת מזון',
       words: ['שרשרת מזון', 'מארג מזון', 'יצרנים', 'צרכנים', 'צרכן ראשוני', 'צרכן שניוני', 'טורף', 'טרף', 'אוכלי עשב', 'אוכלי בשר', 'מפרקים', 'אנרגיה', 'מערכת אקולוגית', 'food chain', 'food web', 'producers', 'consumers', 'predator', 'prey', 'herbivore', 'carnivore', 'decomposers', 'ecosystem'],
@@ -23,9 +24,11 @@
       parts: {
         sun: { name: 'שמש (מקור האנרגיה)', objects: [ball(sun, 0.55, '#ffb703', { mat: 'glow' })], pin: sun },
         producers: { name: 'יצרנים (צמחים)', objects: [-0.4, -0.15, 0.1, 0.35].flatMap((dx, i) => [rod([grass[0] + dx, -1.0, grass[2] + (i % 2) * 0.3], [grass[0] + dx + 0.05, -0.4 + (i % 2) * 0.15, grass[2] + (i % 2) * 0.3], 0.03, '#52b788'), egg([grass[0] + dx + 0.05, -0.4 + (i % 2) * 0.15, grass[2] + (i % 2) * 0.3], [0.1, 0.18, 0.05], '#74c69d', soft())]), pin: [grass[0], -0.3, grass[2]] },
-        herbivore: { name: 'אוכל עשב (ארנב)', objects: beast(rabbit, 1.1, '#d6ccc2', 0.12), pin: [rabbit[0], -0.1, rabbit[2]] },
-        predator: { name: 'טורף (שועל)', objects: beast(fox, 1.45, '#e76f51', 0.02).concat([rod([fox[0] - 0.7, fox[1] + 0.7, fox[2]], [fox[0] - 1.3, fox[1] + 0.5, fox[2]], 0.11, '#e76f51', { r2: 0.03 })]), pin: [fox[0], 0.4, fox[2]] },
-        top_predator: { name: 'טורף על (עיט)', objects: [egg(eagle, [0.4, 0.26, 0.24], '#6f4e37', soft()), ball([eagle[0] + 0.3, eagle[1] + 0.12, eagle[2]], 0.12, '#f8f9fa', soft()), box([eagle[0], eagle[1] + 0.05, eagle[2] - 0.6], [0.4, 0.04, 0.9], '#6f4e37', soft({ tilt: [0.3, 0, 0] })), box([eagle[0], eagle[1] + 0.05, eagle[2] + 0.6], [0.4, 0.04, 0.9], '#6f4e37', soft({ tilt: [-0.3, 0, 0] }))], pin: [eagle[0], eagle[1] + 0.3, eagle[2]] },
+        herbivore: { name: 'אוכל עשב (ארנב)', objects: beast(rabbit, 1.1, '#d6ccc2', 0.12), pin: [rabbit[0], -0.4, rabbit[2] + 0.2] },
+        predator: { name: 'טורף (שועל)', objects: beast(fox, 1.45, '#e76f51', 0.02).concat([rod([fox[0] - 0.7, fox[1] + 0.7, fox[2]], [fox[0] - 1.3, fox[1] + 0.5, fox[2]], 0.11, '#e76f51', { r2: 0.03 })]), pin: [fox[0], -0.2, fox[2] + 0.25] },
+        top_predator: { name: 'טורף על (עיט)', objects: [egg(eagle, [0.45, 0.2, 0.2], '#6f4e37', soft({ tilt: [0, 0, 0.2] })), ball([eagle[0] + 0.45, eagle[1] + 0.16, eagle[2]], 0.15, '#f8f9fa', soft()), cyl([eagle[0] + 0.64, eagle[1] + 0.13, eagle[2]], 0.06, 0.16, '#ffb703', { axis: 'x', r2: 0, sides: 10 }),
+          ...[1, -1].map((s) => slab([eagle[0], eagle[1] + 0.08, eagle[2]], curve([[0.0, 0.1], [0.12, 0.5], [-0.05, 1.1], [-0.3, 1.45], [-0.4, 1.1], [-0.4, 0.5], [-0.3, 0.1]], 5, true).map(([u, v]) => [v * s, u]), 0.05, '#5a3d2b', soft({ dir: [0, 1, -s * 0.35] }))),
+          slab([eagle[0] - 0.4, eagle[1] - 0.06, eagle[2]], [[0.1, 0.08], [-0.4, 0.22], [-0.4, -0.22], [0.1, -0.08]], 0.05, '#f1e3c8', soft({ axis: 'y' }))], pin: [eagle[0], eagle[1] + 0.2, eagle[2]] },
         decomposers: { name: 'מפרקים (פטריות וחיידקים)', objects: [[-0.2, 0], [0.2, 0.15], [0.5, -0.1]].flatMap(([dx, dz]) => [rod([soil[0] + dx, -1.0, soil[2] + dz], [soil[0] + dx, -0.75, soil[2] + dz], 0.04, '#f1e3c8'), egg([soil[0] + dx, -0.72, soil[2] + dz], [0.14, 0.07, 0.14], '#bc6c25', soft())]), pin: [soil[0], -0.6, soil[2]] },
         energy: { name: 'מעבר האנרגיה', objects: [arrow(sun, [grass[0], -0.2, grass[2]], '#ffb703', { w: 0.04 }), arrow([grass[0] + 0.5, -0.5, grass[2]], [rabbit[0] - 0.6, -0.5, rabbit[2]], '#e63946', { w: 0.04 }), arrow([rabbit[0] + 0.8, -0.3, rabbit[2]], [fox[0] - 1.35, -0.2, fox[2]], '#e63946', { w: 0.04 }), arrow([fox[0] + 0.8, 0.3, fox[2]], [eagle[0] - 0.2, eagle[1] - 0.25, eagle[2]], '#e63946', { w: 0.04 })], pin: [rabbit[0] + 0.4, -0.25, rabbit[2]] },
         ground: { name: 'קרקע', objects: [box([0, -1.08, -0.2], [6.0, 0.1, 2.4], '#a3b18a', { mat: 'matte' })], pin: [-2.8, -1.05, 1.1] },

@@ -125,7 +125,7 @@
   // ---- a virus: the outer envelope, spike proteins, the shell of proteins, the genetic material inside
   {
     const spikes = [];
-    const dirs = scatter(26, 1, 1, 3).map((p) => { const l = Math.hypot(...p) || 1; return p.map((v) => v / l); });
+    const dirs = Array.from({ length: 30 }, (_, i) => { const y = 1 - (2 * i + 1) / 30, r = Math.sqrt(1 - y * y), t = i * 2.39996; return [r * Math.cos(t), y, r * Math.sin(t)]; }); // evenly round the ball
     for (const d of dirs) spikes.push(rod(d.map((v) => v * 1.0), d.map((v) => v * 1.35), 0.04, '#e63946'), ball(d.map((v) => v * 1.4), 0.1, '#e63946', { mat: 'soft' }));
     VL.models.add('virus', {
       title: 'נגיף (וירוס)',
@@ -134,7 +134,7 @@
       ground: false,
       parts: {
         envelope: { name: 'מעטפת', objects: [ball([0, 0, 0], 1.0, '#a8dadc', { mat: 'soft', opacity: 0.55, zb: -1 })], pin: [-0.7, -0.7, 0.3] },
-        spikes: { name: 'חלבוני זיז (ספייק)', objects: spikes, pin: dirs[0].map((v) => v * 1.4) },
+        spikes: { name: 'חלבוני זיז (ספייק)', objects: spikes, pin: dirs[5].map((v) => v * 1.4) },
         capsid: { name: 'קופסית חלבונית', objects: [ball([0, 0, 0], 0.62, '#457b9d', { mat: 'matte', opacity: 0.5 })], pin: [0.45, -0.4, 0.3] },
         genome: { name: 'חומר תורשתי (RNA)', objects: [tube(helix(0.25, -0.45, 0.45, 4).map((p) => [p[0], p[1], p[2]]), '#ffb703', 0, { w: 0.04 })], pin: [0, 0.4, 0.2] },
       },

@@ -131,7 +131,7 @@
 
   // The floor: just under the lowest solid thing (shadows fall on it). null when the scene says
   // ground: false (things floating in space: an atom, the planets, a molecule).
-  const SOLID = { box: 1, sphere: 1, cylinder: 1, ellipsoid: 1 };
+  const SOLID = { box: 1, sphere: 1, cylinder: 1, ellipsoid: 1, extrude: 1, lathe: 1 };
   function floorOf(v, fit) {
     if (v.ground === false) return null;
     let lo = Infinity;
@@ -140,6 +140,7 @@
       if (o.shape === 'box') lo = Math.min(lo, o.at[1] - o.size[1] / 2);
       else if (o.shape === 'sphere') lo = Math.min(lo, o.at[1] - o.r);
       else if (o.shape === 'ellipsoid') lo = Math.min(lo, o.at[1] - (Array.isArray(o.tilt) ? Math.max(...o.size) : o.size[1]));
+      else if (o.shape !== 'cylinder') lo = Math.min(lo, ...reachOf(o).map(([p]) => p[1]));
       else { const c = cylinder(o); for (const p of c.lo.concat(c.hi)) lo = Math.min(lo, p[1]); }
     }
     return Number.isFinite(lo) ? lo - fit * 0.02 : null;

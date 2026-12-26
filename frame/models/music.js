@@ -2,7 +2,7 @@
 // Loaded only when a picture names one of these models (frame/model-kit.js, frame/models/index.js).
 (function () {
   VL.models.family('music', 'מוזיקה');
-  const { ball, box, cyl, egg, rod, tube, flow, ring } = VL.models.make;
+  const { ball, box, cyl, egg, rod, tube, flow, ring, slab, curve } = VL.models.make;
   const PI = Math.PI;
   const wood = (more) => ({ mat: 'glossy', ...more });
 
@@ -11,32 +11,33 @@
     title: 'גיטרה',
     words: ['גיטרה', 'מיתר', 'מיתרים', 'כלי מיתר', 'כלי פריטה', 'סריג', 'צוואר', 'תיבת תהודה', 'guitar', 'strings', 'string instrument', 'fret', 'chord', 'אקורד', 'כינור', 'violin'],
     camera: { yaw: -0.25, pitch: 0.15, dist: 9 },
+    ground: false,
     parts: {
-      body: { name: 'תיבת תהודה', objects: [egg([-1.0, 0, 0], [1.0, 1.15, 0.3], '#d4a373', wood()), egg([0.35, 0, 0], [0.75, 0.85, 0.3], '#d4a373', wood())], pin: [-1.6, -0.8, 0.2] },
-      hole: { name: 'פתח הקול', objects: [cyl([0.05, 0, 0.27], 0.32, 0.04, '#3d2b1f', { axis: 'z', sides: 32 })], pin: [0.05, 0.3, 0.3] },
-      neck: { name: 'צוואר וסריגים', objects: [box([2.3, 0, 0.18], [2.6, 0.32, 0.12], '#7f5539', wood()), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => box([1.2 + i * 0.3, 0, 0.25], [0.025, 0.32, 0.03], '#dee2e6', { mat: 'metal' }))], pin: [2.4, -0.2, 0.2] },
+      body: { name: 'תיבת תהודה', objects: [slab([0, 0, 0], curve([[-2.05, 0], [-1.85, 0.8], [-1.1, 1.15], [-0.35, 0.85], [0.05, 0.75], [0.6, 0.9], [1.1, 0.65], [1.25, 0], [1.1, -0.65], [0.6, -0.9], [0.05, -0.75], [-0.35, -0.85], [-1.1, -1.15], [-1.85, -0.8]], 6, true), 0.55, '#d4a373', wood({ zb: -1 }))], pin: [-1.6, -0.7, 0.28] },
+      hole: { name: 'פתח הקול', objects: [cyl([0.05, 0, 0.27], 0.34, 0.06, '#3d2b1f', { axis: 'z', sides: 32 })], pin: [0.05, 0.3, 0.3] },
+      neck: { name: 'צוואר וסריגים', objects: [box([2.1, 0, 0.25], [3.0, 0.32, 0.12], '#7f5539', wood()), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => box([0.95 + i * 0.32, 0, 0.32], [0.025, 0.32, 0.03], '#dee2e6', { mat: 'metal' }))], pin: [2.4, -0.2, 0.2] },
       head: { name: 'ראש ומכווננים', objects: [box([3.85, 0, 0.18], [0.6, 0.45, 0.1], '#5c3d2e', wood()), ...[-1, 1].flatMap((s) => [3.65, 3.85, 4.05].map((x) => cyl([x, s * 0.3, 0.18], 0.05, 0.16, '#ced4da', { mat: 'metal' })))], pin: [3.9, 0.35, 0.2] },
-      strings: { name: 'מיתרים', objects: [0, 1, 2, 3, 4, 5].map((k) => rod([-1.25, -0.12 + k * 0.05, 0.3], [3.6, -0.12 + k * 0.05, 0.27], 0.007 + k * 0.002, '#adb5bd', { mat: 'metal' })), pin: [1.0, 0.1, 0.32] },
+      strings: { name: 'מיתרים', objects: [0, 1, 2, 3, 4, 5].map((k) => rod([-1.3, -0.125 + k * 0.05, 0.36], [3.7, -0.125 + k * 0.05, 0.36], 0.007 + k * 0.002, '#e9ecef', { mat: 'metal', zb: 0.6 })), pin: [1.0, 0.1, 0.32] },
       bridge: { name: 'גשר', objects: [box([-1.3, 0, 0.3], [0.15, 0.5, 0.05], '#3d2b1f', wood())], pin: [-1.3, -0.3, 0.32] },
-      sound: { name: 'גלי קול', objects: [0.4, 0.75, 1.1].map((r) => tube(ring([0.05, 0, 0.7], r, PI / 2, 0, 24, -0.7, 0.7).map((p) => [p[0], p[2] - 0.7, 0.4 + p[1]]), '#4cc9f0', 0, { w: 0.02, opacity: 0.7 })), pin: [0.05, 1.1, 0.5] },
+      sound: { name: 'גלי קול', objects: [0.4, 0.75, 1.1].map((r) => tube(ring([0.05, 0.15, 0.7], r, PI / 2, 0, 24, -2.24, -0.9), '#4cc9f0', 0, { w: 0.025, opacity: 0.8, zb: 1 })), pin: [0.05, 1.25, 0.7] },
     },
   });
 
   // ---- a piano: the keys (white and black), the hammers hitting the strings, the soundboard, the pedals
   {
-    const white = Array.from({ length: 14 }, (_, i) => box([-2.6 + i * 0.4, -0.25, 1.0], [0.37, 0.12, 1.0], '#f8f9fa', { mat: 'glossy' }));
-    const black = Array.from({ length: 14 }, (_, i) => i).filter((i) => i % 7 !== 2 && i % 7 !== 6 && i < 13).map((i) => box([-2.4 + i * 0.4, -0.13, 0.8], [0.22, 0.12, 0.6], '#212529', { mat: 'glossy' }));
+    const white = Array.from({ length: 14 }, (_, i) => box([-2.6 + i * 0.4, -0.25, 1.0], [0.37, 0.12, 1.0], '#f8f9fa', { mat: 'glossy', zb: 0.5 }));
+    const black = Array.from({ length: 14 }, (_, i) => i).filter((i) => i % 7 !== 2 && i % 7 !== 6 && i < 13).map((i) => box([-2.4 + i * 0.4, -0.13, 0.8], [0.22, 0.12, 0.6], '#212529', { mat: 'glossy', zb: 0.9 }));
     VL.models.add('piano', {
       title: 'פסנתר',
       words: ['פסנתר', 'קלידים', 'קליד', 'פטישים', 'פדלים', 'אוקטבה', 'תווים', 'סולם', 'piano', 'keys', 'keyboard instrument', 'octave', 'notes', 'scale', 'hammers'],
       camera: { yaw: -0.35, pitch: 0.4, dist: 10 },
       parts: {
-        case: { name: 'גוף הפסנתר', objects: [box([0, 0.7, -0.4], [6.1, 2.0, 0.9], '#212529', { mat: 'glossy', opacity: 0.35 }), box([0, -0.4, 0.6], [6.1, 0.2, 1.6], '#212529', { mat: 'glossy' })], pin: [-3.0, 1.4, -0.4] },
+        case: { name: 'גוף הפסנתר', objects: [box([0, 0.75, -0.5], [6.1, 2.1, 0.7], '#212529', { mat: 'glossy', opacity: 0.35 }), box([0, -0.45, 0.65], [6.1, 0.2, 1.8], '#212529', { mat: 'glossy', zb: -1 }), box([0, -1.0, -0.4], [6.1, 1.0, 0.9], '#212529', { mat: 'glossy', zb: -1.5 }), ...[-2.95, 2.95].flatMap((x) => [box([x, -1.0, 1.3], [0.2, 1.0, 0.2], '#212529', { mat: 'glossy' }), box([x, -0.2, 0.65], [0.2, 0.4, 1.8], '#212529', { mat: 'glossy' })])], pin: [-2.6, 1.5, -0.2] },
         white_keys: { name: 'קלידים לבנים', objects: white, pin: [-2.2, -0.2, 1.4] },
-        black_keys: { name: 'קלידים שחורים', objects: black, pin: [0.4, -0.1, 0.6] },
+        black_keys: { name: 'קלידים שחורים', objects: black, pin: [0.4, -0.05, 0.9] },
         hammers: { name: 'פטישים', objects: Array.from({ length: 8 }, (_, i) => [rod([-2.4 + i * 0.7, 0.0, 0.0], [-2.4 + i * 0.7, 0.55, -0.35], 0.03, '#d4a373'), egg([-2.4 + i * 0.7, 0.6, -0.4], [0.1, 0.08, 0.08], '#e9ecef', { mat: 'soft' })]).flat(), pin: [-0.3, 0.6, -0.4] },
         strings: { name: 'מיתרים', objects: Array.from({ length: 10 }, (_, i) => rod([-2.7 + i * 0.6, 0.0, -0.55], [-2.7 + i * 0.6, 1.6, -0.55], 0.012, '#adb5bd', { mat: 'metal' })), pin: [2.1, 1.4, -0.55] },
-        pedals: { name: 'דוושות', objects: [-0.35, 0, 0.35].map((x) => box([x, -1.4, 0.8], [0.18, 0.06, 0.4], '#e9c46a', { mat: 'metal' })).concat([box([0, -0.9, 0.4], [6.1, 0.9, 0.1], '#212529', { mat: 'glossy' })]), pin: [0.35, -1.4, 0.95] },
+        pedals: { name: 'דוושות', objects: [box([0, -1.25, 0.1], [1.3, 0.5, 0.12], '#343a40', { mat: 'glossy', zb: -0.5 }), ...[-0.35, 0, 0.35].map((x) => box([x, -1.4, 0.35], [0.18, 0.06, 0.5], '#e9c46a', { mat: 'metal' }))], pin: [0.35, -1.36, 0.5] },
       },
     });
   }
