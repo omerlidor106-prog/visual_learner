@@ -360,3 +360,5 @@ that route: pictures never showed inside Claude); don't update it.
   it. Facts fixed: autumn and spring were swapped in `seasons`; `moon_phases` shows the lit half and, on a disc, the view from
   the earth. Part ids and names stayed (saved pictures use them); new parts: heart `muscle`, ear `bone`. In a cut-open model
   the inner pieces are slabs a little thicker than the outer one, with a higher `zb`.
+  Round 27: the light mode of `scene3d.js` counted only the script's own time, so a phone slow at painting never got it;
+  the gap between frames now counts too.
